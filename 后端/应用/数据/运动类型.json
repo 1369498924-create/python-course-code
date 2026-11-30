@@ -1,0 +1,236 @@
+[
+  {
+    "key": "run",
+    "name": "跑步",
+    "icon": "🏃",
+    "group": "有氧运动",
+    "mode": "time",
+    "metFromPace": true,
+    "intensity": {
+      "field": "runPace",
+      "label": "跑步配速",
+      "unit": "分/公里",
+      "min": 3,
+      "max": 15,
+      "step": "digit"
+    },
+    "defaultAmount": 30,
+    "inputUnit": "分钟"
+  },
+  {
+    "key": "jump_rope",
+    "name": "跳绳",
+    "icon": "🪢",
+    "group": "有氧运动",
+    "mode": "time",
+    "metRule": "jumpRope",
+    "intensity": {
+      "field": "jumpRopeRpm",
+      "label": "跳绳频率",
+      "unit": "次/分",
+      "min": 40,
+      "max": 200,
+      "step": "number"
+    },
+    "defaultAmount": 20,
+    "inputUnit": "分钟"
+  },
+  {
+    "key": "fast_walk",
+    "name": "快走",
+    "icon": "🚶",
+    "group": "有氧运动",
+    "mode": "time",
+    "metRule": "fastWalk",
+    "intensity": {
+      "field": "fastWalkSpeed",
+      "label": "快走速度",
+      "unit": "km/h",
+      "min": 3,
+      "max": 8,
+      "step": "digit"
+    },
+    "defaultAmount": 40,
+    "inputUnit": "分钟"
+  },
+  {
+    "key": "walk",
+    "name": "散步",
+    "icon": "🌿",
+    "group": "有氧运动",
+    "mode": "time",
+    "metRule": "walk",
+    "intensity": {
+      "field": "walkSpeed",
+      "label": "散步速度",
+      "unit": "km/h",
+      "min": 2,
+      "max": 6,
+      "step": "digit"
+    },
+    "defaultAmount": 60,
+    "inputUnit": "分钟"
+  },
+  {
+    "key": "stairs",
+    "name": "爬楼梯",
+    "icon": "🪜",
+    "group": "有氧运动",
+    "mode": "time",
+    "metRule": "stairs",
+    "intensity": {
+      "field": "stairsFloors",
+      "label": "爬楼节奏",
+      "unit": "层/分",
+      "min": 0.5,
+      "max": 8,
+      "step": "digit"
+    },
+    "defaultAmount": 15,
+    "inputUnit": "分钟"
+  },
+  {
+    "key": "pushup",
+    "name": "俯卧撑",
+    "icon": "💪",
+    "group": "自重训练",
+    "mode": "reps",
+    "kcalPerRep": 0.4,
+    "intensity": {
+      "field": "pushupRpm",
+      "label": "俯卧撑节奏",
+      "unit": "次/分",
+      "min": 5,
+      "max": 60,
+      "step": "number"
+    },
+    "defaultAmount": 30,
+    "inputUnit": "个"
+  },
+  {
+    "key": "situp",
+    "name": "仰卧起坐",
+    "icon": "🤸",
+    "group": "自重训练",
+    "mode": "reps",
+    "kcalPerRep": 0.35,
+    "intensity": {
+      "field": "situpRpm",
+      "label": "仰卧起坐节奏",
+      "unit": "次/分",
+      "min": 5,
+      "max": 60,
+      "step": "number"
+    },
+    "defaultAmount": 30,
+    "inputUnit": "个"
+  },
+  {
+    "key": "pullup",
+    "name": "引体向上",
+    "icon": "🧗",
+    "group": "自重训练",
+    "mode": "reps",
+    "kcalPerRep": 1.2,
+    "intensity": {
+      "field": "pullupRpm",
+      "label": "引体节奏",
+      "unit": "次/分",
+      "min": 2,
+      "max": 30,
+      "step": "number"
+    },
+    "defaultAmount": 10,
+    "inputUnit": "个"
+  },
+  {
+    "key": "frog_jump",
+    "name": "蛙跳",
+    "icon": "🐸",
+    "group": "自重训练",
+    "mode": "reps",
+    "kcalPerRep": 1,
+    "intensity": {
+      "field": "frogJumpRpm",
+      "label": "蛙跳节奏",
+      "unit": "次/分",
+      "min": 5,
+      "max": 60,
+      "step": "number"
+    },
+    "defaultAmount": 20,
+    "inputUnit": "个"
+  },
+  {
+    "key": "deadlift",
+    "name": "硬拉",
+    "icon": "🏋️",
+    "group": "负重训练",
+    "mode": "weights",
+    "coef": 0.06,
+    "intensity": [
+      {
+        "field": "deadliftWeight",
+        "label": "硬拉重量",
+        "unit": "kg",
+        "min": 1,
+        "max": 300,
+        "step": "digit"
+      },
+      {
+        "field": "deadliftReps",
+        "label": "硬拉每组次数",
+        "unit": "次",
+        "min": 1,
+        "max": 50,
+        "step": "number"
+      },
+      {
+        "field": "deadliftSets",
+        "label": "硬拉组数",
+        "unit": "组",
+        "min": 1,
+        "max": 30,
+        "step": "number"
+      }
+    ],
+    "defaultAmount": 5,
+    "inputUnit": "组"
+  },
+  {
+    "key": "dumbbell",
+    "name": "哑铃",
+    "icon": "💪",
+    "group": "负重训练",
+    "mode": "weights",
+    "coef": 0.06,
+    "intensity": [
+      {
+        "field": "dumbbellWeight",
+        "label": "哑铃重量",
+        "unit": "kg",
+        "min": 1,
+        "max": 100,
+        "step": "digit"
+      },
+      {
+        "field": "dumbbellReps",
+        "label": "哑铃每组次数",
+        "unit": "次",
+        "min": 1,
+        "max": 50,
+        "step": "number"
+      },
+      {
+        "field": "dumbbellSets",
+        "label": "哑铃组数",
+        "unit": "组",
+        "min": 1,
+        "max": 30,
+        "step": "number"
+      }
+    ],
+    "defaultAmount": 4,
+    "inputUnit": "组"
+  }
+]

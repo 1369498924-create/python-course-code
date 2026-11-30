@@ -1,0 +1,7 @@
+# 手部检测数据集配置（由 build_hand_dataset.py 自动生成）
+path: C:/hand_ds/hand_dataset
+train: images/train
+val: images/val
+test: images/test
+nc: 1
+names: ['hand']

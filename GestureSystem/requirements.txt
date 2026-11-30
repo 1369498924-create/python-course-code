@@ -1,0 +1,30 @@
+# 手势识别系统运行依赖（Python 3.10 ~ 3.13）
+# 安装：pip install -r requirements.txt
+# 说明：检测/识别推理只需 onnxruntime，训练时才需要 torch / torchvision / ultralytics(YOLOv5)
+
+# ---- 基础 ----
+numpy>=1.24
+opencv-python>=4.5
+pillow>=9.0
+pyyaml>=6.0
+
+# ---- 推理部署 ----
+onnx>=1.12
+onnxruntime>=1.14          # 有 CUDA 环境可改装 onnxruntime-gpu，自动启用 GPU 推理
+onnxsim>=0.4               # 计算图简化（模型导出时使用）
+
+# ---- 界面 ----
+PyQt5>=5.15
+
+# ---- 模型训练（只需在训练机器上安装）----
+torch>=2.0
+torchvision>=0.15
+matplotlib>=3.5
+pandas>=1.5
+seaborn>=0.12
+tqdm>=4.64
+scipy>=1.9
+
+# ---- 检测器训练（YOLOv5 官方仓库，单独克隆）----
+# git clone https://github.com/ultralytics/yolov5
+# cd yolov5 && pip install -r requirements.txt

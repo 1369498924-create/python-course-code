@@ -1,0 +1,13 @@
+# 实验七 YOLOv3 验证码识别 - 运行依赖
+# 兼容 Python 3.10 ~ 3.12、PyTorch 2.x（CPU / CUDA 均可）
+# 安装: pip install -r requirements.txt
+
+torch>=2.0.0
+torchvision>=0.15.0
+numpy>=1.23.5,<2.3.0
+opencv-python-headless>=4.5.5
+Pillow>=9.0.0
+PyYAML>=5.3.1
+tqdm>=4.41.0
+matplotlib>=3.4.0
+scipy>=1.7.0

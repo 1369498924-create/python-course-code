@@ -1,0 +1,101 @@
+{
+  "KIND_DEFS": [
+    {
+      "key": "泥糊",
+      "icon": "🥣",
+      "color": "#ffb74d"
+    },
+    {
+      "key": "五谷",
+      "icon": "🌾",
+      "color": "#ffd54f"
+    },
+    {
+      "key": "面食",
+      "icon": "🍜",
+      "color": "#64b5f6"
+    },
+    {
+      "key": "粥类",
+      "icon": "🍚",
+      "color": "#ff8a80"
+    },
+    {
+      "key": "汤羹",
+      "icon": "🥘",
+      "color": "#80cbc4"
+    },
+    {
+      "key": "肉蛋",
+      "icon": "🍖",
+      "color": "#ff8a65"
+    },
+    {
+      "key": "蔬果",
+      "icon": "🥬",
+      "color": "#a5d6a7"
+    },
+    {
+      "key": "零食",
+      "icon": "🍪",
+      "color": "#ffcc80"
+    },
+    {
+      "key": "水果",
+      "icon": "🍎",
+      "color": "#ffcc80"
+    },
+    {
+      "key": "甜品",
+      "icon": "🍰",
+      "color": "#f8bbd0"
+    },
+    {
+      "key": "饮品",
+      "icon": "🥤",
+      "color": "#b3e5fc"
+    }
+  ],
+  "TAG_DEFS": [
+    {
+      "key": "高钙",
+      "icon": "🥛",
+      "color": "#fff3e0"
+    },
+    {
+      "key": "高铁",
+      "icon": "🥬",
+      "color": "#e8f5e9"
+    },
+    {
+      "key": "高锌",
+      "icon": "🦪",
+      "color": "#e3f2fd"
+    },
+    {
+      "key": "高磷",
+      "icon": "🥩",
+      "color": "#fff8e1"
+    },
+    {
+      "key": "维生素",
+      "icon": "🍊",
+      "color": "#fff3e0"
+    },
+    {
+      "key": "蛋白质",
+      "icon": "🥚",
+      "color": "#fff8e1"
+    },
+    {
+      "key": "膳食纤维",
+      "icon": "🥑",
+      "color": "#e8f5e9"
+    },
+    {
+      "key": "DHA",
+      "icon": "🐟",
+      "color": "#e3f2fd"
+    }
+  ]
+}

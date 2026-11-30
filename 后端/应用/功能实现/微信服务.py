@@ -1,0 +1,107 @@
+"""微信小程序服务端能力：code 换 openid、订阅消息发送、模板配置查询"""
+from __future__ import annotations
+
+import json
+import time
+import urllib.parse
+import urllib.request
+
+from ..配置 import (
+    WECHAT_APPID, WECHAT_SECRET, WECHAT_TMPL_CHECKIN, WECHAT_TMPL_STREAK,
+    WECHAT_TMPL_COMMENT, WECHAT_TMPL_FOLLOW, WECHAT_TMPL_REVIEW, APP_ENV,
+)
+
+_令牌缓存 = {"token": "", "expires": 0.0}
+
+
+def 模板列表() -> list[dict]:
+    return [
+        {"scene": "checkin", "name": "打卡提醒", "templateId": WECHAT_TMPL_CHECKIN},
+        {"scene": "streak", "name": "连续打卡将断签", "templateId": WECHAT_TMPL_STREAK},
+        {"scene": "comment", "name": "评论/回复提醒", "templateId": WECHAT_TMPL_COMMENT},
+        {"scene": "follow", "name": "新粉丝提醒", "templateId": WECHAT_TMPL_FOLLOW},
+        {"scene": "review", "name": "菜品审核结果", "templateId": WECHAT_TMPL_REVIEW},
+    ]
+
+
+def 配置状态() -> dict:
+    templates = [x for x in 模板列表() if x["templateId"]]
+    return {
+        "enabled": bool(WECHAT_APPID and WECHAT_SECRET and templates),
+        "hasAppId": bool(WECHAT_APPID),
+        "hasSecret": bool(WECHAT_SECRET),
+        "templates": templates,
+        "missing": [x["scene"] for x in 模板列表() if not x["templateId"]],
+        "env": APP_ENV,
+    }
+
+
+def _请求(url: str, data: dict | None = None, timeout: int = 12) -> dict:
+    body = None
+    headers = {"User-Agent": "CanteenNutrition/2.0"}
+    if data is not None:
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body else "GET")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def 获取访问令牌(force: bool = False) -> str:
+    if not WECHAT_APPID or not WECHAT_SECRET:
+        raise RuntimeError("未配置 WECHAT_APPID / WECHAT_SECRET")
+    now = time.time()
+    if not force and _令牌缓存["token"] and _令牌缓存["expires"] > now + 120:
+        return _令牌缓存["token"]
+    query = urllib.parse.urlencode({
+        "grant_type": "client_credential",
+        "appid": WECHAT_APPID,
+        "secret": WECHAT_SECRET,
+    })
+    data = _请求("https://api.weixin.qq.com/cgi-bin/token?" + query)
+    token = data.get("access_token")
+    if not token:
+        raise RuntimeError(data.get("errmsg") or "微信 access_token 获取失败")
+    _令牌缓存["token"] = token
+    _令牌缓存["expires"] = now + int(data.get("expires_in") or 7200)
+    return token
+
+
+def code换openid(code: str) -> dict:
+    if not WECHAT_APPID or not WECHAT_SECRET:
+        raise RuntimeError("后端还没有配置微信 AppID / AppSecret")
+    if not code:
+        raise RuntimeError("缺少微信登录 code")
+    query = urllib.parse.urlencode({
+        "appid": WECHAT_APPID,
+        "secret": WECHAT_SECRET,
+        "js_code": code,
+        "grant_type": "authorization_code",
+    })
+    data = _请求("https://api.weixin.qq.com/sns/jscode2session?" + query)
+    if not data.get("openid"):
+        raise RuntimeError(data.get("errmsg") or "微信登录失败")
+    return {"openid": data["openid"], "unionid": data.get("unionid") or "", "sessionKey": data.get("session_key") or ""}
+
+
+def 发送订阅消息(openid: str, template_id: str, data: dict, page: str = "页面/消息中心/消息中心") -> dict:
+    if not openid:
+        raise RuntimeError("用户没有绑定微信 openid")
+    if not template_id:
+        raise RuntimeError("没有配置对应的订阅消息模板 ID")
+    token = 获取访问令牌()
+    payload = {
+        "touser": openid,
+        "template_id": template_id,
+        "page": page,
+        "data": {k: {"value": str(v)[:20]} for k, v in (data or {}).items()},
+        "miniprogram_state": "formal" if APP_ENV == "production" else "developer",
+        "lang": "zh_CN",
+    }
+    result = _请求(
+        "https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=" + urllib.parse.quote(token),
+        payload,
+    )
+    if result.get("errcode") not in (0, None):
+        raise RuntimeError(result.get("errmsg") or f"订阅消息发送失败（{result.get('errcode')}）")
+    return result

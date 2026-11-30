@@ -1,0 +1,23 @@
+fastapi==0.162.0
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.8
+PyMySQL==1.2.3
+python-multipart==0.0.33
+python-dotenv==1.2.4
+pillow==13.0.0
+numpy==2.5.4
+jieba==0.42.1
+bcrypt==5.0.0
+PyJWT==2.15.1
+# 菜品搜索的拼音联想（ji → 鸡蛋灌饼 / 鲫鱼豆腐汤 / 家常豆腐）
+pypinyin>=0.51
+# 导出饮食记录 Excel（服务端直接生成 .xlsx）
+openpyxl>=3.1.5
+
+# 图像识别用的深度学习框架（CPU 版，torch 约 200MB）
+torch
+torchvision
+# 中文 CLIP 零样本识别（transformers + 模型权重约 400MB，第一次识别时自动下载）
+transformers
+
+# 大模型问答（走 OpenAI 兼容协议，代码里用标准库 urllib 实现，不需要额外 SDK）
