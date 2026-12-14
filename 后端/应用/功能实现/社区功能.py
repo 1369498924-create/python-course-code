@@ -21,11 +21,11 @@ import json
 from sqlalchemy import text
 
 from ..数据库连接.连接 import execute, one, rows, transaction
-from . import 打卡功能
+from . import 打卡功能, 账号限制
 
 建表语句 = [
     """
-    CREATE TABLE IF NOT EXISTS community_posts (
+    CREATE TABLE IF NOT EXISTS `社区帖子` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         user_id INT NOT NULL,
         content VARCHAR(500) NOT NULL,
@@ -44,7 +44,7 @@ from . import 打卡功能
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS community_likes (
+    CREATE TABLE IF NOT EXISTS `社区点赞` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         post_id INT NOT NULL,
         user_id INT NOT NULL,
@@ -54,17 +54,18 @@ from . import 打卡功能
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS community_comments (
+    CREATE TABLE IF NOT EXISTS `社区评论` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         post_id INT NOT NULL,
         user_id INT NOT NULL,
         content VARCHAR(255) NOT NULL,
+        image_url VARCHAR(255) DEFAULT '',
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_comment_post (post_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS community_follows (
+    CREATE TABLE IF NOT EXISTS `社区关注` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         follower_id INT NOT NULL,
         following_id INT NOT NULL,
@@ -76,7 +77,7 @@ from . import 打卡功能
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS community_views (
+    CREATE TABLE IF NOT EXISTS `社区浏览` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         post_id INT NOT NULL,
         user_id INT NOT NULL,
@@ -86,7 +87,7 @@ from . import 打卡功能
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS community_shares (
+    CREATE TABLE IF NOT EXISTS `社区分享` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         post_id INT NOT NULL,
         user_id INT NOT NULL,
@@ -96,7 +97,7 @@ from . import 打卡功能
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS profile_views (
+    CREATE TABLE IF NOT EXISTS `主页访客` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         profile_user_id INT NOT NULL,
         viewer_id INT NOT NULL,
@@ -109,7 +110,7 @@ from . import 打卡功能
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """,
     """
-    CREATE TABLE IF NOT EXISTS community_rank_history (
+    CREATE TABLE IF NOT EXISTS `榜单历史` (
         id INT AUTO_INCREMENT PRIMARY KEY,
         rank_date DATE NOT NULL,
         metric VARCHAR(20) DEFAULT 'heat',
@@ -132,45 +133,54 @@ def 确保字段() -> None:
     """老库升级：帖子表补浏览人数字段；关注表补好友备注字段"""
     col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'community_posts' "
+        "WHERE table_schema = DATABASE() AND table_name = '社区帖子' "
         "AND column_name = 'view_count'"
     )
     if not col or col["c"] == 0:
-        execute("ALTER TABLE community_posts ADD COLUMN view_count INT DEFAULT 0")
+        execute("ALTER TABLE `社区帖子` ADD COLUMN view_count INT DEFAULT 0")
 
     remark_col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'community_follows' "
+        "WHERE table_schema = DATABASE() AND table_name = '社区关注' "
         "AND column_name = 'remark'"
     )
     if not remark_col or remark_col["c"] == 0:
-        execute("ALTER TABLE community_follows ADD COLUMN remark VARCHAR(50) DEFAULT ''")
+        execute("ALTER TABLE `社区关注` ADD COLUMN remark VARCHAR(50) DEFAULT ''")
 
     read_col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'community_follows' "
+        "WHERE table_schema = DATABASE() AND table_name = '社区关注' "
         "AND column_name = 'read_at'"
     )
     if not read_col or read_col["c"] == 0:
-        execute("ALTER TABLE community_follows ADD COLUMN read_at DATETIME NULL")
+        execute("ALTER TABLE `社区关注` ADD COLUMN read_at DATETIME NULL")
 
     privacy_col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'users' "
+        "WHERE table_schema = DATABASE() AND table_name = '用户账号' "
         "AND column_name = 'profile_incognito'"
     )
     if not privacy_col or privacy_col["c"] == 0:
-        execute("ALTER TABLE users ADD COLUMN profile_incognito TINYINT DEFAULT 0")
+        execute("ALTER TABLE `用户账号` ADD COLUMN profile_incognito TINYINT DEFAULT 0")
+
+    # 评论配图：老库补字段，不影响历史评论
+    comment_image_col = one(
+        "SELECT COUNT(*) AS c FROM information_schema.columns "
+        "WHERE table_schema = DATABASE() AND table_name = '社区评论' "
+        "AND column_name = 'image_url'"
+    )
+    if not comment_image_col or comment_image_col["c"] == 0:
+        execute("ALTER TABLE `社区评论` ADD COLUMN image_url VARCHAR(255) DEFAULT ''")
 
     # 主页展示隐私：默认全部公开，老库补字段时不覆盖已有选择
     for 字段 in ("show_likes", "show_following", "show_followers", "allow_profile_view", "show_username", "allow_follow"):
         展示列 = one(
             "SELECT COUNT(*) AS c FROM information_schema.columns "
-            "WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = :c",
+            "WHERE table_schema = DATABASE() AND table_name = '用户账号' AND column_name = :c",
             {"c": 字段},
         )
         if not 展示列 or 展示列["c"] == 0:
-            execute(f"ALTER TABLE users ADD COLUMN {字段} TINYINT DEFAULT 1")
+            execute(f"ALTER TABLE `用户账号` ADD COLUMN {字段} TINYINT DEFAULT 1")
 
 
 # 和 Python 侧 _热度() 保持同一套权重；SQL 里用于热门排序
@@ -269,10 +279,10 @@ def _post_dict(row: dict, user_id: int) -> dict:
 SELECT p.*, u.nickname, u.username, u.show_username,
        u.avatar_url,
        {热度表达式} AS heat,
-       EXISTS(SELECT 1 FROM community_likes l WHERE l.post_id = p.id AND l.user_id = :uid) AS liked,
-       EXISTS(SELECT 1 FROM community_follows f WHERE f.follower_id = :uid AND f.following_id = p.user_id) AS following
-FROM community_posts p
-JOIN users u ON u.id = p.user_id
+       EXISTS(SELECT 1 FROM `社区点赞` l WHERE l.post_id = p.id AND l.user_id = :uid) AS liked,
+       EXISTS(SELECT 1 FROM `社区关注` f WHERE f.follower_id = :uid AND f.following_id = p.user_id) AS following
+FROM `社区帖子` p
+JOIN `用户账号` u ON u.id = p.user_id
 """
 
 
@@ -285,12 +295,12 @@ def _记录浏览(data: list[dict], viewer_id: int) -> None:
             if row.get("user_id") == viewer_id:
                 continue
             result = conn.execute(
-                text("INSERT IGNORE INTO community_views (post_id, user_id) VALUES (:pid, :uid)"),
+                text("INSERT IGNORE INTO `社区浏览` (post_id, user_id) VALUES (:pid, :uid)"),
                 {"pid": row["id"], "uid": viewer_id},
             )
             if result.rowcount:
                 conn.execute(
-                    text("UPDATE community_posts SET view_count = view_count + 1 WHERE id = :pid"),
+                    text("UPDATE `社区帖子` SET view_count = view_count + 1 WHERE id = :pid"),
                     {"pid": row["id"]},
                 )
                 row["view_count"] = int(row.get("view_count") or 0) + 1
@@ -298,7 +308,7 @@ def _记录浏览(data: list[dict], viewer_id: int) -> None:
 
 def _是否隐身(user_id: int) -> bool:
     row = one(
-        "SELECT profile_incognito FROM users WHERE id = :uid",
+        "SELECT profile_incognito FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
     )
     return bool(row and row.get("profile_incognito"))
@@ -311,7 +321,7 @@ def _记录主页浏览(viewer_id: int, target_id: int) -> None:
     with transaction() as conn:
         conn.execute(
             text(
-                "INSERT INTO profile_views (profile_user_id, viewer_id, visit_count, last_at) "
+                "INSERT INTO `主页访客` (profile_user_id, viewer_id, visit_count, last_at) "
                 "VALUES (:tid, :uid, 1, NOW()) "
                 "ON DUPLICATE KEY UPDATE visit_count = visit_count + 1, last_at = NOW()"
             ),
@@ -322,7 +332,7 @@ def _记录主页浏览(viewer_id: int, target_id: int) -> None:
 def _主页浏览统计(owner_id: int) -> dict:
     row = one(
         "SELECT COALESCE(SUM(visit_count), 0) AS total_views, COUNT(*) AS visitor_count "
-        "FROM profile_views WHERE profile_user_id = :uid",
+        "FROM `主页访客` WHERE profile_user_id = :uid",
         {"uid": owner_id},
     ) or {}
     return {
@@ -332,27 +342,39 @@ def _主页浏览统计(owner_id: int) -> dict:
 
 
 def profile_visitors(owner_id: int, page: int = 1, size: int = 20) -> dict:
-    """我的主页访客：只允许本人查看自己的访客记录"""
+    """我的主页访客：公开时能看名单；开启隐身时双方足迹互相隐藏，只保留访问次数和人数。"""
+    stats = _主页浏览统计(owner_id)
+    if _是否隐身(owner_id):
+        return {
+            "totalViews": stats["totalViews"],
+            "visitorCount": stats["visitorCount"],
+            "page": 1,
+            "size": size,
+            "hidden": True,
+            "data": [],
+            "message": "隐身访问中：只显示访问次数和人数，不显示具体是谁来过；关闭隐身即可恢复名单。",
+        }
+
     page = max(1, page)
     size = max(1, min(size, 50))
     data = rows(
         """
         SELECT v.viewer_id, v.visit_count, v.last_at,
                u.nickname, u.username, u.show_username, u.avatar_url
-        FROM profile_views v
-        JOIN users u ON u.id = v.viewer_id
+        FROM `主页访客` v
+        JOIN `用户账号` u ON u.id = v.viewer_id
         WHERE v.profile_user_id = :owner
         ORDER BY v.last_at DESC, v.id DESC
         LIMIT :limit OFFSET :offset
         """,
         {"owner": owner_id, "limit": size, "offset": (page - 1) * size},
     )
-    stats = _主页浏览统计(owner_id)
     return {
         "totalViews": stats["totalViews"],
         "visitorCount": stats["visitorCount"],
         "page": page,
         "size": size,
+        "hidden": False,
         "data": [
             {
                 "id": row["viewer_id"],
@@ -370,7 +392,7 @@ def profile_visitors(owner_id: int, page: int = 1, size: int = 20) -> dict:
 def clear_profile_visitors(owner_id: int) -> dict:
     """清空我的访客记录；只删自己主页的访问足迹，不影响别人"""
     removed = execute(
-        "DELETE FROM profile_views WHERE profile_user_id = :uid",
+        "DELETE FROM `主页访客` WHERE profile_user_id = :uid",
         {"uid": owner_id},
     )
     return {"cleared": int(removed.get("rowcount") or 0), "visitorCount": 0, "totalViews": 0}
@@ -379,7 +401,7 @@ def clear_profile_visitors(owner_id: int) -> dict:
 def set_profile_incognito(user_id: int, incognito: bool) -> dict:
     """切换隐身访问：开启后访问别人不留下记录；本人查看自己的访客记录不受影响"""
     execute(
-        "UPDATE users SET profile_incognito = :v WHERE id = :uid",
+        "UPDATE `用户账号` SET profile_incognito = :v WHERE id = :uid",
         {"v": 1 if incognito else 0, "uid": user_id},
     )
     return {"incognito": bool(incognito)}
@@ -390,7 +412,7 @@ def _隐私设置(user_id: int) -> dict:
     row = one(
         "SELECT profile_incognito, show_likes, show_following, show_followers, allow_profile_view, "
         "show_username, allow_follow "
-        "FROM users WHERE id = :uid",
+        "FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
     ) or {}
     return {
@@ -412,7 +434,7 @@ def get_privacy_settings(user_id: int) -> dict:
 def set_privacy_settings(user_id: int, values: dict) -> dict:
     """一次性保存设置页的五个开关，全部落库"""
     execute(
-        """UPDATE users SET
+        """UPDATE `用户账号` SET
              show_likes = :show_likes,
              show_following = :show_following,
              show_followers = :show_followers,
@@ -441,8 +463,8 @@ def _关系用户预览(owner_id: int, kind: str, limit: int = 8) -> list[dict]:
         data = rows(
             """SELECT u.id, u.nickname, u.username, u.show_username,
                       u.avatar_url
-               FROM community_follows f
-               JOIN users u ON u.id = f.following_id
+               FROM `社区关注` f
+               JOIN `用户账号` u ON u.id = f.following_id
                WHERE f.follower_id = :uid
                ORDER BY f.created_at DESC, f.id DESC
                LIMIT :limit""",
@@ -452,8 +474,8 @@ def _关系用户预览(owner_id: int, kind: str, limit: int = 8) -> list[dict]:
         data = rows(
             """SELECT u.id, u.nickname, u.username, u.show_username,
                       u.avatar_url
-               FROM community_follows f
-               JOIN users u ON u.id = f.follower_id
+               FROM `社区关注` f
+               JOIN `用户账号` u ON u.id = f.follower_id
                WHERE f.following_id = :uid
                ORDER BY f.created_at DESC, f.id DESC
                LIMIT :limit""",
@@ -475,7 +497,7 @@ def _关系用户预览(owner_id: int, kind: str, limit: int = 8) -> list[dict]:
 def _点赞预览(owner_id: int, viewer_id: int, limit: int = 6) -> list[dict]:
     """TA 赞过的帖子预览；和主页帖子使用同一套帖子结构"""
     data = rows(
-        f"{帖子查询} JOIN community_likes liked ON liked.post_id = p.id "
+        f"{帖子查询} JOIN `社区点赞` liked ON liked.post_id = p.id "
         "WHERE liked.user_id = :author "
         "ORDER BY liked.created_at DESC, p.id DESC LIMIT :limit",
         {"uid": viewer_id, "author": owner_id, "limit": limit},
@@ -485,7 +507,7 @@ def _点赞预览(owner_id: int, viewer_id: int, limit: int = 6) -> list[dict]:
 
 def _点赞总数(owner_id: int) -> int:
     row = one(
-        "SELECT COUNT(*) AS c FROM community_likes WHERE user_id = :uid",
+        "SELECT COUNT(*) AS c FROM `社区点赞` WHERE user_id = :uid",
         {"uid": owner_id},
     ) or {}
     return int(row.get("c") or 0)
@@ -501,7 +523,7 @@ def list_posts(user_id: int, page: int = 1, size: int = 10, sort: str = "latest"
     data = rows(f"{帖子查询} ORDER BY {order} LIMIT :limit OFFSET :offset",
                 {"uid": user_id, "limit": size, "offset": offset})
     _记录浏览(data, user_id)
-    total = one("SELECT COUNT(*) AS c FROM community_posts")["c"]
+    total = one("SELECT COUNT(*) AS c FROM `社区帖子`")["c"]
 
     return {
         "data": [_post_dict(r, user_id) for r in data],
@@ -515,13 +537,14 @@ def list_posts(user_id: int, page: int = 1, size: int = 10, sort: str = "latest"
 def create_post(user_id: int, content: str, meal_type: str = "", dish_name: str = "",
                 image_url: str = "", calories: int = 0) -> dict:
     """发布一条「今天吃了什么」"""
+    账号限制.断言可发言(user_id)
     content = (content or "").strip()
     if not content:
         raise ValueError("说点什么吧，至少写一句吃了什么")
 
     result = execute(
         """
-        INSERT INTO community_posts (user_id, content, meal_type, dish_name, image_url, calories)
+        INSERT INTO `社区帖子` (user_id, content, meal_type, dish_name, image_url, calories)
         VALUES (:uid, :content, :meal, :dish, :image, :cal)
         """,
         {"uid": user_id, "content": content[:500], "meal": (meal_type or "")[:20],
@@ -534,38 +557,38 @@ def create_post(user_id: int, content: str, meal_type: str = "", dish_name: str 
 
 def toggle_like(user_id: int, post_id: int) -> dict:
     """点赞 / 取消点赞，返回最新状态"""
-    post = one("SELECT id, user_id FROM community_posts WHERE id = :pid", {"pid": post_id})
+    post = one("SELECT id, user_id FROM `社区帖子` WHERE id = :pid", {"pid": post_id})
     if not post:
         raise LookupError("这条分享已经不在了")
 
     with transaction() as conn:
         liked = conn.execute(
-            text("SELECT id FROM community_likes WHERE post_id = :pid AND user_id = :uid"),
+            text("SELECT id FROM `社区点赞` WHERE post_id = :pid AND user_id = :uid"),
             {"pid": post_id, "uid": user_id},
         ).first()
 
         if liked:
             conn.execute(
-                text("DELETE FROM community_likes WHERE post_id = :pid AND user_id = :uid"),
+                text("DELETE FROM `社区点赞` WHERE post_id = :pid AND user_id = :uid"),
                 {"pid": post_id, "uid": user_id},
             )
             conn.execute(
-                text("UPDATE community_posts SET like_count = GREATEST(like_count - 1, 0) WHERE id = :pid"),
+                text("UPDATE `社区帖子` SET like_count = GREATEST(like_count - 1, 0) WHERE id = :pid"),
                 {"pid": post_id},
             )
             now_liked = False
         else:
             conn.execute(
-                text("INSERT INTO community_likes (post_id, user_id) VALUES (:pid, :uid)"),
+                text("INSERT INTO `社区点赞` (post_id, user_id) VALUES (:pid, :uid)"),
                 {"pid": post_id, "uid": user_id},
             )
             conn.execute(
-                text("UPDATE community_posts SET like_count = like_count + 1 WHERE id = :pid"),
+                text("UPDATE `社区帖子` SET like_count = like_count + 1 WHERE id = :pid"),
                 {"pid": post_id},
             )
             now_liked = True
 
-    count = one("SELECT like_count FROM community_posts WHERE id = :pid", {"pid": post_id})["like_count"]
+    count = one("SELECT like_count FROM `社区帖子` WHERE id = :pid", {"pid": post_id})["like_count"]
     return {"id": post_id, "liked": now_liked, "likeCount": count or 0}
 
 
@@ -575,8 +598,8 @@ def list_comments(post_id: int) -> dict:
         """
         SELECT c.*, u.nickname, u.username, u.show_username,
                u.avatar_url
-        FROM community_comments c
-        JOIN users u ON u.id = c.user_id
+        FROM `社区评论` c
+        JOIN `用户账号` u ON u.id = c.user_id
         WHERE c.post_id = :pid
         ORDER BY c.created_at ASC, c.id ASC
         """,
@@ -587,6 +610,7 @@ def list_comments(post_id: int) -> dict:
             {
                 "id": r["id"],
                 "content": r["content"],
+                "imageUrl": r.get("image_url") or "",
                 "author": _author_name(r),
                 "avatarUrl": r.get("avatar_url") or "",
                 "avatarText": _author_name(r)[:1],
@@ -598,29 +622,32 @@ def list_comments(post_id: int) -> dict:
     }
 
 
-def add_comment(user_id: int, post_id: int, content: str, parent_id: int | None = None) -> dict:
-    """发表评论，支持回复某条评论（楼中楼），同时把帖子的评论数 +1"""
+def add_comment(user_id: int, post_id: int, content: str, parent_id: int | None = None,
+                image_url: str = "") -> dict:
+    """发表评论，支持回复某条评论（楼中楼）和一张配图，同时把帖子的评论数 +1"""
+    账号限制.断言可发言(user_id)
     content = (content or "").strip()
-    if not content:
+    image_url = (image_url or "").strip()
+    if not content and not image_url:
         raise ValueError("评论不能为空")
 
-    post = one("SELECT id FROM community_posts WHERE id = :pid", {"pid": post_id})
+    post = one("SELECT id FROM `社区帖子` WHERE id = :pid", {"pid": post_id})
     if not post:
         raise LookupError("这条分享已经不在了")
     if parent_id:
-        parent = one("SELECT id FROM community_comments WHERE id=:cid AND post_id=:pid",
+        parent = one("SELECT id FROM `社区评论` WHERE id=:cid AND post_id=:pid",
                      {"cid": parent_id, "pid": post_id})
         if not parent:
             raise LookupError("要回复的评论不在了")
 
     with transaction() as conn:
         result = conn.execute(
-            text("INSERT INTO community_comments (post_id, user_id, content, parent_id) "
-                 "VALUES (:pid, :uid, :c, :parent)"),
-            {"pid": post_id, "uid": user_id, "c": content[:255], "parent": parent_id},
+            text("INSERT INTO `社区评论` (post_id, user_id, content, image_url, parent_id) "
+                 "VALUES (:pid, :uid, :c, :img, :parent)"),
+            {"pid": post_id, "uid": user_id, "c": content[:255], "img": image_url[:255], "parent": parent_id},
         )
         conn.execute(
-            text("UPDATE community_posts SET comment_count = comment_count + 1 WHERE id = :pid"),
+            text("UPDATE `社区帖子` SET comment_count = comment_count + 1 WHERE id = :pid"),
             {"pid": post_id},
         )
         comment_id = result.lastrowid
@@ -628,7 +655,7 @@ def add_comment(user_id: int, post_id: int, content: str, parent_id: int | None 
     row = one(
         """
         SELECT c.*, u.nickname, u.username, u.avatar_url
-        FROM community_comments c JOIN users u ON u.id = c.user_id
+        FROM `社区评论` c JOIN `用户账号` u ON u.id = c.user_id
         WHERE c.id = :cid
         """,
         {"cid": comment_id},
@@ -636,6 +663,7 @@ def add_comment(user_id: int, post_id: int, content: str, parent_id: int | None 
     return {
         "id": row["id"],
         "content": row["content"],
+        "imageUrl": row.get("image_url") or "",
         "author": _author_name(row),
         "avatarUrl": row.get("avatar_url") or "",
         "avatarText": _author_name(row)[:1],
@@ -646,41 +674,41 @@ def add_comment(user_id: int, post_id: int, content: str, parent_id: int | None 
 
 def add_share(user_id: int, post_id: int) -> dict:
     """分享次数 +1：同一个人对同一条帖子只计一次，避免反复点分享刷热度"""
-    post = one("SELECT id FROM community_posts WHERE id = :pid", {"pid": post_id})
+    post = one("SELECT id FROM `社区帖子` WHERE id = :pid", {"pid": post_id})
     if not post:
         raise LookupError("这条分享已经不在了")
 
     counted = False
     with transaction() as conn:
         result = conn.execute(
-            text("INSERT IGNORE INTO community_shares (post_id, user_id) VALUES (:pid, :uid)"),
+            text("INSERT IGNORE INTO `社区分享` (post_id, user_id) VALUES (:pid, :uid)"),
             {"pid": post_id, "uid": user_id},
         )
         if result.rowcount:
             conn.execute(
-                text("UPDATE community_posts SET share_count = share_count + 1 WHERE id = :pid"),
+                text("UPDATE `社区帖子` SET share_count = share_count + 1 WHERE id = :pid"),
                 {"pid": post_id},
             )
             counted = True
 
-    count = one("SELECT share_count FROM community_posts WHERE id = :pid", {"pid": post_id})["share_count"]
+    count = one("SELECT share_count FROM `社区帖子` WHERE id = :pid", {"pid": post_id})["share_count"]
     return {"id": post_id, "shareCount": count or 0, "counted": counted}
 
 
 def delete_post(user_id: int, post_id: int) -> dict:
     """只能删自己的帖子，删的时候连带清掉点赞和评论"""
-    post = one("SELECT id, user_id FROM community_posts WHERE id = :pid", {"pid": post_id})
+    post = one("SELECT id, user_id FROM `社区帖子` WHERE id = :pid", {"pid": post_id})
     if not post:
         raise LookupError("这条分享已经不在了")
     if post["user_id"] != user_id:
         raise PermissionError("只能删除自己发布的分享")
 
     with transaction() as conn:
-        conn.execute(text("DELETE FROM community_comments WHERE post_id = :pid"), {"pid": post_id})
-        conn.execute(text("DELETE FROM community_likes WHERE post_id = :pid"), {"pid": post_id})
-        conn.execute(text("DELETE FROM community_views WHERE post_id = :pid"), {"pid": post_id})
-        conn.execute(text("DELETE FROM community_shares WHERE post_id = :pid"), {"pid": post_id})
-        conn.execute(text("DELETE FROM community_posts WHERE id = :pid"), {"pid": post_id})
+        conn.execute(text("DELETE FROM `社区评论` WHERE post_id = :pid"), {"pid": post_id})
+        conn.execute(text("DELETE FROM `社区点赞` WHERE post_id = :pid"), {"pid": post_id})
+        conn.execute(text("DELETE FROM `社区浏览` WHERE post_id = :pid"), {"pid": post_id})
+        conn.execute(text("DELETE FROM `社区分享` WHERE post_id = :pid"), {"pid": post_id})
+        conn.execute(text("DELETE FROM `社区帖子` WHERE id = :pid"), {"pid": post_id})
 
     return {"id": post_id, "deleted": True}
 
@@ -728,7 +756,7 @@ def _榜单数据(limit: int = 10, metric: str = "heat") -> list[dict]:
         f"""
         SELECT p.*, u.nickname, u.username, u.avatar_url,
                {热度表达式} AS heat
-        FROM community_posts p JOIN users u ON u.id = p.user_id
+        FROM `社区帖子` p JOIN `用户账号` u ON u.id = p.user_id
         {order}
         LIMIT :limit
         """,
@@ -741,7 +769,7 @@ def _保存榜单快照(d: date, items: list[dict], metric: str = "heat") -> Non
     """保存某天的榜单；同一天多次刷新只覆盖为最新版本，历史日期不动"""
     execute(
         """
-        INSERT INTO community_rank_history (rank_date, metric, items)
+        INSERT INTO `榜单历史` (rank_date, metric, items)
         VALUES (:d, :metric, :items)
         ON DUPLICATE KEY UPDATE metric = VALUES(metric), items = VALUES(items), updated_at = NOW()
         """,
@@ -755,7 +783,7 @@ def _保存榜单快照(d: date, items: list[dict], metric: str = "heat") -> Non
 
 def _读取榜单快照(d: date) -> dict | None:
     row = one(
-        "SELECT rank_date, metric, items FROM community_rank_history "
+        "SELECT rank_date, metric, items FROM `榜单历史` "
         "WHERE rank_date = :d",
         {"d": d.isoformat()},
     )
@@ -777,7 +805,7 @@ def _读取榜单快照(d: date) -> dict | None:
 def _创建初始历史快照(today: date) -> None:
     """首次启用历史榜单时，把原来的点赞排行榜存为昨天的一期"""
     old = one(
-        "SELECT COUNT(*) AS c FROM community_rank_history WHERE rank_date < :today",
+        "SELECT COUNT(*) AS c FROM `榜单历史` WHERE rank_date < :today",
         {"today": today.isoformat()},
     ) or {"c": 0}
     if int(old.get("c") or 0) > 0:
@@ -843,7 +871,7 @@ def rank_history(limit: int = 30) -> dict:
     _补齐昨日快照(today)
     data = rows(
         "SELECT rank_date, metric, items, created_at "
-        "FROM community_rank_history WHERE rank_date < :today "
+        "FROM `榜单历史` WHERE rank_date < :today "
         "ORDER BY rank_date DESC LIMIT :limit",
         {"today": today.isoformat(), "limit": limit},
     )
@@ -883,7 +911,7 @@ def my_posts(user_id: int, page: int = 1, size: int = 10) -> dict:
         f"{帖子查询} WHERE p.user_id = :author ORDER BY p.created_at DESC, p.id DESC LIMIT :limit OFFSET :offset",
         {"uid": user_id, "author": user_id, "limit": size, "offset": (page - 1) * size},
     )
-    total = one("SELECT COUNT(*) AS c FROM community_posts WHERE user_id = :author", {"author": user_id})["c"]
+    total = one("SELECT COUNT(*) AS c FROM `社区帖子` WHERE user_id = :author", {"author": user_id})["c"]
     return {"data": [_post_dict(r, user_id) for r in data], "total": total}
 
 
@@ -893,7 +921,7 @@ def user_profile(viewer_id: int, target_id: int, page: int = 1, size: int = 10) 
         "SELECT id, nickname, username, avatar_url, worn_badge, created_at, "
         "profile_incognito, show_likes, show_following, show_followers, allow_profile_view, "
         "show_username, allow_follow "
-        "FROM users WHERE id = :tid",
+        "FROM `用户账号` WHERE id = :tid",
         {"tid": target_id},
     )
     if not target:
@@ -920,23 +948,23 @@ def user_profile(viewer_id: int, target_id: int, page: int = 1, size: int = 10) 
     _记录主页浏览(viewer_id, target_id)
 
     following = bool(one(
-        "SELECT 1 AS ok FROM community_follows "
+        "SELECT 1 AS ok FROM `社区关注` "
         "WHERE follower_id = :uid AND following_id = :tid",
         {"uid": viewer_id, "tid": target_id},
     ))
     followed_by = bool(one(
-        "SELECT 1 AS ok FROM community_follows "
+        "SELECT 1 AS ok FROM `社区关注` "
         "WHERE follower_id = :tid AND following_id = :uid",
         {"uid": target_id, "tid": viewer_id},
     ))
     remark = one(
-        "SELECT remark FROM community_follows "
+        "SELECT remark FROM `社区关注` "
         "WHERE follower_id = :uid AND following_id = :tid",
         {"uid": viewer_id, "tid": target_id},
     )
     stats = social_stats(target_id)
     total = one(
-        "SELECT COUNT(*) AS c FROM community_posts WHERE user_id = :author",
+        "SELECT COUNT(*) AS c FROM `社区帖子` WHERE user_id = :author",
         {"author": target_id},
     )["c"]
 
@@ -997,19 +1025,19 @@ def toggle_follow(user_id: int, target_id: int) -> dict:
     """关注 / 取关（再点一次取消），不能关注自己"""
     if user_id == target_id:
         raise ValueError("不能关注自己")
-    target = one("SELECT id, allow_follow FROM users WHERE id = :tid", {"tid": target_id})
+    target = one("SELECT id, allow_follow FROM `用户账号` WHERE id = :tid", {"tid": target_id})
     if not target:
         raise LookupError("这个账号不存在")
 
     with transaction() as conn:
         exists = conn.execute(
-            text("SELECT id FROM community_follows WHERE follower_id = :uid AND following_id = :tid"),
+            text("SELECT id FROM `社区关注` WHERE follower_id = :uid AND following_id = :tid"),
             {"uid": user_id, "tid": target_id},
         ).first()
 
         if exists:
             conn.execute(
-                text("DELETE FROM community_follows WHERE follower_id = :uid AND following_id = :tid"),
+                text("DELETE FROM `社区关注` WHERE follower_id = :uid AND following_id = :tid"),
                 {"uid": user_id, "tid": target_id},
             )
             following = False
@@ -1017,13 +1045,13 @@ def toggle_follow(user_id: int, target_id: int) -> dict:
             if not bool(target.get("allow_follow", 1)):
                 raise PermissionError("TA 关闭了关注")
             conn.execute(
-                text("INSERT INTO community_follows (follower_id, following_id) VALUES (:uid, :tid)"),
+                text("INSERT INTO `社区关注` (follower_id, following_id) VALUES (:uid, :tid)"),
                 {"uid": user_id, "tid": target_id},
             )
             following = True
 
     mutual = bool(one(
-        "SELECT 1 AS ok FROM community_follows WHERE follower_id = :tid AND following_id = :uid",
+        "SELECT 1 AS ok FROM `社区关注` WHERE follower_id = :tid AND following_id = :uid",
         {"uid": user_id, "tid": target_id},
     ))
     return {"userId": target_id, "following": following, "mutual": mutual}
@@ -1037,19 +1065,19 @@ def 设置备注(user_id: int, target_id: int, remark: str) -> dict:
     if len(remark) > 50:
         raise ValueError("备注最多 50 个字")
 
-    target = one("SELECT id FROM users WHERE id = :tid", {"tid": target_id})
+    target = one("SELECT id FROM `用户账号` WHERE id = :tid", {"tid": target_id})
     if not target:
         raise LookupError("这个账号不存在")
 
     relation = one(
-        "SELECT id FROM community_follows WHERE follower_id = :uid AND following_id = :tid",
+        "SELECT id FROM `社区关注` WHERE follower_id = :uid AND following_id = :tid",
         {"uid": user_id, "tid": target_id},
     )
     if not relation:
         raise PermissionError("先关注对方才能设置备注")
 
     execute(
-        "UPDATE community_follows SET remark = :remark "
+        "UPDATE `社区关注` SET remark = :remark "
         "WHERE follower_id = :uid AND following_id = :tid",
         {"uid": user_id, "tid": target_id, "remark": remark},
     )
@@ -1062,8 +1090,8 @@ def followers(user_id: int) -> dict:
         """
         SELECT f.id, f.follower_id, f.created_at, f.read_at,
                u.nickname, u.username, u.show_username, u.avatar_url
-        FROM community_follows f
-        JOIN users u ON u.id = f.follower_id
+        FROM `社区关注` f
+        JOIN `用户账号` u ON u.id = f.follower_id
         WHERE f.following_id = :uid
         ORDER BY f.created_at DESC, f.id DESC
         """,
@@ -1086,7 +1114,7 @@ def followers(user_id: int) -> dict:
 def mark_followers_read(user_id: int) -> dict:
     """把当前用户的粉丝提醒标记为已读"""
     execute(
-        "UPDATE community_follows SET read_at = NOW() "
+        "UPDATE `社区关注` SET read_at = NOW() "
         "WHERE following_id = :uid AND read_at IS NULL",
         {"uid": user_id},
     )
@@ -1096,19 +1124,19 @@ def mark_followers_read(user_id: int) -> dict:
 def social_stats(user_id: int) -> dict:
     """我的社交数据：发帖数、获赞总数、关注、粉丝、互关"""
     posts = one(
-        "SELECT COUNT(*) AS c, COALESCE(SUM(like_count), 0) AS likes FROM community_posts WHERE user_id = :uid",
+        "SELECT COUNT(*) AS c, COALESCE(SUM(like_count), 0) AS likes FROM `社区帖子` WHERE user_id = :uid",
         {"uid": user_id},
     )
     following = one(
-        "SELECT COUNT(*) AS c FROM community_follows WHERE follower_id = :uid", {"uid": user_id}
+        "SELECT COUNT(*) AS c FROM `社区关注` WHERE follower_id = :uid", {"uid": user_id}
     )["c"]
     fans = one(
-        "SELECT COUNT(*) AS c FROM community_follows WHERE following_id = :uid", {"uid": user_id}
+        "SELECT COUNT(*) AS c FROM `社区关注` WHERE following_id = :uid", {"uid": user_id}
     )["c"]
     mutual = one(
         """
-        SELECT COUNT(*) AS c FROM community_follows a
-        JOIN community_follows b ON b.follower_id = a.following_id AND b.following_id = a.follower_id
+        SELECT COUNT(*) AS c FROM `社区关注` a
+        JOIN `社区关注` b ON b.follower_id = a.following_id AND b.following_id = a.follower_id
         WHERE a.follower_id = :uid
         """,
         {"uid": user_id},

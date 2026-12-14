@@ -36,6 +36,13 @@ pipeline:
   max_hands: 2
   whole_image_fallback: true
   fallback_max_side: 320
+  tta: false
+  tta_camera: false
+  square_crop: true
+  smooth_window: 0
+  max_box_frac: 0.55
+  min_aspect: 0.22
+  max_aspect: 4.5
 video:
   source_type: folder
   camera_index: 0

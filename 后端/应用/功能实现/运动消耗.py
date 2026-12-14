@@ -100,11 +100,11 @@ def normalize_settings(row: dict) -> dict:
 
 
 def get_settings(user_id: int) -> dict:
-    row = one("SELECT * FROM exercise_settings WHERE user_id = :uid", {"uid": user_id})
+    row = one("SELECT * FROM `运动设置` WHERE user_id = :uid", {"uid": user_id})
     if row:
         return normalize_settings(row)
-    execute("INSERT INTO exercise_settings (user_id) VALUES (:uid)", {"uid": user_id})
-    row = one("SELECT * FROM exercise_settings WHERE user_id = :uid", {"uid": user_id})
+    execute("INSERT INTO `运动设置` (user_id) VALUES (:uid)", {"uid": user_id})
+    row = one("SELECT * FROM `运动设置` WHERE user_id = :uid", {"uid": user_id})
     return normalize_settings(row)
 
 
@@ -125,7 +125,7 @@ def save_settings(user_id: int, payload: dict) -> dict:
     for key, value in values.items():
         sets.append(f"{DB_COLUMN[key]} = {value}")
     execute(
-        f"UPDATE exercise_settings SET {', '.join(sets)} WHERE user_id = :uid",
+        f"UPDATE `运动设置` SET {', '.join(sets)} WHERE user_id = :uid",
         {"uid": user_id},
     )
     return values
@@ -204,7 +204,7 @@ def build_overview(user_id: int) -> dict:
     weight = get_weight(user_id)
     settings = get_settings(user_id)
 
-    p = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     calorie_target = 2000
     if p and p.get("height") and p.get("weight") and p.get("age"):
         bmr = 10 * num(p["weight"]) + 6.25 * num(p["height"]) - 5 * num(p["age"]) + (
@@ -214,10 +214,10 @@ def build_overview(user_id: int) -> dict:
                                * GOAL_FACTOR.get(p.get("goal"), 1.0))
 
     intake = round(num((one(
-        "SELECT COALESCE(SUM(total_calories),0) AS cal FROM meal_records WHERE user_id = :uid AND meal_date = :d",
+        "SELECT COALESCE(SUM(total_calories),0) AS cal FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d",
         {"uid": user_id, "d": today}) or {}).get("cal")))
     burned = round(num((one(
-        "SELECT COALESCE(SUM(calories),0) AS cal FROM exercise_logs WHERE user_id = :uid AND log_date = :d",
+        "SELECT COALESCE(SUM(calories),0) AS cal FROM `运动记录` WHERE user_id = :uid AND log_date = :d",
         {"uid": user_id, "d": today}) or {}).get("cal")))
 
     net = intake - burned
@@ -251,7 +251,7 @@ def build_overview(user_id: int) -> dict:
                 })
 
     logs = rows(
-        "SELECT * FROM exercise_logs WHERE user_id = :uid AND log_date = :d ORDER BY id DESC",
+        "SELECT * FROM `运动记录` WHERE user_id = :uid AND log_date = :d ORDER BY id DESC",
         {"uid": user_id, "d": today},
     )
 
@@ -322,7 +322,7 @@ def add_log(user_id: int, payload: dict) -> dict:
         calories = round(kcal_per_set(load, reps, t.get("coef", 0.06)) * sets)
 
     result = execute(
-        """INSERT INTO exercise_logs
+        """INSERT INTO `运动记录`
            (user_id, exercise_type, duration_min, distance_km, load_kg, reps, sets, calories, log_date, note)
            VALUES (:uid, :type, :dur, :dist, :load, :reps, :sets, :cal, :d, :note)""",
         {"uid": user_id, "type": t["key"], "dur": duration, "dist": distance,

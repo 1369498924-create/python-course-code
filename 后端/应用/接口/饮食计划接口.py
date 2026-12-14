@@ -9,6 +9,7 @@ from sqlalchemy import text
 from ..安全 import current_user_id
 from ..数据库连接.连接 import execute, one, rows
 from ..功能实现.营养计算 import get_targets
+from ..功能实现.份量估算 import 标准份克, 换算
 from ..工具函数 import num, today_str
 
 router = APIRouter(prefix="/api/diet", tags=["diet"])
@@ -50,7 +51,7 @@ def _解析(row: dict) -> dict:
 def list_plans(day: str = "", user_id: int = Depends(current_user_id)):
     day = _日期(day)
     return {"data": [_解析(r) for r in rows("""
-        SELECT * FROM diet_plans WHERE user_id=:uid AND plan_date=:d
+        SELECT * FROM `饮食计划` WHERE user_id=:uid AND plan_date=:d
         ORDER BY FIELD(meal_type,'breakfast','lunch','dinner')
     """, {"uid": user_id, "d": day})], "date": day}
 
@@ -63,10 +64,18 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
     budget = max(float(body.budget or 0), 0)
     target_cal = max(targets.get("calories", 2000) * 餐次比例[meal], 300)
     dishes = rows("""
-        SELECT id, name, category, calories, protein, carbs, fat, fiber, sodium, price,
+        SELECT id, name, category, kind, calories, protein, carbs, fat, fiber, sodium, price,
                recommendation_score, nutri_tags
-        FROM dishes ORDER BY recommendation_score DESC, price ASC
+        FROM `菜品` ORDER BY recommendation_score DESC, price ASC
     """)
+    for d in dishes:
+        d["_份克"] = 标准份克(d["name"], d.get("kind") or d.get("category") or "")
+        d["_份热量"] = 换算(num(d.get("calories")), d["_份克"])
+        d["_份蛋白"] = 换算(num(d.get("protein")), d["_份克"])
+        d["_份碳水"] = 换算(num(d.get("carbs")), d["_份克"])
+        d["_份脂肪"] = 换算(num(d.get("fat")), d["_份克"])
+        d["_份纤维"] = 换算(num(d.get("fiber")), d["_份克"])
+        d["_份钠"] = 换算(num(d.get("sodium")), d["_份克"])
     chosen, used = [], set()
     slots = ["主食", "荤菜", "素菜"]
 
@@ -85,7 +94,7 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
                     continue
                 if budget and price > 剩余预算 + 0.01:
                     continue
-                cal = num(d.get("calories"))
+                cal = d["_份热量"]
                 if cal and cal > max(每道热量, 120) * 1.45 and strict:
                     continue
                 if cal and cal > max(剩余热量, 120) * 1.6:
@@ -109,36 +118,42 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
         chosen.append(pick)
         used.add(pick["id"])
         remaining_budget -= num(pick.get("price"))
-        remaining_cal -= num(pick.get("calories"))
+        remaining_cal -= pick["_份热量"]
     if not chosen:
         raise HTTPException(404, "当前预算下没有合适的菜品，请放宽预算")
     items = [{
         "dishId": d["id"], "name": d["name"], "category": d["category"], "portion": 1,
-        "calories": num(d["calories"]), "protein": num(d["protein"]), "carbs": num(d["carbs"]),
-        "fat": num(d["fat"]), "fiber": num(d["fiber"]), "sodium": num(d.get("sodium")),
+        "calories": round(d["_份热量"], 1), "caloriesPer100g": round(num(d["calories"]), 1),
+        "servingGrams": d["_份克"],
+        "protein": round(d["_份蛋白"], 1), "carbs": round(d["_份碳水"], 1),
+        "fat": round(d["_份脂肪"], 1), "fiber": round(d["_份纤维"], 1),
+        "sodium": round(d["_份钠"], 1),
+        "proteinPer100g": num(d["protein"]), "carbsPer100g": num(d["carbs"]),
+        "fatPer100g": num(d["fat"]), "fiberPer100g": num(d["fiber"]),
+        "sodiumPer100g": num(d.get("sodium")),
         "price": num(d.get("price")), "source": "plan",
     } for d in chosen]
     total_cal = round(sum(i["calories"] for i in items))
     total_price = round(sum(i["price"] for i in items), 1)
     execute("""
-        INSERT INTO diet_plans (user_id, plan_date, meal_type, items_json, total_calories, total_price, status)
+        INSERT INTO `饮食计划` (user_id, plan_date, meal_type, items_json, total_calories, total_price, status)
         VALUES (:uid, :d, :meal, :json, :cal, :price, 'suggested')
         ON DUPLICATE KEY UPDATE items_json=VALUES(items_json), total_calories=VALUES(total_calories),
             total_price=VALUES(total_price), status='suggested'
     """, {"uid": user_id, "d": day, "meal": meal,
           "json": json.dumps(items, ensure_ascii=False), "cal": total_cal, "price": total_price})
     row = one("""
-        SELECT * FROM diet_plans WHERE user_id=:uid AND plan_date=:d AND meal_type=:meal
+        SELECT * FROM `饮食计划` WHERE user_id=:uid AND plan_date=:d AND meal_type=:meal
     """, {"uid": user_id, "d": day, "meal": meal})
     return {"data": _解析(row), "message": "已生成搭配，可保存或一键记录"}
 
 
 @router.post("/plans/{plan_id}/apply")
 def apply_plan(plan_id: int, user_id: int = Depends(current_user_id)):
-    row = one("SELECT * FROM diet_plans WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
+    row = one("SELECT * FROM `饮食计划` WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
     if not row:
         raise HTTPException(404, "饮食计划不存在")
-    execute("UPDATE diet_plans SET status='applied' WHERE id=:id", {"id": plan_id})
+    execute("UPDATE `饮食计划` SET status='applied' WHERE id=:id", {"id": plan_id})
     plan = _解析(row)
     return {"data": {
         "date": plan["date"], "mealType": plan["mealType"],
@@ -148,7 +163,7 @@ def apply_plan(plan_id: int, user_id: int = Depends(current_user_id)):
 
 @router.delete("/plans/{plan_id}")
 def delete_plan(plan_id: int, user_id: int = Depends(current_user_id)):
-    result = execute("DELETE FROM diet_plans WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
+    result = execute("DELETE FROM `饮食计划` WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
     if not result["rowcount"]:
         raise HTTPException(404, "饮食计划不存在")
     return {"ok": True}

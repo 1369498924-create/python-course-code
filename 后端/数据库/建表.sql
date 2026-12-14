@@ -2,9 +2,11 @@
 -- 用法：在 Navicat 或 mysql 命令行里执行本文件即可重建全部表
 CREATE DATABASE IF NOT EXISTS canteen DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE canteen;
+-- 建表顺序里存在"先建子表、后建父表"的情况，先关外键检查，建完再打开
+SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS `assessment_records`;
-CREATE TABLE `assessment_records` (
+DROP TABLE IF EXISTS `健康评测`;
+CREATE TABLE `健康评测` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `assessment_key` varchar(30) NOT NULL,
@@ -14,11 +16,11 @@ CREATE TABLE `assessment_records` (
   `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_ar_user` (`user_id`,`assessment_key`,`created_at`),
-  CONSTRAINT `fk_ar_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_ar_user` FOREIGN KEY (`user_id`) REFERENCES `用户账号` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `dishes`;
-CREATE TABLE `dishes` (
+DROP TABLE IF EXISTS `菜品`;
+CREATE TABLE `菜品` (
   `id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(60) NOT NULL,
   `category` varchar(20) NOT NULL,
@@ -50,8 +52,8 @@ CREATE TABLE `dishes` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=137 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `exercise_logs`;
-CREATE TABLE `exercise_logs` (
+DROP TABLE IF EXISTS `运动记录`;
+CREATE TABLE `运动记录` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `exercise_type` varchar(20) NOT NULL,
@@ -66,11 +68,11 @@ CREATE TABLE `exercise_logs` (
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_ex_log` (`user_id`,`log_date`),
-  CONSTRAINT `fk_ex_log_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_ex_log_user` FOREIGN KEY (`user_id`) REFERENCES `用户账号` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `exercise_settings`;
-CREATE TABLE `exercise_settings` (
+DROP TABLE IF EXISTS `运动设置`;
+CREATE TABLE `运动设置` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `run_pace` decimal(4,1) DEFAULT '6.0',
@@ -91,11 +93,11 @@ CREATE TABLE `exercise_settings` (
   `frog_jump_rpm` int DEFAULT '20',
   PRIMARY KEY (`id`),
   UNIQUE KEY `user_id` (`user_id`),
-  CONSTRAINT `fk_ex_set_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_ex_set_user` FOREIGN KEY (`user_id`) REFERENCES `用户账号` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `meal_items`;
-CREATE TABLE `meal_items` (
+DROP TABLE IF EXISTS `餐次明细`;
+CREATE TABLE `餐次明细` (
   `id` int NOT NULL AUTO_INCREMENT,
   `meal_record_id` int NOT NULL,
   `dish_name` varchar(60) NOT NULL,
@@ -112,11 +114,11 @@ CREATE TABLE `meal_items` (
   `sodium` decimal(7,1) DEFAULT '0.0',
   PRIMARY KEY (`id`),
   KEY `idx_record` (`meal_record_id`),
-  CONSTRAINT `fk_item_record` FOREIGN KEY (`meal_record_id`) REFERENCES `meal_records` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_item_record` FOREIGN KEY (`meal_record_id`) REFERENCES `三餐记录` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `meal_records`;
-CREATE TABLE `meal_records` (
+DROP TABLE IF EXISTS `三餐记录`;
+CREATE TABLE `三餐记录` (
   `id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
   `meal_type` varchar(20) NOT NULL,
@@ -135,11 +137,11 @@ CREATE TABLE `meal_records` (
   `total_sodium` decimal(7,1) DEFAULT '0.0',
   PRIMARY KEY (`id`),
   KEY `idx_user_date` (`user_id`,`meal_date`),
-  CONSTRAINT `fk_meal_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_meal_user` FOREIGN KEY (`user_id`) REFERENCES `用户账号` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `user_profiles`;
-CREATE TABLE `user_profiles` (
+DROP TABLE IF EXISTS `健康档案`;
+CREATE TABLE `健康档案` (
   `user_id` int NOT NULL,
   `height` decimal(5,1) DEFAULT NULL,
   `weight` decimal(5,1) DEFAULT NULL,
@@ -157,11 +159,11 @@ CREATE TABLE `user_profiles` (
   `meal_budget` decimal(10,2) DEFAULT 0,
   `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`user_id`),
-  CONSTRAINT `fk_profile_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_profile_user` FOREIGN KEY (`user_id`) REFERENCES `用户账号` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE `users` (
+DROP TABLE IF EXISTS `用户账号`;
+CREATE TABLE `用户账号` (
   `id` int NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL,
   `password` varchar(120) NOT NULL,
@@ -170,3 +172,6 @@ CREATE TABLE `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- 建表完成，恢复外键检查
+SET FOREIGN_KEY_CHECKS = 1;

@@ -44,5 +44,5 @@ def create_log(body: LogBody, user_id: int = Depends(current_user_id)):
 
 @router.delete("/logs/{log_id}")
 def delete_log(log_id: int, user_id: int = Depends(current_user_id)):
-    execute("DELETE FROM exercise_logs WHERE id = :id AND user_id = :uid", {"id": log_id, "uid": user_id})
+    execute("DELETE FROM `运动记录` WHERE id = :id AND user_id = :uid", {"id": log_id, "uid": user_id})
     return {"message": "已删除", "data": build_overview(user_id)}

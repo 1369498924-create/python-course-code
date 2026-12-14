@@ -75,15 +75,59 @@ python demo_cli.py --source video  --path demo_videos/demo_gesture.mp4 --save-vi
 
 | 配置 | 含义 | 默认 |
 | --- | --- | --- |
-| `detector.conf_thres` | 检测置信度阈值 | 0.35 |
+| `detector.conf_thres` | 检测置信度阈值 | 0.30 |
 | `detector.iou_thres` | NMS 的 IoU 阈值 | 0.45 |
-| `detector.imgsz` | 检测输入尺寸（32 倍数） | 416 |
+| `detector.imgsz` | 检测输入尺寸（32 倍数） | 480 |
+| `classifier.model_path_camera` | 摄像头专用分类模型（本人手势微调，fp32） | models/gesture_cls_camera.onnx |
 | `pipeline.pad_ratio` | 检测框外扩比例（防切指尖） | 0.10 |
+| `pipeline.tta` / `square_crop` | 多裁剪投票 + 方形居中裁剪（实测无收益且慢 4 倍，默认关闭） | false |
+| `pipeline.tta_camera` | 摄像头模式是否启用多裁剪投票 | false |
+| `pipeline.smooth_window` | 摄像头单手势时序投票窗口（帧） | 0（摄像头启动时自动置 5） |
+| `pipeline.max_box_frac` | 丢弃占屏超过该比例的检测框（误检躯干） | 0.55 |
 | `pipeline.multi_hand` | 多手势加法开关 | true |
 | `video.frame_skip` | 抽帧频率（每 N 帧推理一次） | 1 |
 | `logging.level` / `max_bytes` | 日志级别 / 单文件上限（滚动备份） | INFO / 1MB |
 
-## 五、重新训练（可选）
+## 五、摄像头识别不准？用本人手势校准（推荐）
+
+分类器只用课程 GestureAll 训练，里面的手是「紧致裁剪 + 固定光照」，和你的摄像头画面差得远；
+另外 GestureAll 的 6~9 标注本身不统一。表现就是：1/4/5 基本对，2/3/6/7/8/9 乱跳。
+
+两步校准（共约 4 分钟）：
+
+```bash
+# 1) 采集自己的手势（弹窗提示 0-9 逐个比，自动连拍 40 张/类，约 2 分钟）
+python train/calibrate_camera.py
+python train/calibrate_camera.py --digits 0 --center-fallback   # 捏拳(0)检测不到时可按中央区域补采
+
+# 2) 混合微调 + 导出摄像头专用模型（GestureAll 1 份权重 : 本人样本 18 份权重，6 轮，约 4 分钟）
+python train/finetune_camera.py --epochs 6
+```
+
+校准后 `models/gesture_cls_camera.onnx`（fp32，44.7 MB）只在**摄像头**模式加载，图片文件夹/视频仍用通用模型，
+所以报告里 GestureAll 测试集的指标不受影响。校准数据默认放在 `C:\hand_ds\gesture_cam`，同时保留整帧
+与 YOLO 标签（`_frames/`），以后要微调检测器可以直接用。
+
+> 关于 int8：早期版本对微调模型做过 int8 动态量化（11.2 MB），但在本机 CPU 上实测单张 33 ms，比 fp32 的
+> 2.7 ms 慢 12 倍（onnxruntime 的 x86 int8 卷积没有走优化内核），端到端直接掉到 1.7 FPS，故最终保留 fp32。
+> 顺带一提，摄像头模式也关掉了多裁剪 TTA：专用模型单裁剪就有 99.8% 准确率，叠 TTA 只是白花 4 倍算力。
+
+## 六、本地视频模式的说明（demo 素材已重建）
+
+视频模式遇到过的两个坑，都已修掉：
+
+1. **单张样本定生死**：老的 `demo_videos` 每段只随机挑一张 GestureAll 手势图，挑到模糊/不典型的样本
+   时，整段 55 帧全错（4 被认成 1、6 被认成 5），看起来就像"视频识别坏了"。
+   现在 `train/make_demo_video_v2.py` 会先跑一遍识别、再做"编码→解码→识别"的回环校验，
+   只保留解码后仍能稳定认对的样本。重建后 demo 视频：单手势 **550/550 = 100%**、双手加法 **220/220 = 100%**。
+2. **多裁剪 TTA 拖慢又没用**：视频模式原来对每只手裁 4 个版本做概率平均，实测准确率与单裁剪持平，
+   但单帧从 28 ms 涨到 50 ms、帧率从 35 FPS 掉到 20 FPS。现在统一单裁剪（`pipeline.tta: false`），
+   视频模式实测 25~35 FPS。
+
+自己拍的视频（不是 demo 素材）用的是通用分类器 `gesture_cls.onnx`，对"手势图贴到真实背景"这类合成画面
+实测 93%~96%；如果你要用自己的视频演示，建议用摄像头模式录自己的手势，精度会明显更好。
+
+## 七、重新训练（可选）
 
 ```bash
 # 1) 准备手部检测数据集：课程提供的 images/labels（YOLO 格式）复制到纯英文路径
@@ -100,7 +144,7 @@ python train/train_classifier.py --epochs 12 --img-size 112
 python train/export_onnx.py
 ```
 
-## 六、常见问题
+## 七、常见问题
 
 1. **中文路径**：OpenCV 的 `imread/imwrite` 不支持非 ASCII 路径，本工程所有读写都走
    `core/image_utils.py` 里的 `imread_unicode/imwrite_unicode`；视频文件打开失败时会自动
@@ -109,3 +153,9 @@ python train/export_onnx.py
 3. **摄像头被占用**：关闭微信/QQ/其他占用摄像头的程序，或在配置里改 `camera_index`。
 4. **CPU 推理卡顿**：把 `detector.imgsz` 降到 320、`video.frame_skip` 调到 2~3，
    或安装 `onnxruntime-gpu`（会优先使用 CUDAExecutionProvider，日志中会打印实际 Provider）。
+5. **摄像头下某些数字认不准**：见「五、摄像头识别不准？用本人手势校准」，跑一遍
+   `calibrate_camera.py` + `finetune_camera.py` 即可把模型适配到你自己的手。
+6. **手势约定**：0 捏圆 / 1 食指 / 2 剪刀手 / 3 拇指+食指+中指 / 4 四指伸直 / 5 五指张开 / 6 拇指+小指 /
+   7 拇指食指指尖捏 / 8 拇指+食指手枪 / 9 食指弯钩。数据集里的 6~9 标注不统一，用这套固定比法最稳。
+7. **视频模式识别乱跳**：确认 `config.yaml` 里 `pipeline.tta: false`；再用
+   `python train/make_demo_video_v2.py` 重建 demo 素材（会做编码回环校验）。

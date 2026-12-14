@@ -12,6 +12,7 @@ from ..配置 import DATA_DIR, ROOT_DIR
 from ..数据库连接.连接 import execute, one, rows
 from ..安全 import current_user_id
 from ..功能实现 import 健康限制
+from ..功能实现.份量估算 import 一份营养
 from ..工具函数 import num, parse_tags
 
 try:
@@ -40,9 +41,9 @@ def _菜品缩略图(dish_id: int) -> str:
     try:
         with Image.open(path) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
-            im.thumbnail((180, 180), Image.LANCZOS)
+            im.thumbnail((360, 360), Image.LANCZOS)
             buf = io.BytesIO()
-            im.save(buf, "JPEG", quality=68, optimize=True)
+            im.save(buf, "JPEG", quality=82, optimize=True)
         data = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
         _缩略图缓存[int(dish_id)] = (mtime, data)
         return data
@@ -68,13 +69,13 @@ def _确保列(表: str, 列: str, 定义: str) -> None:
         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = :t AND COLUMN_NAME = :c
     """, {"t": 表, "c": 列}):
         return
-    execute(f"ALTER TABLE {表} ADD COLUMN {定义}")
+    execute(f"ALTER TABLE `{表}` ADD COLUMN {定义}")
 
 
 def 确保提交表() -> None:
     """用户提交菜品待审核表；只建缺失表/列，不动已有菜品和记录"""
     execute("""
-        CREATE TABLE IF NOT EXISTS dish_submissions (
+        CREATE TABLE IF NOT EXISTS `菜品提交` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             name VARCHAR(60) NOT NULL,
@@ -123,9 +124,9 @@ def 确保提交表() -> None:
         ("zinc", "zinc DECIMAL(7,1) NOT NULL DEFAULT 0"),
         ("phosphorus", "phosphorus DECIMAL(7,1) NOT NULL DEFAULT 0"),
     ):
-        _确保列("dish_submissions", 列, 定义)
+        _确保列("菜品提交", 列, 定义)
     # 正式菜品表也保留图片地址，审核通过后菜单/详情可以复用
-    _确保列("dishes", "image_url", "image_url VARCHAR(255) NOT NULL DEFAULT ''")
+    _确保列("菜品", "image_url", "image_url VARCHAR(255) NOT NULL DEFAULT ''")
 
 
 class 菜品提交请求(BaseModel):
@@ -353,19 +354,19 @@ def _拼音(name: str) -> tuple[str, str]:
 def 确保标签字段() -> None:
     """老库启动自动补字段；已有就跳过"""
     for field, ddl in (
-        ("allergens", "ALTER TABLE dishes ADD COLUMN allergens VARCHAR(200) DEFAULT '[]'"),
-        ("special_tags", "ALTER TABLE dishes ADD COLUMN special_tags VARCHAR(200) DEFAULT '[]'"),
-        ("cholesterol", "ALTER TABLE dishes ADD COLUMN cholesterol DECIMAL(7,1) DEFAULT 0"),
-        ("potassium", "ALTER TABLE dishes ADD COLUMN potassium DECIMAL(7,1) DEFAULT 0"),
-        ("magnesium", "ALTER TABLE dishes ADD COLUMN magnesium DECIMAL(7,1) DEFAULT 0"),
-        ("zinc", "ALTER TABLE dishes ADD COLUMN zinc DECIMAL(7,1) DEFAULT 0"),
-        ("phosphorus", "ALTER TABLE dishes ADD COLUMN phosphorus DECIMAL(7,1) DEFAULT 0"),
-        ("pinyin", "ALTER TABLE dishes ADD COLUMN pinyin VARCHAR(120) DEFAULT ''"),
-        ("pinyin_initials", "ALTER TABLE dishes ADD COLUMN pinyin_initials VARCHAR(60) DEFAULT ''"),
+        ("allergens", "ALTER TABLE `菜品` ADD COLUMN allergens VARCHAR(200) DEFAULT '[]'"),
+        ("special_tags", "ALTER TABLE `菜品` ADD COLUMN special_tags VARCHAR(200) DEFAULT '[]'"),
+        ("cholesterol", "ALTER TABLE `菜品` ADD COLUMN cholesterol DECIMAL(7,1) DEFAULT 0"),
+        ("potassium", "ALTER TABLE `菜品` ADD COLUMN potassium DECIMAL(7,1) DEFAULT 0"),
+        ("magnesium", "ALTER TABLE `菜品` ADD COLUMN magnesium DECIMAL(7,1) DEFAULT 0"),
+        ("zinc", "ALTER TABLE `菜品` ADD COLUMN zinc DECIMAL(7,1) DEFAULT 0"),
+        ("phosphorus", "ALTER TABLE `菜品` ADD COLUMN phosphorus DECIMAL(7,1) DEFAULT 0"),
+        ("pinyin", "ALTER TABLE `菜品` ADD COLUMN pinyin VARCHAR(120) DEFAULT ''"),
+        ("pinyin_initials", "ALTER TABLE `菜品` ADD COLUMN pinyin_initials VARCHAR(60) DEFAULT ''"),
     ):
         exists = one(
             "SELECT COUNT(*) AS c FROM information_schema.columns "
-            "WHERE table_schema = DATABASE() AND table_name = 'dishes' AND column_name = :field",
+            "WHERE table_schema = DATABASE() AND table_name = '菜品' AND column_name = :field",
             {"field": field},
         )
         if not exists or exists["c"] == 0:
@@ -376,7 +377,7 @@ def 补充标签() -> None:
     """给所有菜合并补全标签：保留人工已有值，只追加新识别出的标签"""
     data = rows(
         "SELECT id, name, category, kind, carbs, fat, sodium, fiber, protein, allergens, special_tags "
-        "FROM dishes ORDER BY id"
+        "FROM `菜品` ORDER BY id"
     )
     for d in data:
         old_allergens = parse_tags(d.get("allergens"))
@@ -386,7 +387,7 @@ def 补充标签() -> None:
         new_special = old_special + [x for x in special if x not in old_special]
         if new_allergens != old_allergens or new_special != old_special:
             execute(
-                "UPDATE dishes SET allergens = :a, special_tags = :s WHERE id = :id",
+                "UPDATE `菜品` SET allergens = :a, special_tags = :s WHERE id = :id",
                 {
                     "id": d["id"],
                     "a": json.dumps(new_allergens, ensure_ascii=False),
@@ -397,12 +398,12 @@ def 补充标签() -> None:
 
 def 补充营养与拼音() -> None:
     """老库补胆固醇等营养素 + 搜索拼音；每道菜只更新一次，值按食材类型估算"""
-    data = rows("SELECT id, name, category, kind, carbs, fat, sodium, fiber, protein, cholesterol FROM dishes ORDER BY id")
+    data = rows("SELECT id, name, category, kind, carbs, fat, sodium, fiber, protein, cholesterol FROM `菜品` ORDER BY id")
     for d in data:
         est = _估计营养(d)
         full, initials = _拼音(d["name"])
         execute(
-            "UPDATE dishes SET cholesterol = :c, potassium = :p, magnesium = :m, zinc = :z, "
+            "UPDATE `菜品` SET cholesterol = :c, potassium = :p, magnesium = :m, zinc = :z, "
             "phosphorus = :ph, pinyin = :py, pinyin_initials = :pi WHERE id = :id",
             {
                 "id": d["id"],
@@ -426,13 +427,13 @@ def 补充缺失菜品() -> int:
         return 0
     with open(path, encoding="utf-8") as f:
         dishes = json.load(f)
-    existing = {d["name"] for d in rows("SELECT name FROM dishes")}
+    existing = {d["name"] for d in rows("SELECT name FROM `菜品`")}
     inserted = 0
     for d in dishes:
         if not d.get("name") or d["name"] in existing:
             continue
         execute(
-            """INSERT INTO dishes
+            """INSERT INTO `菜品`
                (name, category, canteen, calories, protein, carbs, fat, fiber, price,
                 tags, recommendation_score, vitamin_a, vitamin_c, calcium, iron,
                 sodium, kind, nutri_tags)
@@ -467,7 +468,7 @@ def 初始化菜品数据() -> None:
 
 
 def to_item(d: dict) -> dict:
-    return {
+    base = {
         "id": d["id"], "name": d["name"], "category": d["category"], "kind": d.get("kind") or "",
         "nutriTags": parse_nutri_tags(d.get("nutri_tags")),
         "allergens": parse_tags(d.get("allergens")),
@@ -484,11 +485,13 @@ def to_item(d: dict) -> dict:
         "recommendationScore": num(d["recommendation_score"]),
         "pinyin": d.get("pinyin") or "",
     }
+    base.update(一份营养(base))
+    return base
 
 
 @router.get("/meta")
 def meta(user_id: int = Depends(current_user_id)):
-    data = rows("SELECT kind, nutri_tags, allergens, special_tags FROM dishes")
+    data = rows("SELECT kind, nutri_tags, allergens, special_tags FROM `菜品`")
     kind_count: dict[str, int] = {}
     tag_count: dict[str, int] = {}
     allergen_count: dict[str, int] = {}
@@ -522,7 +525,7 @@ def suggest(q: str = Query("", min_length=1, max_length=30), limit: int = Query(
     keyword = q.strip().lower()
     if not keyword:
         return {"data": []}
-    data = rows("SELECT name, pinyin, pinyin_initials, calories, price FROM dishes ORDER BY price ASC, name ASC")
+    data = rows("SELECT name, pinyin, pinyin_initials, calories, price FROM `菜品` ORDER BY price ASC, name ASC")
     scored = []
     for d in data:
         name = d["name"] or ""
@@ -566,28 +569,14 @@ def list_dishes(
     page_size: int = Query(0, ge=0, le=100, alias="pageSize", description="0=返回全部（兼容旧页面）"),
     user_id: int = Depends(current_user_id),
 ):
-    sql = "SELECT * FROM dishes WHERE 1 = 1"
+    sql = "SELECT * FROM `菜品` WHERE 1 = 1"
     params: dict = {}
 
+    # 只先按分类和关键词取基础池；种类/营养标签/特殊人群在 Python 里过滤，
+    # 这样每个筛选按钮的 count 能跟着其他筛选实时变化，而不是永远显示全库数字。
     if category and category != "全部":
         sql += " AND category = :category"
         params["category"] = category
-    if kind and kind != "全部":
-        sql += " AND kind = :kind"
-        params["kind"] = kind
-    if tag and tag != "全部":
-        sql += " AND nutri_tags LIKE :tag"
-        params["tag"] = f"%{tag}%"
-    if special_tag and special_tag != "全部":
-        sql += " AND special_tags LIKE :special"
-        params["special"] = f"%{special_tag}%"
-    if exclude_allergen:
-        for idx, allergen in enumerate(parse_tags(exclude_allergen)):
-            if not allergen:
-                continue
-            key = f"ex{idx}"
-            sql += f" AND (allergens IS NULL OR allergens NOT LIKE :{key})"
-            params[key] = f"%{allergen}%"
     if keyword:
         kw = keyword.strip()
         sql += " AND (name LIKE :kw OR pinyin LIKE :kw OR pinyin_initials LIKE :kw)"
@@ -598,11 +587,11 @@ def list_dishes(
     else:
         sql += " ORDER BY price ASC, recommendation_score DESC, name ASC"
 
-    profile = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id}) or {}
+    profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}) or {}
     ctx = 健康限制.规则(profile)
     strict = (scope or "safe").lower() != "all" and ctx.get("hasRestrictions")
 
-    items, hidden = [], []
+    pool, hidden = [], []
     for d in rows(sql, params):
         if strict:
             ok, bonus, notes, reason = 健康限制.评估菜(d, ctx)
@@ -614,8 +603,64 @@ def list_dishes(
         item = to_item(d)
         item["healthBonus"] = round(bonus, 1)
         item["healthNotes"] = notes
-        items.append(item)
+        pool.append(item)
 
+    # facet 计数：在“其他筛选已生效、本项未生效”的池子上计算，点任何按钮都能看到真实可选数量
+    筛后 = pool
+    if kind and kind != "全部":
+        筛后 = [x for x in 筛后 if (x.get("kind") or "") == kind]
+    if tag and tag != "全部":
+        筛后 = [x for x in 筛后 if tag in (x.get("nutriTags") or [])]
+    if special_tag and special_tag != "全部":
+        筛后 = [x for x in 筛后 if special_tag in (x.get("specialTags") or [])]
+    if exclude_allergen:
+        for allergen in parse_tags(exclude_allergen):
+            if allergen:
+                筛后 = [x for x in 筛后 if allergen not in (x.get("allergens") or [])]
+
+    # 每个 facet 用“除自己以外”的筛选条件重算，选中某一项后其他按钮的数字仍然准确
+    已选种类 = kind and kind != "全部"
+    已选标签 = tag and tag != "全部"
+    已选特殊 = special_tag and special_tag != "全部"
+    已选过敏 = bool(exclude_allergen)
+    过敏词 = [a for a in parse_tags(exclude_allergen) if a] if exclude_allergen else []
+
+    def _命中(x, *, 种类=True, 标签=True, 特殊=True, 过敏=True):
+        if 种类 and 已选种类 and (x.get("kind") or "") != kind:
+            return False
+        if 标签 and 已选标签 and tag not in (x.get("nutriTags") or []):
+            return False
+        if 特殊 and 已选特殊 and special_tag not in (x.get("specialTags") or []):
+            return False
+        if 过敏 and 已选过敏 and any(a in (x.get("allergens") or []) for a in 过敏词):
+            return False
+        return True
+
+    kind_pool = [x for x in pool if _命中(x, 种类=False)]
+    tag_pool = [x for x in pool if _命中(x, 标签=False)]
+    special_pool = [x for x in pool if _命中(x, 特殊=False)]
+    allergen_pool = [x for x in pool if _命中(x, 过敏=False)]
+
+    facets = {
+        "kinds": [
+            {**k, "count": sum(1 for x in kind_pool if (x.get("kind") or "") == k["key"])}
+            for k in KIND_DEFS
+        ],
+        "tags": [
+            {**t, "count": sum(1 for x in tag_pool if t["key"] in (x.get("nutriTags") or []))}
+            for t in TAG_DEFS
+        ],
+        "specialTags": [
+            {**s, "count": sum(1 for x in special_pool if s["key"] in (x.get("specialTags") or []))}
+            for s in 特殊标签定义
+        ],
+        "allergens": [
+            {**a, "count": sum(1 for x in allergen_pool if a["key"] in (x.get("allergens") or []))}
+            for a in 过敏原定义
+        ],
+    }
+
+    items = 筛后
     total_all = len(items)
     buckets = []
     for lo, hi, label in ((1, 4, "1-4元"), (5, 7, "5-7元"), (8, 10, "8-10元"),
@@ -648,6 +693,7 @@ def list_dishes(
             "total": total,
             "totalAll": total_all,
             "priceCounts": buckets,
+            "facets": facets,
             "page": page,
             "pageSize": page_size,
             "hasMore": bool(page_size and start + len(items) < total),
@@ -757,16 +803,16 @@ def submit_dish(body: 菜品提交请求, user_id: int = Depends(current_user_id
         if 值 < 下限 or 值 > 上限:
             raise HTTPException(400, f"{字段}需要在 {下限} 到 {上限} 之间")
 
-    if one("SELECT id FROM dishes WHERE name = :n LIMIT 1", {"n": name}):
+    if one("SELECT id FROM `菜品` WHERE name = :n LIMIT 1", {"n": name}):
         raise HTTPException(400, f"菜品「{name}」已经在菜品库里，不用重复提交")
-    if one("SELECT id FROM dish_submissions WHERE name = :n AND status = 'pending' LIMIT 1", {"n": name}):
+    if one("SELECT id FROM `菜品提交` WHERE name = :n AND status = 'pending' LIMIT 1", {"n": name}):
         raise HTTPException(400, f"菜品「{name}」已经提交过，正在等待审核")
 
     tags = _提交标签(body.tags)
     allergens = _提交标签(body.allergens)
     special = _提交标签(body.special_tags)
     result = execute("""
-        INSERT INTO dish_submissions
+        INSERT INTO `菜品提交`
         (user_id, name, category, kind, canteen, calories, protein, carbs, fat, fiber,
          sodium, price, image_url, vitamin_a, vitamin_c, calcium, iron, cholesterol,
          potassium, magnesium, zinc, phosphorus, tags, allergens, special_tags, note)
@@ -798,8 +844,8 @@ def my_submissions(user_id: int = Depends(current_user_id)):
     确保提交表()
     data = rows("""
         SELECT s.*, u.username, u.nickname
-        FROM dish_submissions s
-        LEFT JOIN users u ON u.id = s.user_id
+        FROM `菜品提交` s
+        LEFT JOIN `用户账号` u ON u.id = s.user_id
         WHERE s.user_id = :uid
         ORDER BY s.id DESC LIMIT 30
     """, {"uid": user_id})
@@ -808,7 +854,7 @@ def my_submissions(user_id: int = Depends(current_user_id)):
 
 @router.get("/{dish_id}")
 def detail(dish_id: int, user_id: int = Depends(current_user_id)):
-    d = one("SELECT * FROM dishes WHERE id = :id", {"id": dish_id})
+    d = one("SELECT * FROM `菜品` WHERE id = :id", {"id": dish_id})
     if not d:
         raise HTTPException(404, "菜品不存在")
     return {

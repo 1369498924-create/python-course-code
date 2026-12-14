@@ -30,7 +30,7 @@ def risk_of(score: float) -> dict:
 def advice_of(assessment: dict, score: float) -> str:
     t = level_of(score)["type"]
     key = {"great": "excellent", "good": "good", "fair": "fair", "poor": "poor"}[t]
-    return 健康评测.get("advice", {}).get(key, "")
+    return assessment.get("advice", {}).get(key, "")
 
 
 def compute_axes(assessment: dict, answers: dict) -> list[dict]:

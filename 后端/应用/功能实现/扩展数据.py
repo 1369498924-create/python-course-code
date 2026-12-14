@@ -19,7 +19,7 @@ def 有字段(表: str, 字段: str) -> bool:
 
 def 添加字段(表: str, 字段: str, 类型: str) -> None:
     if not 有字段(表, 字段):
-        execute(f"ALTER TABLE {表} ADD COLUMN {字段} {类型}")
+        execute(f"ALTER TABLE `{表}` ADD COLUMN {字段} {类型}")
 
 
 def 有索引(表: str, 索引: str) -> bool:
@@ -33,25 +33,123 @@ def 有索引(表: str, 索引: str) -> bool:
 
 def 添加唯一索引(表: str, 索引: str, 字段: str) -> None:
     if not 有索引(表, 索引):
-        execute(f"ALTER TABLE {表} ADD UNIQUE KEY {索引} ({字段})")
+        execute(f"ALTER TABLE `{表}` ADD UNIQUE KEY {索引} ({字段})")
+
+
+def 记录用户动态(user_id: int, action: str, target: str = "", detail: str = "",
+                path: str = "", method: str = "", ip: str = "") -> None:
+    """记录一条用户行为；日志失败绝不能影响业务请求。"""
+    if not user_id:
+        return
+    try:
+        execute("""
+            INSERT INTO `用户操作日志`
+                (user_id, action, target, detail, path, method, ip)
+            VALUES (:uid, :action, :target, :detail, :path, :method, :ip)
+        """, {
+            "uid": int(user_id), "action": (action or "操作")[:64],
+            "target": (target or "")[:160], "detail": (detail or "")[:400],
+            "path": (path or "")[:160], "method": (method or "")[:8],
+            "ip": (ip or "")[:64],
+        })
+    except Exception:
+        pass
 
 
 def 初始化扩展表() -> None:
-    # 账号扩展：微信绑定、找回密码、最后登录
-    添加字段("users", "wechat_openid", "VARCHAR(64) NULL")
-    添加字段("users", "wechat_unionid", "VARCHAR(64) NULL")
-    添加字段("users", "password_reset_code", "VARCHAR(255) NULL")
-    添加字段("users", "password_reset_expires", "DATETIME NULL")
-    添加字段("users", "password_reset_attempts", "INT DEFAULT 0")
-    添加字段("users", "last_login_at", "DATETIME NULL")
-    添加字段("users", "account_status", "VARCHAR(16) DEFAULT 'active'")
-    添加唯一索引("users", "uk_users_wechat_openid", "wechat_openid")
+    ##### 账号扩展：微信绑定、找回密码、最后登录 #####
+    添加字段("用户账号", "wechat_openid", "VARCHAR(64) NULL")
+    添加字段("用户账号", "wechat_unionid", "VARCHAR(64) NULL")
+    添加字段("用户账号", "password_reset_code", "VARCHAR(255) NULL")
+    添加字段("用户账号", "password_reset_expires", "DATETIME NULL")
+    添加字段("用户账号", "password_reset_attempts", "INT DEFAULT 0")
+    添加字段("用户账号", "last_login_at", "DATETIME NULL")
+    添加字段("用户账号", "last_seen_at", "DATETIME NULL")
+    添加字段("用户账号", "account_status", "VARCHAR(16) DEFAULT 'active'")
+    添加唯一索引("用户账号", "uk_users_wechat_openid", "wechat_openid")
 
-    # 评论支持楼中楼
-    添加字段("community_comments", "parent_id", "INT NULL")
+    ##### 账号治理：禁言、私信封禁、封号原因 #####
+    # mute_until 为空表示未禁言；禁言到期后靠 NOW() 比较自动失效，不需要定时任务
+    添加字段("用户账号", "mute_until", "DATETIME NULL")
+    添加字段("用户账号", "mute_reason", "VARCHAR(200) DEFAULT ''")
+    添加字段("用户账号", "dm_ban", "TINYINT DEFAULT 0")
+    添加字段("用户账号", "dm_ban_until", "DATETIME NULL")
+    添加字段("用户账号", "dm_ban_reason", "VARCHAR(200) DEFAULT ''")
+    添加字段("用户账号", "status_reason", "VARCHAR(200) DEFAULT ''")
+
+    # 历史账号没有 last_login_at 时，用注册时间兜底；注册即登录，口径可解释。
+    execute("UPDATE `用户账号` SET last_login_at = created_at WHERE last_login_at IS NULL")
+    execute("UPDATE `用户账号` SET last_seen_at = COALESCE(last_login_at, created_at) WHERE last_seen_at IS NULL")
 
     execute("""
-        CREATE TABLE IF NOT EXISTS community_notifications (
+        CREATE TABLE IF NOT EXISTS `用户操作日志` (
+            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            action VARCHAR(64) NOT NULL,
+            target VARCHAR(160) DEFAULT '',
+            detail VARCHAR(400) DEFAULT '',
+            path VARCHAR(160) DEFAULT '',
+            method VARCHAR(8) DEFAULT '',
+            ip VARCHAR(64) DEFAULT '',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_activity_user_time (user_id, created_at),
+            INDEX idx_activity_time (created_at)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    """)
+
+    # 首次启用动态日志时，把已有业务表里的历史行为回填一遍，管理端不会一开始就是空表。
+    # 只在日志表为空时执行，避免每次重启重复插入。
+    try:
+        if one("SELECT COUNT(*) AS c FROM `用户操作日志`")["c"] == 0:
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT id, '注册账号', username, '创建账号', '/api/auth/register', 'POST', created_at
+                FROM `用户账号` WHERE created_at IS NOT NULL
+            """)
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT user_id, '记录一餐', CONCAT(meal_type, ' · ', meal_date),
+                       CONCAT(COALESCE(total_calories, 0), ' 千卡'), '/api/meals', 'POST', created_at
+                FROM `三餐记录` WHERE created_at IS NOT NULL
+            """)
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT user_id, '发布帖子', CONCAT('帖子 #', id), LEFT(COALESCE(content, ''), 80),
+                       '/api/community/posts', 'POST', created_at
+                FROM `社区帖子` WHERE created_at IS NOT NULL
+            """)
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT user_id, '发表评论', CONCAT('帖子 #', post_id), LEFT(COALESCE(content, ''), 80),
+                       '/api/community/comments', 'POST', created_at
+                FROM `社区评论` WHERE created_at IS NOT NULL
+            """)
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT user_id, '收藏菜品', dish_name, CONCAT(COALESCE(calories, 0), ' 千卡/100g'),
+                       '/api/favorites', 'POST', created_at
+                FROM `收藏菜品` WHERE created_at IS NOT NULL
+            """)
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT user_id, '每日打卡', CAST(check_date AS CHAR), '完成当天打卡',
+                       '/api/checkin', 'POST', created_at
+                FROM `打卡记录` WHERE created_at IS NOT NULL
+            """)
+            execute("""
+                INSERT INTO `用户操作日志` (user_id, action, target, detail, path, method, created_at)
+                SELECT user_id, '拍照识别', COALESCE(corrected_name, predicted_name, '菜品'),
+                       CONCAT('置信度 ', COALESCE(confidence, 0)), '/api/ai/recognize', 'POST', created_at
+                FROM `识别历史` WHERE created_at IS NOT NULL
+            """)
+    except Exception:
+        pass
+
+    # 评论支持楼中楼
+    添加字段("社区评论", "parent_id", "INT NULL")
+
+    execute("""
+        CREATE TABLE IF NOT EXISTS `社区通知` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             type VARCHAR(24) NOT NULL,
@@ -67,7 +165,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS community_reports (
+        CREATE TABLE IF NOT EXISTS `内容举报` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             reporter_id INT NOT NULL,
             target_type VARCHAR(16) NOT NULL DEFAULT 'post',
@@ -83,7 +181,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS recognition_history (
+        CREATE TABLE IF NOT EXISTS `识别历史` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             image_url VARCHAR(255) DEFAULT '',
@@ -98,7 +196,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS favorite_dishes (
+        CREATE TABLE IF NOT EXISTS `收藏菜品` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             dish_name VARCHAR(100) NOT NULL,
@@ -119,7 +217,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS diet_plans (
+        CREATE TABLE IF NOT EXISTS `饮食计划` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             plan_date DATE NOT NULL,
@@ -135,7 +233,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS notification_subscriptions (
+        CREATE TABLE IF NOT EXISTS `通知订阅` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             template_id VARCHAR(80) NOT NULL,
@@ -148,7 +246,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS notification_logs (
+        CREATE TABLE IF NOT EXISTS `通知日志` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             template_id VARCHAR(80) DEFAULT '',
@@ -162,7 +260,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS admin_audit_logs (
+        CREATE TABLE IF NOT EXISTS `管理员审计` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             action VARCHAR(48) NOT NULL,
             target VARCHAR(120) DEFAULT '',
@@ -174,7 +272,7 @@ def 初始化扩展表() -> None:
     """)
 
     execute("""
-        CREATE TABLE IF NOT EXISTS barcode_products (
+        CREATE TABLE IF NOT EXISTS `条码食品` (
             barcode VARCHAR(40) PRIMARY KEY,
             product_name VARCHAR(160) DEFAULT '',
             brand VARCHAR(120) DEFAULT '',

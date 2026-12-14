@@ -10,7 +10,6 @@ from __future__ import annotations
 import os
 
 from ..数据库连接.连接 import execute, one
-from . import 豆包视觉
 from .营养计算 import metabolism
 
 # 身材形状（照片辅助估算 / 手动选择共用）
@@ -136,69 +135,8 @@ def _形状(比例: dict | None, bmi: float) -> dict:
             "ratio": 比例}
 
 
-def _豆包形状(path: str, bmi: float) -> tuple[dict | None, dict]:
-    """豆包视觉判体型；返回 (shape, 诊断信息)
-
-    只做穿衣服后的轮廓分类，不判体脂具体数值，也不做医学诊断。
-    """
-    meta = {"backend": "doubao-vision", "model": 豆包视觉.info().get("model"),
-            "providerName": 豆包视觉.provider_name(), "used": False}
-    if not 豆包视觉.available():
-        meta["error"] = "豆包视觉未配置"
-        return None, meta
-
-    try:
-        with open(path, "rb") as f:
-            image_bytes = f.read()
-    except OSError as exc:
-        meta["error"] = f"照片读取失败：{exc}"
-        return None, meta
-
-    prompt = """只根据照片中穿衣后的视觉轮廓判断体型。不评价美丑，不判断体脂具体数值，不做医学诊断。
-只返回一个 JSON 对象：{"usable":true或false,"shapeKey":"pear|apple|hourglass|rectangle|inverted|unknown","shapeLabel":"梨形|苹果形|沙漏形|矩形|倒三角|不确定","confidence":"低|中|高","reason":"一句话依据","suggestion":"一句饮食建议"}
-规则：梨形=臀腿明显宽于肩；苹果形=腰腹最宽；沙漏形=肩胯接近且腰明显细；矩形=肩腰胯接近；倒三角=肩背宽于胯。看不清或不是正面全身时 usable=false。"""
-
-    data = None
-    for attempt, max_side in enumerate((900, 720)):
-        data = 豆包视觉.vision_json(
-            image_bytes, prompt, max_tokens=220, system="", max_side=max_side,
-        )
-        if isinstance(data, dict):
-            break
-        if attempt == 0:
-            print("[VISION] 第一次没返回，缩小图片重试一次", flush=True)
-    if not isinstance(data, dict):
-        meta["error"] = "豆包视觉没有返回有效结果"
-        return None, meta
-
-    meta["used"] = True
-    meta["usable"] = bool(data.get("usable"))
-    meta["reason"] = str(data.get("reason") or "")[:120]
-    meta["suggestion"] = str(data.get("suggestion") or "")[:120]
-
-    key = str(data.get("shapeKey") or "").strip()
-    if key not in SHAPE_LABEL:
-        label = str(data.get("shapeLabel") or "")
-        key = next((k for k, v in SHAPE_LABEL.items() if v == label), "unknown")
-    if not meta["usable"] or key == "unknown":
-        return None, meta
-
-    conf = str(data.get("confidence") or "中").strip()
-    if conf not in ("低", "中", "高"):
-        conf = "中"
-    shape = {
-        "key": key,
-        "label": SHAPE_LABEL[key],
-        "confidence": conf,
-        "source": "doubao-vision",
-        "reason": meta["reason"],
-        "suggestion": meta["suggestion"],
-    }
-    return shape, meta
-
-
 def 识别(user_id: int, 照片路径: list[str] | None = None, 手动身材: str = "") -> dict:
-    profile = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not profile:
         return {"ready": False, "message": "请先登录并完善身高体重"}
 
@@ -212,33 +150,16 @@ def 识别(user_id: int, 照片路径: list[str] | None = None, 手动身材: st
     vision = {"backend": "local", "providerName": "本地轮廓估算", "used": False}
 
     if 照片路径:
-        # 1) 有豆包视觉时，优先让大模型看照片判轮廓
-        last_vision = None
         for p in 照片路径:
-            if not p or not os.path.exists(p):
-                continue
-            shape, info = _豆包形状(p, meta["bmi"])
-            last_vision = info
-            if shape:
-                photo_used = True
-                break
-        if last_vision:
-            vision = last_vision
-
-        # 2) 豆包不可用（没配 Key / 网络失败）才退回本地背景差分
-        if shape is None and not vision.get("used"):
-            比例 = None
-            for p in 照片路径:
-                if p and os.path.exists(p):
-                    比例 = _轮廓比例(p)
-                    if 比例:
-                        break
+            if p and os.path.exists(p):
+                比例 = _轮廓比例(p)
+                if 比例:
+                    break
+        if 比例:
             shape = _形状(比例, meta["bmi"])
-            photo_used = bool(比例)
-            if photo_used:
-                vision = {"backend": "local", "providerName": "本地轮廓估算", "used": True}
-        elif shape is None:
-            # 豆包看了照片但判断不可用，不再用本地结果硬猜
+            photo_used = True
+            vision = {"backend": "local", "providerName": "本地轮廓估算", "used": True}
+        else:
             shape = _形状(None, meta["bmi"])
     else:
         shape = _形状(None, meta["bmi"])
@@ -250,16 +171,9 @@ def 识别(user_id: int, 照片路径: list[str] | None = None, 手动身材: st
         "bodyShape": profile.get("body_shape") or "",
         "targetShape": profile.get("target_shape") or "",
     }
-    if shape.get("source") == "doubao-vision":
-        提示 = ("体型轮廓由豆包视觉根据照片判断，体脂率仍由身高体重 + Deurenberg 公式估算。"
-                f"{('模型依据：' + shape['reason']) if shape.get('reason') else ''} "
-                "结果仅供饮食和运动参考，不是医学诊断。")
-    else:
-        提示 = ("体型由身高体重 + Deurenberg 体脂公式估算"
-                + ("，照片轮廓比例辅助修正" if 比例 else "（本次没拍到可用的人像轮廓，只用了身高体重）")
-                + "。结果仅供饮食参考，不是医学诊断。")
-    if not photo_used and vision.get("used") and not vision.get("usable", True):
-        提示 += " 豆包视觉认为这张照片不够清晰或不是正面全身照，建议按提示重拍，或直接手动选身材。"
+    提示 = ("体型由身高体重 + Deurenberg 体脂公式估算"
+            + ("，照片轮廓比例辅助修正" if 比例 else "（本次没拍到可用的人像轮廓，只用了身高体重）")
+            + "。结果仅供饮食参考，不是医学诊断。")
     if shape.get("confidence") == "低":
         提示 += " 这次判断置信度偏低，建议重新拍一张正面全身照，或直接手动选身材。"
     return {
@@ -280,7 +194,7 @@ def 保存(user_id: int, body_shape: str = "", target_shape: str = "") -> dict:
     if target_shape and target_shape not in TARGET_LABEL:
         return {"ok": False, "message": "目标身材不认识"}
 
-    execute("UPDATE user_profiles SET body_shape = :s, target_shape = :t WHERE user_id = :uid",
+    execute("UPDATE `健康档案` SET body_shape = :s, target_shape = :t WHERE user_id = :uid",
             {"s": body_shape or None, "t": target_shape or None, "uid": user_id})
     return {
         "ok": True,

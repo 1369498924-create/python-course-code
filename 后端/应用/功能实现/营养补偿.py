@@ -46,7 +46,7 @@ from .营养计算 import get_targets
 
 def 建表():
     execute("""
-        CREATE TABLE IF NOT EXISTS nutrition_plans (
+        CREATE TABLE IF NOT EXISTS `营养补偿计划` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             plan_date DATE NOT NULL,
@@ -81,7 +81,7 @@ def _昨日摄入(user_id: int, 日期: str) -> dict:
     intake = {k: 0.0 for k in _摄入字段}
     for r in rows("""SELECT total_calories, total_protein, total_carbs, total_fat, total_fiber,
                             total_vitamin_a, total_vitamin_c, total_calcium, total_iron, total_sodium
-                     FROM meal_records WHERE user_id = :uid AND meal_date = :d""",
+                     FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d""",
                   {"uid": user_id, "d": 日期}):
         for key, field in _摄入字段.items():
             intake[key] += num(r.get(field))
@@ -92,13 +92,13 @@ def 评估(user_id: int) -> dict:
     """算昨天的完成度、差额清单。返回给提示弹窗直接用"""
     昨日 = (date.today() - timedelta(days=1)).isoformat()
 
-    档案 = one("SELECT height, weight, age FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    档案 = one("SELECT height, weight, age FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not 档案 or not 档案.get("height") or not 档案.get("weight") or not 档案.get("age"):
         return {"ready": False, "reason": "先完善身高体重，才能算每日目标", "date": 昨日}
 
     targets = get_targets(user_id)
 
-    条数 = one("SELECT COUNT(*) AS c FROM meal_records WHERE user_id = :uid AND meal_date = :d",
+    条数 = one("SELECT COUNT(*) AS c FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d",
                {"uid": user_id, "d": 昨日})
     if not 条数 or 条数["c"] == 0:
         return {"ready": False, "reason": "昨天没有饮食记录", "date": 昨日}
@@ -162,7 +162,7 @@ def 评估(user_id: int) -> dict:
 
 def 今日记录(user_id: int) -> dict | None:
     try:
-        return one("SELECT * FROM nutrition_plans WHERE user_id = :uid AND plan_date = CURDATE()",
+        return one("SELECT * FROM `营养补偿计划` WHERE user_id = :uid AND plan_date = CURDATE()",
                    {"uid": user_id})
     except Exception:
         return None
@@ -224,7 +224,7 @@ def 决定(user_id: int, 接受: bool) -> dict:
     今日 = date.today().isoformat()
     try:
         execute("""
-            INSERT INTO nutrition_plans (user_id, plan_date, source_date, accepted, score, items, message)
+            INSERT INTO `营养补偿计划` (user_id, plan_date, source_date, accepted, score, items, message)
             VALUES (:uid, :today, :src, :ok, :score, :items, :msg)
             ON DUPLICATE KEY UPDATE accepted = VALUES(accepted), items = VALUES(items),
                                     score = VALUES(score), message = VALUES(message)

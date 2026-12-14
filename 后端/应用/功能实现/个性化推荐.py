@@ -16,6 +16,7 @@ from ..工具函数 import num, parse_tags, today_str
 from . import 营养补偿
 from . import 健康限制
 from .营养计算 import get_targets
+from .份量估算 import 一份营养, 标准份克, 换算
 
 # 参与相似度计算的营养素（钠单独当惩罚项，不参与余弦，否则会把分数压成负数）
 FEATURES = ["protein", "fiber", "calcium", "iron", "vitaminC", "vitaminA"]
@@ -109,7 +110,7 @@ def _健康判断(dish: dict, tags: list[str], rules: dict) -> tuple[float, list
     if 减脂:
         if calories <= 300:
             bonus += 6
-            notes.append(f"只有 {calories:.0f} 千卡，减脂友好")
+            notes.append(f"每100克 {calories:.0f} 千卡，能量密度低")
         if fat >= 20 or "高脂" in tags:
             bonus -= 7
         if fiber >= 3:
@@ -119,7 +120,7 @@ def _健康判断(dish: dict, tags: list[str], rules: dict) -> tuple[float, list
     if 增肌:
         if protein >= 15 or "高蛋白" in tags:
             bonus += 8
-            notes.append(f"蛋白质 {protein:.0f}g，增肌够用")
+            notes.append(f"每100克蛋白质 {protein:.0f}g，增肌够用")
         if "低卡" in tags:
             bonus -= 3
     if 低脂 and fat >= 20:
@@ -139,7 +140,7 @@ def _健康判断(dish: dict, tags: list[str], rules: dict) -> tuple[float, list
             bonus -= 8
         elif sodium <= 300:
             bonus += 6
-            notes.append(f"钠 {sodium:.0f}mg，低盐友好")
+            notes.append(f"每100克钠 {sodium:.0f}mg，低盐友好")
 
     # 疾病
     if _命中(conds, "糖尿病"):
@@ -211,12 +212,12 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
 
 def _co_occurrence() -> dict[int, dict[int, int]]:
     """菜品共现：同一顿饭里一起出现的次数（跨账号统计，用来做协同过滤）"""
-    items = rows("SELECT meal_record_id, dish_name FROM meal_items")
+    items = rows("SELECT meal_record_id, dish_name FROM `餐次明细`")
     by_record: dict[int, set[str]] = {}
     for r in items:
         by_record.setdefault(r["meal_record_id"], set()).add(r["dish_name"])
 
-    dish_ids = {d["name"]: d["id"] for d in rows("SELECT id, name FROM dishes")}
+    dish_ids = {d["name"]: d["id"] for d in rows("SELECT id, name FROM `菜品`")}
     co: dict[int, dict[int, int]] = {}
     for names in by_record.values():
         ids = [dish_ids[n] for n in names if n in dish_ids]
@@ -228,8 +229,56 @@ def _co_occurrence() -> dict[int, dict[int, int]]:
     return co
 
 
+_饮品词 = ("奶茶", "拿铁", "咖啡", "果汁", "橙汁", "西瓜汁", "芒果汁", "汽水", "可乐", "豆浆", "酸奶")
+_茶类例外 = ("肉骨茶", "沙茶", "茶碗", "茶叶", "蜜汁", "豉汁", "肉汁")
+
+
+def _是饮品(d: dict) -> bool:
+    """饮品不参与正餐推荐：分类是饮品/饮料，或名字就是茶饮果汁。"""
+    n = d.get("name") or ""
+    if (d.get("category") or "") in ("饮品", "饮料"):
+        return True
+    if any(w in n for w in _饮品词):
+        return True
+    if "茶" in n and not any(w in n for w in _茶类例外):
+        return True
+    return False
+
+
+def _搭配均衡(scored: list[dict]) -> list[dict]:
+    """头几道推荐要能配成一顿：主食最多一道，同类菜（两道面食）不挤在最前面。
+    只调整顺序，不改分数，保证页面第一屏就是「主食 + 荤 + 素」这种能直接照着打的搭配。
+    """
+    if len(scored) <= 1:
+        return scored
+
+    def 细类(d):
+        return (d.get("kind") or "").strip()
+
+    头, 余, 已用细类, 主食数 = [], list(scored), set(), 0
+    while 余 and len(头) < 4:
+        选中 = None
+        for d in 余:
+            k = 细类(d)
+            if k and k in 已用细类:
+                continue
+            if (d.get("category") or "") == "主食" and 主食数 >= 1:
+                continue
+            选中 = d
+            break
+        if 选中 is None:
+            break
+        头.append(选中)
+        余.remove(选中)
+        if 细类(选中):
+            已用细类.add(细类(选中))
+        if (选中.get("category") or "") == "主食":
+            主食数 += 1
+    return 头 + 余
+
+
 def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool: bool = False) -> dict:
-    profile = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not profile or not profile.get("height"):
         return {
             "recommendation": "请先完善健康档案（身高、体重、年龄），才能做个性化推荐。",
@@ -253,7 +302,7 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
     }
     for r in rows("""SELECT total_calories, total_protein, total_carbs, total_fat, total_fiber,
                             total_vitamin_a, total_vitamin_c, total_calcium, total_iron, total_sodium
-                     FROM meal_records WHERE user_id = :uid AND meal_date = :d""",
+                     FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d""",
                   {"uid": user_id, "d": today}):
         intake["calories"] += num(r["total_calories"])
         intake["protein"] += num(r["total_protein"])
@@ -270,7 +319,7 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
                             price, tags, recommendation_score, vitamin_a, vitamin_c,
                             calcium, iron, sodium, cholesterol, potassium, magnesium,
                             kind, nutri_tags, allergens, special_tags
-                     FROM dishes""")
+                     FROM `菜品`""")
 
     gaps = _gap_vector(intake, targets)
     gap_order = list(np.argsort(-gaps))
@@ -278,11 +327,11 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
     per_meal_budget = max(cal_budget / 2, 200)
 
     eaten = {r["dish_name"] for r in rows(
-        "SELECT mi.dish_name FROM meal_items mi JOIN meal_records mr ON mi.meal_record_id = mr.id "
+        "SELECT mi.dish_name FROM `餐次明细` mi JOIN `三餐记录` mr ON mi.meal_record_id = mr.id "
         "WHERE mr.user_id = :uid AND mr.meal_date = :d", {"uid": user_id, "d": today})}
 
-    recent = rows("""SELECT mi.dish_name FROM meal_items mi
-                     JOIN meal_records mr ON mi.meal_record_id = mr.id
+    recent = rows("""SELECT mi.dish_name FROM `餐次明细` mi
+                     JOIN `三餐记录` mr ON mi.meal_record_id = mr.id
                      WHERE mr.user_id = :uid ORDER BY mr.id DESC LIMIT 10""", {"uid": user_id})
     dish_by_name = {d["name"]: d["id"] for d in dishes}
     seed_ids = [dish_by_name[n] for n in (r["dish_name"] for r in recent) if n in dish_by_name][:5]
@@ -295,6 +344,9 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
     scored = []
     excluded = []
     for d in dishes:
+        if _是饮品(d):
+            # 饮品不参与正餐推荐（避免「午餐」里塞一杯奶茶/马萨拉茶）
+            continue
         tags = parse_tags(d["tags"])
         dish_allergens = parse_tags(d.get("allergens"))
         special_tags = parse_tags(d.get("special_tags"))
@@ -336,12 +388,14 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
 
         similarity = _cosine(_dish_vector(d, targets), gaps)
         calories = max(num(d["calories"]), 1)
+        份克 = 标准份克(d["name"], d.get("kind") or "")
+        一份热量 = max(换算(calories, 份克), 1)
 
-        # 热量预算契合度：剩余额度够不够吃这道菜
+        # 热量预算契合度：剩余额度够不够吃这道菜（按常见一份的热量，不是每100克）
         if cal_budget <= 0:
-            fit = 1.0 if calories <= 250 else max(0.0, 1 - (calories - 250) / 600)
+            fit = 1.0 if 一份热量 <= 250 else max(0.0, 1 - (一份热量 - 250) / 600)
         else:
-            diff = abs(calories - per_meal_budget)
+            diff = abs(一份热量 - per_meal_budget)
             fit = max(0.0, 1 - diff / max(per_meal_budget, 200))
 
         score = 42 + similarity * 28 + fit * 14 + 健康分
@@ -355,7 +409,7 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
             amount = num(d[FIELD_MAP[key]])
             ratio = amount / max(targets[key], 1)
             if ratio >= 0.12:
-                reasons.append(f"{LABEL[key]} {amount:.1f}{UNIT[key]}，补今天的缺口")
+                reasons.append(f"每100克{LABEL[key]} {amount:.1f}{UNIT[key]}，补今天的缺口")
                 score += 3
                 if len(reasons) >= 2:
                     break
@@ -363,7 +417,7 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
         if num(d["sodium"]) <= targets["sodium"] * 0.25:
             score += 3
             if len(reasons) < 3:
-                reasons.append(f"钠只有 {num(d['sodium']):.0f}mg，控盐友好")
+                reasons.append(f"每100克钠只有 {num(d['sodium']):.0f}mg，控盐友好")
 
         tags = parse_tags(d["tags"])
         for p in prefs:
@@ -386,8 +440,9 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
             reasons.append("今天已经吃过，换换口味")
 
         if not reasons:
-            reasons.append(f"热量 {calories:.0f} 千卡，份量适中")
+            reasons.append(f"一份约 {份克}g，热量 {一份热量:.0f} 千卡，份量适中")
 
+        份量 = 一份营养({"name": d["name"], "kind": d.get("kind"), "calories": calories})
         scored.append({
             "id": d["id"], "name": d["name"], "category": d["category"], "canteen": d["canteen"],
             "calories": d["calories"], "protein": num(d["protein"]), "carbs": num(d["carbs"]),
@@ -400,10 +455,11 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
             "score": int(round(min(max(score, 45), 98))),
             "similarity": round(similarity, 3),
             "reasons": reasons[:3],
+            **份量,
         })
 
     scored.sort(key=lambda x: -x["score"])
-    top = scored[:8]
+    top = _搭配均衡(scored)[:8]
 
     cal_intake = round(num(intake["calories"]))
     cal_remaining = round(targets["calories"] - cal_intake)
@@ -477,7 +533,7 @@ def _餐次记录(user_id: int):
     data = {}
     for r in rows(
         """SELECT meal_type, SUM(total_calories) AS calories, SUM(total_protein) AS protein
-           FROM meal_records WHERE user_id = :uid AND meal_date = :d
+           FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d
            GROUP BY meal_type""",
         {"uid": user_id, "d": today},
     ):
@@ -625,39 +681,70 @@ def recommend_meal(user_id: int, meal_type: str = "lunch",
     scored.sort(key=lambda x: -num(x.get("score")))
 
     chosen, used = [], set()
-    def _pick(pred, count):
-        got = 0
-        for d in scored:
-            if d.get("id") in used:
+    已用细分 = set()
+
+    def _细分(d):
+        """同一餐里尽量别上两道「汤」或两道「面」：按汤/粥/面点/盖饭/炒菜粗分。"""
+        n = _菜名(d)
+        if "汤" in n:
+            return "汤"
+        if "粥" in n:
+            return "粥"
+        if any(w in n for w in ("面", "粉", "饺", "馄饨", "包", "馒头", "饼", "吐司")):
+            return "面点"
+        if "饭" in n:
+            return "饭"
+        return ""
+
+    def _pick(pred, count, 去重=False):
+        """从高分往下挑 count 道；去重时同类（两道汤/两道面）先跳过，
+        同类实在不够再补回来，绝不用不满足条件的菜凑数。"""
+        合格 = [d for d in scored if d.get("id") not in used and pred(d)]
+        组建 = []
+        for d in 合格:
+            if len(组建) >= count:
+                break
+            k = _细分(d)
+            if 去重 and k and k in 已用细分:
                 continue
-            if pred(d):
-                chosen.append(d)
-                used.add(d.get("id"))
-                got += 1
-                if got >= count:
-                    return
-        for d in scored:
-            if d.get("id") in used:
-                continue
+            组建.append(d)
+            if k:
+                已用细分.add(k)
+        if len(组建) < count:
+            for d in 合格:
+                if len(组建) >= count:
+                    break
+                if any(x.get("id") == d.get("id") for x in 组建):
+                    continue
+                组建.append(d)
+        for d in 组建:
             chosen.append(d)
             used.add(d.get("id"))
-            got += 1
-            if got >= count:
-                return
+        # 同类和候选都不够：退回全池补位，保证每餐不缩水
+        while len(组建) < count:
+            for d in scored:
+                if d.get("id") in used:
+                    continue
+                chosen.append(d)
+                used.add(d.get("id"))
+                组建.append(d)
+                break
+            else:
+                break
 
     if meal_type == "breakfast":
-        _pick(lambda d: _是主食(d) and not _是米饭(d), 2)
+        _pick(lambda d: _是主食(d) and not _是米饭(d), 2, 去重=True)
         _pick(lambda d: (not _是主食(d)) and _是蛋白(d), 1)
         _pick(_是蔬菜, 1)
         _pick(lambda d: num(d.get("calories")) <= 260, 1)
     elif meal_type == "lunch":
-        _pick(lambda d: _是主食(d), 1)
-        _pick(lambda d: _是蛋白(d) and num(d.get("protein")) >= 12, 2)
-        _pick(_是蔬菜, 2)
+        _pick(lambda d: _是主食(d), 1, 去重=True)
+        _pick(lambda d: _是蛋白(d) and num(d.get("protein")) >= 12, 2, 去重=True)
+        _pick(_是蔬菜, 2, 去重=True)
         _pick(lambda d: num(d.get("protein")) >= 8, 1)
     else:
-        _pick(lambda d: _是蛋白(d) and num(d.get("fat")) <= 16, 1)
-        _pick(_是蔬菜, 2)
+        _pick(lambda d: _是蛋白(d) and num(d.get("fat")) <= 16, 1, 去重=True)
+        _pick(_是蔬菜, 2, 去重=True)
         _pick(lambda d: _是主食(d) and any(w in _菜名(d) for w in ("粥", "汤", "蒸", "煮", "拌", "玉米", "红薯", "杂粮")), 1)
         _pick(lambda d: num(d.get("calories")) <= 300, 1)
 

@@ -25,7 +25,7 @@ def _日期(day: str | None) -> str:
 
 
 def _档案完整(user_id: int) -> dict | None:
-    p = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not p or not p.get("height") or not p.get("weight") or not p.get("age"):
         return None
     return p
@@ -36,7 +36,7 @@ def _某日记录(day: str):
         """SELECT mr.user_id, u.nickname, u.avatar_url, mr.meal_date,
                   SUM(mr.total_calories) AS calories, SUM(mr.total_protein) AS protein,
                   SUM(mr.total_carbs) AS carbs, SUM(mr.total_fat) AS fat
-           FROM meal_records mr JOIN users u ON u.id = mr.user_id
+           FROM `三餐记录` mr JOIN `用户账号` u ON u.id = mr.user_id
            WHERE mr.meal_date = :d
            GROUP BY mr.user_id, u.nickname, u.avatar_url, mr.meal_date""",
         {"d": day},
@@ -46,7 +46,7 @@ def _某日记录(day: str):
 def _有记录日期(limit: int = 30):
     result = rows(
         """SELECT meal_date, COUNT(DISTINCT user_id) AS people, COUNT(*) AS records
-           FROM meal_records
+           FROM `三餐记录`
            GROUP BY meal_date
            ORDER BY meal_date DESC
            LIMIT :limit""",

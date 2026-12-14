@@ -41,6 +41,9 @@ class DetectorConfig:
 class ClassifierConfig:
     """手势分类器（ResNet18 ONNX）配置。"""
     model_path: str = "models/gesture_cls.onnx"
+    # 摄像头专用模型（用本人手势微调后导出，fp32，44.7MB）；文件不存在时自动回退到 model_path
+    # 注：int8 动态量化版在 x86 CPU 上实测比 fp32 慢 12 倍（33ms vs 2.7ms），故不采用
+    model_path_camera: str = "models/gesture_cls_camera.onnx"
     imgsz: int = 112
     classes: list[str] = field(default_factory=lambda: [str(i) for i in range(10)])
     # 训练时使用的 ImageNet 归一化参数，推理必须与训练严格一致
@@ -58,6 +61,14 @@ class PipelineConfig:
     max_hands: int = 2               # 参与加法的手势数量上限
     whole_image_fallback: bool = True  # 未检测到手时，把整张图当手部区域做分类（适配已裁剪好的手势图）
     fallback_max_side: int = 320     # 整图兜底只对「已裁剪的小图」生效，摄像头/视频大画面不做兜底
+    tta: bool = True                 # 多尺度裁剪 + 概率平均（抗检测框松紧不一）
+    # 摄像头专用模型已用本人数据微调，单一裁剪就够准，再叠 TTA 只会多花 4 倍时间、拖到 16FPS
+    tta_camera: bool = False
+    square_crop: bool = True         # 方形居中裁剪，让手在输入图中的占比与训练集一致
+    smooth_window: int = 0           # 时序平滑窗口（摄像头推荐 5，0 表示不平滑）
+    max_box_frac: float = 0.55       # 检测框面积超过整幅画面的比例则丢弃（多为误检到的躯干/背景）
+    min_aspect: float = 0.22         # 框宽高比下限（过扁的框基本不是手）
+    max_aspect: float = 4.5          # 框宽高比上限
 
 
 @dataclass

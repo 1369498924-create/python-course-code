@@ -84,6 +84,8 @@ class CameraSource(BaseVideoSource):
             raise RuntimeError(f"摄像头 {camera_index} 打开失败，请检查设备连接或被其他程序占用")
         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+        # 只留 1 帧缓冲：否则驱动里会堆 3~4 帧旧画面，推理再快看起来也是"手动了半天画面才跟上"
+        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     def _read_one(self):
         ok, frame = self.cap.read()

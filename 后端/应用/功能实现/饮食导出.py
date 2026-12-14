@@ -124,7 +124,7 @@ def 导出(user_id: int, start: str | None = None, end: str | None = None):
     record_rows = rows(
         """SELECT id, meal_date, meal_type, total_calories, total_protein, total_carbs, total_fat,
                   total_fiber, total_vitamin_a, total_vitamin_c, total_calcium, total_iron, total_sodium, note
-           FROM meal_records
+           FROM `三餐记录`
            WHERE user_id = :uid AND meal_date BETWEEN :s AND :e
            ORDER BY meal_date, FIELD(meal_type, 'breakfast','lunch','dinner','snack'), id""",
         {"uid": user_id, "s": 起, "e": 止},
@@ -132,7 +132,7 @@ def 导出(user_id: int, start: str | None = None, end: str | None = None):
     明细 = rows(
         """SELECT mr.meal_date, mr.meal_type, mi.dish_name, mi.portion, mi.calories, mi.protein,
                   mi.carbs, mi.fat, mi.fiber, mi.vitamin_a, mi.vitamin_c, mi.calcium, mi.iron, mi.sodium
-           FROM meal_items mi JOIN meal_records mr ON mr.id = mi.meal_record_id
+           FROM `餐次明细` mi JOIN `三餐记录` mr ON mr.id = mi.meal_record_id
            WHERE mr.user_id = :uid AND mr.meal_date BETWEEN :s AND :e
            ORDER BY mr.meal_date, FIELD(mr.meal_type, 'breakfast','lunch','dinner','snack'), mi.id""",
         {"uid": user_id, "s": 起, "e": 止},
@@ -152,8 +152,8 @@ def 导出(user_id: int, start: str | None = None, end: str | None = None):
                                                "calcium": "calcium", "iron": "iron",
                                                "sodium": "sodium"}[key]))
 
-    profile = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id}) or {}
-    user = one("SELECT username, nickname FROM users WHERE id = :uid", {"uid": user_id}) or {}
+    profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}) or {}
+    user = one("SELECT username, nickname FROM `用户账号` WHERE id = :uid", {"uid": user_id}) or {}
     targets = get_targets(user_id)
     档案 = metabolism(profile) if profile.get("height") and profile.get("weight") and profile.get("age") else {}
     体型 = 档案.get("bodyType") if 档案 else ""

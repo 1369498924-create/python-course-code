@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
 def daily(user_id: int = Depends(current_user_id)):
     today = today_str()
     data = rows(
-        "SELECT * FROM meal_records WHERE user_id = :uid AND meal_date = :d",
+        "SELECT * FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d",
         {"uid": user_id, "d": today},
     )
     intake = {
@@ -55,7 +55,7 @@ def weekly(user_id: int = Depends(current_user_id)):
     for offset in range(-6, 1):
         ds = day_str(offset)
         total = num((rows(
-            "SELECT COALESCE(SUM(total_calories),0) AS total FROM meal_records "
+            "SELECT COALESCE(SUM(total_calories),0) AS total FROM `三餐记录` "
             "WHERE user_id = :uid AND meal_date = :d", {"uid": user_id, "d": ds}) or [{}])[0].get("total"))
         calories = round(total)
         days.append({

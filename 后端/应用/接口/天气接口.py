@@ -113,6 +113,33 @@ def _反向查城市(lat: float, lon: float) -> dict:
     return {"province": province, "city": city}
 
 
+def _城市坐标(province: str, city: str, district: str = "") -> tuple[float, float, str] | None:
+    """把用户手选的省/市/区换成天气坐标；区县优先，查不到再退到城市。"""
+    候选名 = [x.strip() for x in (district, city) if (x or "").strip()]
+    for 名称 in 候选名:
+        try:
+            query = urllib.parse.urlencode({
+                "name": 名称, "count": 10, "language": "zh", "format": "json",
+            })
+            data = _请求_json("https://geocoding-api.open-meteo.com/v1/search?" + query, timeout=6)
+            results = data.get("results") or []
+            # 优先匹配省份/城市，避免“朝阳区”查到别的城市
+            for item in results:
+                admin1 = str(item.get("admin1") or "")
+                admin2 = str(item.get("admin2") or "")
+                if province and province not in admin1 and admin1 not in province:
+                    continue
+                if city and 名称 == city and city not in admin2 and city not in admin1:
+                    continue
+                lat, lon = item.get("latitude"), item.get("longitude")
+                if lat is None or lon is None:
+                    continue
+                return float(lat), float(lon), str(item.get("name") or 名称)
+        except Exception:
+            continue
+    return None
+
+
 def _图标(text: str) -> tuple[str, str]:
     low = (text or "").lower()
     if "雷" in text or "thunder" in low:
@@ -284,39 +311,68 @@ def _无天气结果(lat: float, lon: float, city: str, source: str) -> dict:
 def current_weather(
     lat: float | None = Query(None, ge=-90, le=90),
     lon: float | None = Query(None, ge=-180, le=180),
+    province: str | None = Query(None, max_length=30),
+    city: str | None = Query(None, max_length=30),
+    district: str | None = Query(None, max_length=30),
 ):
-    """有定位就用定位反查城市；没有定位默认学校所在的重庆。"""
-    use_gps = lat is not None and lon is not None
-    if not use_gps:
+    """有定位就用定位反查城市；手选城市时按城市/区县取天气；都没有默认重庆。"""
+    use_manual = bool((city or "").strip())
+    use_gps = (not use_manual) and lat is not None and lon is not None
+    if use_manual:
+        source = "manual"
+    elif use_gps:
+        source = "gps"
+    else:
+        source = "default"
         lat, lon = DEFAULT_LAT, DEFAULT_LON
-    key = f"{round(float(lat), 2)}:{round(float(lon), 2)}"
+
+    city = (city or "").strip().rstrip("市")
+    province = (province or "").strip()
+    district = (district or "").strip()
+
+    if use_manual:
+        point = _城市坐标(province, city, district)
+        if point:
+            lat, lon, _ = point
+        else:
+            lat, lon = DEFAULT_LAT, DEFAULT_LON
+
+    key = f"{source}:{province}:{city}:{district}:{round(float(lat or 0), 2)}:{round(float(lon or 0), 2)}"
     cached = _天气缓存.get(key)
     if cached and time.monotonic() - cached[0] < _CACHE_SECONDS:
         return {"data": {**cached[1], "cached": True}}
 
-    city, province = DEFAULT_CITY, "重庆市"
-    if use_gps:
+    if use_manual:
+        province = province or (city + "市")
+    elif use_gps:
+        city, province = DEFAULT_CITY, "重庆市"
         try:
             place = _反向查城市(float(lat), float(lon))
             city = place["city"] or DEFAULT_CITY
             province = place["province"] or "重庆市"
         except Exception:
             pass
+    else:
+        city, province = DEFAULT_CITY, "重庆市"
 
     result = None
     try:
         observe = _open_meteo(float(lat), float(lon))
-        result = _观测转结果(observe, float(lat), float(lon), city, "gps" if use_gps else "default")
+        result = _观测转结果(observe, float(lat), float(lon), city, source)
     except Exception:
         try:
             observe = _腾讯天气(province, city)
-            result = _观测转结果(observe, float(lat), float(lon), city, "gps" if use_gps else "default")
+            result = _观测转结果(observe, float(lat), float(lon), city, source)
         except Exception:
             try:
                 observe = _wttr天气(float(lat), float(lon))
-                result = _观测转结果(observe, float(lat), float(lon), city, "gps" if use_gps else "default")
+                result = _观测转结果(observe, float(lat), float(lon), city, source)
             except Exception:
-                result = _无天气结果(float(lat), float(lon), city, "gps" if use_gps else "default")
+                result = _无天气结果(float(lat), float(lon), city, source)
 
+    if use_manual:
+        result["district"] = district
+        result["province"] = province
+        result["regionLabel"] = " · ".join(x for x in (city, district) if x)
     _天气缓存[key] = (time.monotonic(), result)
     return {"data": result}

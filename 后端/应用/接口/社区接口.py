@@ -28,6 +28,7 @@ class 发布内容(BaseModel):
 
 class 评论内容(BaseModel):
     content: str = ""
+    imageUrl: str = ""
     parentId: int | None = None
 
 
@@ -80,20 +81,21 @@ def get_comments(post_id: int, user_id: int = Depends(current_user_id)):
 @router.post("/posts/{post_id}/comments")
 def post_comment(post_id: int, body: 评论内容, user_id: int = Depends(current_user_id)):
     try:
-        result = 社区功能.add_comment(user_id, post_id, body.content, body.parentId)
+        result = 社区功能.add_comment(user_id, post_id, body.content, body.parentId, body.imageUrl)
+        content_text = body.content or ('[图片]' if body.imageUrl else '')
     except Exception as exc:
         raise _文案转错误(exc)
     try:
-        post = one("SELECT user_id, content FROM community_posts WHERE id=:pid", {"pid": post_id}) or {}
+        post = one("SELECT user_id, content FROM `社区帖子` WHERE id=:pid", {"pid": post_id}) or {}
         if post.get("user_id"):
             通知功能.创建通知(int(post["user_id"]), "comment", user_id, post_id,
-                              result.get("id"), f"评论了你的分享：{body.content[:80]}")
+                              result.get("id"), f"评论了你的分享：{content_text[:80]}")
         if body.parentId:
-            parent = one("SELECT user_id FROM community_comments WHERE id=:cid",
+            parent = one("SELECT user_id FROM `社区评论` WHERE id=:cid",
                          {"cid": body.parentId}) or {}
             if parent.get("user_id"):
                 通知功能.创建通知(int(parent["user_id"]), "reply", user_id, post_id,
-                                  result.get("id"), f"回复了你的评论：{body.content[:80]}")
+                                  result.get("id"), f"回复了你的评论：{content_text[:80]}")
     except Exception:
         pass
     return result
@@ -243,7 +245,7 @@ def report_content(body: 举报内容, user_id: int = Depends(current_user_id)):
     if not body.targetId:
         raise HTTPException(400, "举报对象不正确")
     execute("""
-        INSERT INTO community_reports (reporter_id, target_type, target_id, reason)
+        INSERT INTO `内容举报` (reporter_id, target_type, target_id, reason)
         VALUES (:uid, :type, :tid, :reason)
     """, {"uid": user_id, "type": target_type, "tid": body.targetId, "reason": body.reason[:300]})
     return {"ok": True, "message": "已提交，管理员会尽快处理"}

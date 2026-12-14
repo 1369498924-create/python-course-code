@@ -74,7 +74,7 @@ def optional_user_id(
 
 
 def load_user(user_id: int) -> dict:
-    user = one("SELECT id, username, nickname FROM users WHERE id = :uid", {"uid": user_id})
+    user = one("SELECT id, username, nickname FROM `用户账号` WHERE id = :uid", {"uid": user_id})
     if not user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "用户不存在")
     return user

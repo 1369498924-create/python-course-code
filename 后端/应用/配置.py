@@ -29,7 +29,8 @@ JWT_SECRET = os.getenv("JWT_SECRET", "").strip() or secrets.token_urlsafe(48)
 JWT_EXPIRES_HOURS = int(os.getenv("JWT_EXPIRES_HOURS", "168"))   # 7 天
 # 不设弱默认值：没配就不允许管理端登录 / 密钥调用
 ADMIN_KEY = os.getenv("ADMIN_KEY", "").strip()
-# 管理端登录密码；和旧 x-admin-key 分开，改密不会影响脚本调用
+# 管理端登录账号；和旧 x-admin-key 分开，改密不会影响脚本调用
+ADMIN_ACCOUNT = os.getenv("ADMIN_ACCOUNT", "2024900226").strip()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "").strip()
 ADMIN_SESSION_HOURS = int(os.getenv("ADMIN_SESSION_HOURS", "8"))
 APP_ENV = os.getenv("APP_ENV", "development")
@@ -48,19 +49,15 @@ WECHAT_TMPL_REVIEW = os.getenv("WECHAT_TMPL_REVIEW", "").strip()
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8000"))
 
-# ---------- 大模型（OpenAI 兼容接口：豆包 ARK / 通义 / DeepSeek 都行） ----------
-LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/v1")
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
-LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-chat")
-LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "60"))
+# ---------- 本地大模型（llama.cpp 的 OpenAI 兼容接口） ----------
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "http://127.0.0.1:11434/v1")
+LLM_MODEL = os.getenv("LLM_MODEL", "qwen2.5-7b-instruct")
+LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120"))
 
-# ---------- 图像识别 ----------
-# auto = 先用豆包视觉（有 Key 时），失败再退回本地模型；doubao = 只用豆包视觉；
-# local = 只用本地 CLIP/MobileNet；off = 关闭
-VISION_BACKEND = os.getenv("VISION_BACKEND", "auto")     # auto / doubao / local / off
-VISION_MODEL = os.getenv("VISION_MODEL", "").strip() or LLM_MODEL
-VISION_TIMEOUT = float(os.getenv("VISION_TIMEOUT", "70"))
-VISION_MODEL_DIR = os.getenv("VISION_MODEL_DIR", "")
+# ---------- 图像识别（只走本地模型） ----------
+# auto = 优先中文 CLIP，失败再退回 MobileNetV3；clip = 只用中文 CLIP；
+# mobilenet = 只用 ImageNet 模型；off = 关闭
+VISION_BACKEND = os.getenv("VISION_BACKEND", "auto")     # auto / clip / mobilenet / off
 VISION_CONF_TOP = int(os.getenv("VISION_CONF_TOP", "3"))
 
 UPLOAD_DIR.mkdir(exist_ok=True)

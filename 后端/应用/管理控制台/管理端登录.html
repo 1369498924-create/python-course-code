@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理端登录 · 校园食堂营养助手</title>
+<style>
+  :root{
+    --ink:#102a26;
+    --ink-2:#1c3b35;
+    --mint:#8ff3df;
+    --mint-2:#43c9ae;
+    --cream:#f4efe4;
+    --line:rgba(255,255,255,.14);
+    --danger:#ff8c7a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    color:var(--cream);
+    background:
+      radial-gradient(900px 620px at 12% 8%, rgba(67,201,174,.20), transparent 62%),
+      radial-gradient(720px 540px at 92% 92%, rgba(255,190,120,.12), transparent 60%),
+      linear-gradient(145deg,#0b211e 0%,#102a26 48%,#0a1b18 100%);
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:32px;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);
+    background-size:48px 48px;
+    mask-image:radial-gradient(circle at 50% 40%,#000 0%,transparent 78%);
+  }
+  .shell{
+    position:relative;z-index:1;width:min(980px,100%);
+    display:grid;grid-template-columns:1.08fr .92fr;
+    border:1px solid var(--line);border-radius:28px;overflow:hidden;
+    background:rgba(10,28,25,.72);
+    box-shadow:0 30px 90px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(18px);
+  }
+  .brand{
+    padding:58px 54px 48px;position:relative;
+    background:
+      radial-gradient(600px 400px at 0% 100%, rgba(67,201,174,.18), transparent 65%),
+      linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+    display:flex;flex-direction:column;justify-content:space-between;gap:48px;
+  }
+  .brand::after{
+    content:"";position:absolute;right:-80px;top:-80px;width:260px;height:260px;
+    border:1px solid rgba(143,243,223,.22);border-radius:50%;
+    box-shadow:0 0 0 28px rgba(143,243,223,.035),0 0 0 58px rgba(143,243,223,.025);
+  }
+  .eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.22em;color:var(--mint);text-transform:uppercase}
+  .eyebrow i{width:26px;height:1px;background:var(--mint);display:inline-block;opacity:.7}
+  h1{font-size:42px;line-height:1.22;letter-spacing:-.02em;font-weight:800;margin-top:26px}
+  h1 span{display:block;color:var(--mint)}
+  .lead{margin-top:18px;max-width:360px;color:rgba(244,239,228,.62);font-size:14px;line-height:1.8}
+  .brand-foot{display:flex;align-items:center;gap:14px;color:rgba(244,239,228,.5);font-size:12px}
+  .seal{
+    width:46px;height:46px;border-radius:14px;border:1px solid rgba(143,243,223,.3);
+    display:grid;place-items:center;color:var(--mint);font-size:20px;
+    background:rgba(143,243,223,.08);
+  }
+  .login{padding:58px 50px 44px;background:rgba(7,20,18,.44);display:flex;flex-direction:column;justify-content:center}
+  .login h2{font-size:24px;font-weight:700;letter-spacing:.01em}
+  .login .sub{margin-top:10px;color:rgba(244,239,228,.54);font-size:13px;line-height:1.6}
+  .err{
+    display:none;margin-top:22px;padding:12px 14px;border-radius:12px;font-size:13px;
+    color:#ffd8d2;background:rgba(255,120,100,.12);border:1px solid rgba(255,140,122,.32);
+  }
+  .err.show{display:block}
+  form{margin-top:30px;display:flex;flex-direction:column;gap:18px}
+  .field label{display:block;font-size:12px;letter-spacing:.12em;color:rgba(244,239,228,.58);margin-bottom:9px}
+  .control{
+    position:relative;display:flex;align-items:center;height:54px;border-radius:14px;
+    border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.055);
+    transition:border-color .18s ease, box-shadow .18s ease, background .18s ease;
+  }
+  .control:focus-within{
+    border-color:rgba(143,243,223,.7);
+    box-shadow:0 0 0 4px rgba(143,243,223,.11);
+    background:rgba(255,255,255,.075);
+  }
+  .control svg{width:19px;height:19px;margin-left:16px;opacity:.58;flex:none}
+  .control input{
+    flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--cream);
+    font-size:15px;padding:0 14px;font-family:inherit;
+  }
+  .control input::placeholder{color:rgba(244,239,228,.32)}
+  .eye{
+    width:48px;height:100%;border:0;background:transparent;color:rgba(244,239,228,.55);
+    cursor:pointer;font-size:12px;letter-spacing:.05em;
+  }
+  .eye:hover{color:var(--mint)}
+  .submit{
+    margin-top:6px;height:54px;border:0;border-radius:14px;cursor:pointer;
+    color:#08231f;font-weight:800;font-size:15px;letter-spacing:.08em;
+    background:linear-gradient(135deg,#b9ffe9,#6fe6c8 55%,#43c9ae);
+    box-shadow:0 14px 34px rgba(67,201,174,.26), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .16s ease, box-shadow .16s ease, filter .16s ease;
+  }
+  .submit:hover{transform:translateY(-2px);box-shadow:0 20px 42px rgba(67,201,174,.34), inset 0 1px 0 rgba(255,255,255,.6)}
+  .submit:active{transform:translateY(0);filter:brightness(.97)}
+  .meta{margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:rgba(244,239,228,.42);font-size:11px}
+  .dot{display:inline-flex;align-items:center;gap:7px}
+  .dot i{width:6px;height:6px;border-radius:50%;background:var(--mint-2);box-shadow:0 0 10px var(--mint-2)}
+  @media (max-width:820px){
+    body{padding:18px}
+    .shell{display:flex;flex-direction:column;width:100%;max-width:100%;min-width:0;border-radius:22px}
+    .brand,.login{width:100%;min-width:0}
+    .brand{padding:36px 30px 30px;gap:30px}
+    .brand::after{width:190px;height:190px;right:-70px;top:-70px}
+    h1{font-size:32px;margin-top:18px}
+    .lead{font-size:13px;max-width:none}
+    .login{padding:34px 30px 32px}
+    .meta{flex-wrap:wrap}
+  }
+  @media (max-width:420px){
+    h1{font-size:27px}
+    .brand{padding:30px 22px 26px}
+    .login{padding:28px 22px 26px}
+  }
+</style>
+</head>
+<body>
+  <main class="shell">
+    <section class="brand">
+      <div>
+        <div class="eyebrow"><i></i><span>Campus Canteen · Admin</span></div>
+        <h1>校园食堂<span>营养助手</span></h1>
+        <p class="lead">菜品、用户、社区与营养数据的管理入口。仅授权管理员可进入，所有管理操作都会记录审计日志。</p>
+      </div>
+      <div class="brand-foot">
+        <div class="seal">◈</div>
+        <span>本地部署 · 数据不出校<br>管理端会话 8 小时有效</span>
+      </div>
+    </section>
+
+    <section class="login">
+      <h2>管理端登录</h2>
+      <p class="sub">请输入管理员账号和密码，验证通过后进入数据管理后台。</p>
+      <div class="err" id="err">账号或密码不正确，请重新输入。</div>
+
+      <form method="post" action="/admin/login" autocomplete="on">
+        <div class="field">
+          <label for="account">管理员账号</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c.6-3 3.1-4.8 6.5-4.8s5.9 1.8 6.5 4.8"/></svg>
+            <input id="account" name="account" type="text" inputmode="numeric" placeholder="请输入管理员账号" autocomplete="username" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="password">登录密码</label>
+          <div class="control">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="10" width="14" height="9" rx="2.4"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></svg>
+            <input id="password" name="password" type="password" placeholder="请输入登录密码" autocomplete="current-password" required>
+            <button class="eye" type="button" id="eye" aria-label="显示密码">显示</button>
+          </div>
+        </div>
+        <button class="submit" type="submit">进入管理后台</button>
+      </form>
+
+      <div class="meta">
+        <span class="dot"><i></i><span>未授权访问将被拒绝</span></span>
+        <span>v2.0 · 本地服务</span>
+      </div>
+    </section>
+  </main>
+
+<script>
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var error = params.get('error');
+    var box = document.getElementById('err');
+    if (error === '1') {
+      box.textContent = '账号或密码不正确，请重新输入。';
+      box.classList.add('show');
+    } else if (error === 'locked') {
+      box.textContent = '错误次数过多，请 15 分钟后再试。';
+      box.classList.add('show');
+    } else if (error === 'config') {
+      box.textContent = '后端尚未配置管理端账号或密码。';
+      box.classList.add('show');
+    }
+    var input = document.getElementById('password');
+    var eye = document.getElementById('eye');
+    eye.addEventListener('click', function () {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      eye.textContent = show ? '隐藏' : '显示';
+      eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+      input.focus();
+    });
+    document.getElementById('account').focus();
+  })();
+</script>
+</body>
+</html>

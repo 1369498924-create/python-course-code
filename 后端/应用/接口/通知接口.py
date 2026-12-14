@@ -26,7 +26,7 @@ def config(user_id: int = Depends(current_user_id)):
     try:
         from ..数据库连接.连接 import rows
         for row in rows("""
-            SELECT template_id, scene, accepted FROM notification_subscriptions
+            SELECT template_id, scene, accepted FROM `通知订阅`
             WHERE user_id=:uid ORDER BY id DESC
         """, {"uid": user_id}):
             subs[row["template_id"]] = bool(row.get("accepted"))

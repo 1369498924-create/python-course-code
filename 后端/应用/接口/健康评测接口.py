@@ -18,13 +18,13 @@ class AnswerBody(BaseModel):
 
 @router.get("")
 def list_assessments(user_id: int = Depends(current_user_id)):
-    counts = rows("SELECT assessment_key, COUNT(DISTINCT user_id) AS people FROM assessment_records GROUP BY assessment_key")
+    counts = rows("SELECT assessment_key, COUNT(DISTINCT user_id) AS people FROM `健康评测` GROUP BY assessment_key")
     people = {c["assessment_key"]: c["people"] for c in counts}
 
     mine = rows("""
-        SELECT a.* FROM assessment_records a
+        SELECT a.* FROM `健康评测` a
         INNER JOIN (
-          SELECT assessment_key, MAX(id) AS max_id FROM assessment_records WHERE user_id = :uid
+          SELECT assessment_key, MAX(id) AS max_id FROM `健康评测` WHERE user_id = :uid
           GROUP BY assessment_key
         ) t ON a.id = t.max_id
         WHERE a.user_id = :uid
@@ -53,7 +53,7 @@ def questions(key: str, user_id: int = Depends(current_user_id)):
         raise HTTPException(404, "评测不存在")
 
     mine = rows(
-        "SELECT * FROM assessment_records WHERE user_id = :uid AND assessment_key = :k ORDER BY id DESC LIMIT 1",
+        "SELECT * FROM `健康评测` WHERE user_id = :uid AND assessment_key = :k ORDER BY id DESC LIMIT 1",
         {"uid": user_id, "k": key},
     )
     return {
@@ -85,7 +85,7 @@ def submit(key: str, body: AnswerBody, user_id: int = Depends(current_user_id)):
         raise HTTPException(400, str(exc))
 
     record = execute(
-        "INSERT INTO assessment_records (user_id, assessment_key, score, level, answers) "
+        "INSERT INTO `健康评测` (user_id, assessment_key, score, level, answers) "
         "VALUES (:uid, :k, :s, :l, :ans)",
         {"uid": user_id, "k": key, "s": result["score"], "l": result["level"],
          "ans": json.dumps(body.answers, ensure_ascii=False)},
@@ -98,7 +98,7 @@ def submit(key: str, body: AnswerBody, user_id: int = Depends(current_user_id)):
 @router.get("/{key}/history")
 def history(key: str, user_id: int = Depends(current_user_id)):
     data = rows(
-        "SELECT id, score, level, created_at FROM assessment_records "
+        "SELECT id, score, level, created_at FROM `健康评测` "
         "WHERE user_id = :uid AND assessment_key = :k ORDER BY id DESC LIMIT 20",
         {"uid": user_id, "k": key},
     )

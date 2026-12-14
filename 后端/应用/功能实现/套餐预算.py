@@ -18,6 +18,7 @@ from ..工具函数 import num, parse_tags, today_str
 from . import 个性化推荐
 from . import 健康限制
 from .营养计算 import get_targets
+from .份量估算 import 标准份克, 换算
 
 餐次比例 = {"breakfast": 0.25, "lunch": 0.40, "dinner": 0.35, "snack": 0.10}
 餐次中文 = {"breakfast": "早餐", "lunch": "午餐", "dinner": "晚餐", "snack": "加餐"}
@@ -33,11 +34,11 @@ from .营养计算 import get_targets
 def 确保字段():
     """老库升级：档案加每日 + 早/午/晚独立餐费预算，饮食记录加总价"""
     for 表, 字段, 类型 in [
-        ("user_profiles", "meal_budget", "DECIMAL(10,2) DEFAULT 0"),
-        ("user_profiles", "meal_budget_breakfast", "DECIMAL(10,2) DEFAULT 0"),
-        ("user_profiles", "meal_budget_lunch", "DECIMAL(10,2) DEFAULT 0"),
-        ("user_profiles", "meal_budget_dinner", "DECIMAL(10,2) DEFAULT 0"),
-        ("meal_records", "total_price", "DECIMAL(10,2) DEFAULT 0"),
+        ("健康档案", "meal_budget", "DECIMAL(10,2) DEFAULT 0"),
+        ("健康档案", "meal_budget_breakfast", "DECIMAL(10,2) DEFAULT 0"),
+        ("健康档案", "meal_budget_lunch", "DECIMAL(10,2) DEFAULT 0"),
+        ("健康档案", "meal_budget_dinner", "DECIMAL(10,2) DEFAULT 0"),
+        ("三餐记录", "total_price", "DECIMAL(10,2) DEFAULT 0"),
     ]:
         col = one(
             "SELECT COUNT(*) AS c FROM information_schema.columns "
@@ -45,13 +46,13 @@ def 确保字段():
             {"t": 表, "c": 字段},
         )
         if not col or col["c"] == 0:
-            execute(f"ALTER TABLE {表} ADD COLUMN {字段} {类型}")
+            execute(f"ALTER TABLE `{表}` ADD COLUMN {字段} {类型}")
 
 
 def _预算详情(user_id: int) -> dict:
     p = one(
         "SELECT meal_budget, meal_budget_breakfast, meal_budget_lunch, meal_budget_dinner "
-        "FROM user_profiles WHERE user_id = :uid",
+        "FROM `健康档案` WHERE user_id = :uid",
         {"uid": user_id},
     ) or {}
     total = num(p.get("meal_budget"))
@@ -98,9 +99,9 @@ def 设置预算(user_id: int, budget: float | None = 0,
         "meal_budget_lunch": meals.get("lunch", 0),
         "meal_budget_dinner": meals.get("dinner", 0),
     }
-    if one("SELECT user_id FROM user_profiles WHERE user_id = :uid", {"uid": user_id}):
+    if one("SELECT user_id FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}):
         execute(
-            "UPDATE user_profiles SET meal_budget = :meal_budget, "
+            "UPDATE `健康档案` SET meal_budget = :meal_budget, "
             "meal_budget_breakfast = :meal_budget_breakfast, "
             "meal_budget_lunch = :meal_budget_lunch, "
             "meal_budget_dinner = :meal_budget_dinner WHERE user_id = :uid",
@@ -108,7 +109,7 @@ def 设置预算(user_id: int, budget: float | None = 0,
         )
     else:
         execute(
-            "INSERT INTO user_profiles (user_id, meal_budget, meal_budget_breakfast, "
+            "INSERT INTO `健康档案` (user_id, meal_budget, meal_budget_breakfast, "
             "meal_budget_lunch, meal_budget_dinner) VALUES (:uid, :meal_budget, "
             ":meal_budget_breakfast, :meal_budget_lunch, :meal_budget_dinner)",
             {**fields, "uid": user_id},
@@ -122,13 +123,13 @@ def 概况(user_id: int, meal_type: str = "lunch") -> dict:
     budget = detail["total"]
     meal_budgets = detail["meals"]
     spent_row = one(
-        "SELECT COALESCE(SUM(total_price), 0) AS spent FROM meal_records "
+        "SELECT COALESCE(SUM(total_price), 0) AS spent FROM `三餐记录` "
         "WHERE user_id = :uid AND meal_date = :d",
         {"uid": user_id, "d": today_str()},
     ) or {}
     spent = num(spent_row.get("spent"))
     meal_spent_row = one(
-        "SELECT COALESCE(SUM(total_price), 0) AS spent FROM meal_records "
+        "SELECT COALESCE(SUM(total_price), 0) AS spent FROM `三餐记录` "
         "WHERE user_id = :uid AND meal_date = :d AND meal_type = :type",
         {"uid": user_id, "d": today_str(), "type": meal_type},
     ) or {}
@@ -158,11 +159,11 @@ def 概况(user_id: int, meal_type: str = "lunch") -> dict:
 
 
 def _菜单池(user_id: int):
-    profile = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id}) or {}
+    profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}) or {}
     rules = 个性化推荐._健康规则(profile)
     dishes = []
     for d in rows("""SELECT id, name, category, kind, price, calories, protein, carbs, fat, fiber, sodium, tags, nutri_tags, allergens
-                     FROM dishes"""):
+                     FROM `菜品`"""):
         tags = parse_tags(d.get("tags")) + parse_tags(d.get("nutri_tags"))
         # 和菜单页、推荐页保持同一口径：过敏原和具体疾病（1型糖尿病/高血压肾病等）先硬过滤
         ok, _, _, 排除 = 健康限制.评估菜(d, rules["healthCtx"])
@@ -175,6 +176,13 @@ def _菜单池(user_id: int):
         d["_健康分"] = score
         d["_标签"] = tags
         d["_价格"] = num(d.get("price"))
+        d["_份克"] = 标准份克(d["name"], d["category"])
+        d["_份热量"] = 换算(num(d["calories"]), d["_份克"])
+        d["_份蛋白"] = 换算(num(d["protein"]), d["_份克"])
+        d["_份碳水"] = 换算(num(d["carbs"]), d["_份克"])
+        d["_份脂肪"] = 换算(num(d["fat"]), d["_份克"])
+        d["_份纤维"] = 换算(num(d["fiber"]), d["_份克"])
+        d["_份钠"] = 换算(num(d["sodium"]), d["_份克"])
         dishes.append(d)
 
     def 池(*类别):
@@ -202,12 +210,12 @@ def _套餐行(style: str, 名: str, 图标: str, 说明: str, 菜: list[dict], 
     菜 = [c for c in 菜 if c]
     合计 = {
         "price": round(sum(c["_价格"] for c in 菜), 1),
-        "calories": round(sum(num(c["calories"]) for c in 菜)),
-        "protein": round(sum(num(c["protein"]) for c in 菜), 1),
-        "carbs": round(sum(num(c["carbs"]) for c in 菜), 1),
-        "fat": round(sum(num(c["fat"]) for c in 菜), 1),
-        "fiber": round(sum(num(c["fiber"]) for c in 菜), 1),
-        "sodium": round(sum(num(c["sodium"]) for c in 菜)),
+        "calories": round(sum(c["_份热量"] for c in 菜)),
+        "protein": round(sum(c["_份蛋白"] for c in 菜), 1),
+        "carbs": round(sum(c["_份碳水"] for c in 菜), 1),
+        "fat": round(sum(c["_份脂肪"] for c in 菜), 1),
+        "fiber": round(sum(c["_份纤维"] for c in 菜), 1),
+        "sodium": round(sum(c["_份钠"] for c in 菜)),
     }
     蛋白目标 = round(num(targets["protein"]) * 比例)
     热量目标 = round(num(targets["calories"]) * 比例)
@@ -215,10 +223,14 @@ def _套餐行(style: str, 名: str, 图标: str, 说明: str, 菜: list[dict], 
         "style": style, "styleName": 名, "emoji": 图标, "desc": 说明,
         "dishes": [{
             "id": c["id"], "name": c["name"], "category": c["category"],
-            "price": round(c["_价格"], 1), "calories": round(num(c["calories"])),
+            "price": round(c["_价格"], 1), "calories": round(num(c["calories"]), 1),
             "protein": round(num(c["protein"]), 1), "carbs": round(num(c["carbs"]), 1),
             "fat": round(num(c["fat"]), 1), "fiber": round(num(c["fiber"]), 1),
-            "sodium": round(num(c["sodium"])),
+            "sodium": round(num(c["sodium"]), 1),
+            "servingGrams": c["_份克"], "servingCalories": round(c["_份热量"], 1),
+            "servingProtein": round(c["_份蛋白"], 1), "servingCarbs": round(c["_份碳水"], 1),
+            "servingFat": round(c["_份脂肪"], 1), "servingFiber": round(c["_份纤维"], 1),
+            "servingSodium": round(c["_份钠"], 1),
         } for c in 菜],
         **合计,
         "proteinTarget": 蛋白目标,
@@ -242,21 +254,21 @@ def 套餐(user_id: int, meal_type: str = "lunch") -> dict:
     纤维目标 = num(targets["fiber"]) * 比例
 
     def 经济(d):
-        return -d["_价格"] * 3 + num(d["protein"]) * 0.2
+        return -d["_价格"] * 3 + d["_份蛋白"] * 0.2
 
     def 均衡(d):
         cat = d["category"]
         if cat in ("五谷", "面食", "粥类", "泥糊"):
-            return -abs(num(d["calories"]) - 热量目标 * 0.45) / max(热量目标 * 0.45, 1) * 50 + num(d["fiber"]) * 2
+            return -abs(d["_份热量"] - 热量目标 * 0.45) / max(热量目标 * 0.45, 1) * 50 + d["_份纤维"] * 2
         if cat == "肉蛋":
-            return -abs(num(d["protein"]) - 蛋白目标 * 0.55) / max(蛋白目标 * 0.55, 1) * 50 + num(d["protein"]) * 0.2
-        return num(d["fiber"]) * 4 - num(d["fat"]) * 0.5
+            return -abs(d["_份蛋白"] - 蛋白目标 * 0.55) / max(蛋白目标 * 0.55, 1) * 50 + d["_份蛋白"] * 0.2
+        return d["_份纤维"] * 4 - d["_份脂肪"] * 0.5
 
     def 高蛋白(d):
-        return num(d["protein"]) / max(d["_价格"], 1.0) * 10 + num(d["protein"]) * 0.3 - num(d["fat"]) * 0.2
+        return d["_份蛋白"] / max(d["_价格"], 1.0) * 10 + d["_份蛋白"] * 0.3 - d["_份脂肪"] * 0.2
 
     def 清淡(d):
-        return -num(d["fat"]) * 1.2 - num(d["sodium"]) / 120 + num(d["fiber"]) * 2
+        return -d["_份脂肪"] * 1.2 - d["_份钠"] / 120 + d["_份纤维"] * 2
 
     套餐列表 = []
     for style, 名, 图标, 说明 in 套餐样式:
@@ -284,9 +296,9 @@ def 套餐(user_id: int, meal_type: str = "lunch") -> dict:
         主食 = 早餐主食池
 
         def 营养合计(组合):
-            return (sum(num(c["calories"]) for c in 组合), sum(num(c["protein"]) for c in 组合),
-                    sum(num(c["fat"]) for c in 组合), sum(num(c["fiber"]) for c in 组合),
-                    sum(num(c["sodium"]) for c in 组合), sum(c["_价格"] for c in 组合))
+            return (sum(c["_份热量"] for c in 组合), sum(c["_份蛋白"] for c in 组合),
+                    sum(c["_份脂肪"] for c in 组合), sum(c["_份纤维"] for c in 组合),
+                    sum(c["_份钠"] for c in 组合), sum(c["_价格"] for c in 组合))
 
         def 组合分(组合):
             cal, pro, fat, fiber, na, price = 营养合计(组合)
@@ -341,17 +353,17 @@ def 应用套餐(user_id: int, meal_type: str, style: str) -> dict:
 
     菜 = 选中["dishes"]
     totals = {
-        "cal": sum(num(c["calories"]) for c in 菜),
-        "pro": sum(num(c["protein"]) for c in 菜),
-        "carb": sum(num(c["carbs"]) for c in 菜),
-        "fat": sum(num(c["fat"]) for c in 菜),
-        "fiber": sum(num(c["fiber"]) for c in 菜),
-        "na": sum(num(c["sodium"]) for c in 菜),
+        "cal": sum(num(c.get("servingCalories")) for c in 菜),
+        "pro": sum(num(c.get("servingProtein")) for c in 菜),
+        "carb": sum(num(c.get("servingCarbs")) for c in 菜),
+        "fat": sum(num(c.get("servingFat")) for c in 菜),
+        "fiber": sum(num(c.get("servingFiber")) for c in 菜),
+        "na": sum(num(c.get("servingSodium")) for c in 菜),
     }
     try:
         def 写(conn):
             rid = conn.execute(text("""
-                INSERT INTO meal_records
+                INSERT INTO `三餐记录`
                 (user_id, meal_type, meal_date, total_calories, total_protein, total_carbs, total_fat,
                  total_fiber, total_sodium, total_price, note)
                 VALUES (:uid, :type, :d, :cal, :pro, :carb, :fat, :fiber, :na, :price, :note)
@@ -364,13 +376,18 @@ def 应用套餐(user_id: int, meal_type: str, style: str) -> dict:
             }).lastrowid
             for c in 菜:
                 conn.execute(text("""
-                    INSERT INTO meal_items
+                    INSERT INTO `餐次明细`
                     (meal_record_id, dish_name, portion, calories, protein, carbs, fat, fiber,
                      vitamin_a, vitamin_c, calcium, iron, sodium)
                     VALUES (:rid, :name, 1, :cal, :pro, :carb, :fat, :fiber, 0, 0, 0, 0, :na)
                 """), {
-                    "rid": rid, "name": c["name"], "cal": c["calories"], "pro": c["protein"],
-                    "carb": c["carbs"], "fat": c["fat"], "fiber": c["fiber"], "na": c["sodium"],
+                    "rid": rid, "name": c["name"],
+                    "cal": round(num(c.get("servingCalories"))),
+                    "pro": round(num(c.get("servingProtein")), 1),
+                    "carb": round(num(c.get("servingCarbs")), 1),
+                    "fat": round(num(c.get("servingFat")), 1),
+                    "fiber": round(num(c.get("servingFiber")), 1),
+                    "na": round(num(c.get("servingSodium")), 1),
                 })
             return rid
 

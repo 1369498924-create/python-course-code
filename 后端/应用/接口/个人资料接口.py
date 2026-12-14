@@ -41,28 +41,34 @@ def 确保头像字段():
     """users 表补头像 / 隐身 / 主页主题字段（老库升级用，已有就跳过）"""
     col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'avatar_url'"
+        "WHERE table_schema = DATABASE() AND table_name = '用户账号' AND column_name = 'avatar_url'"
     )
     if not col or col["c"] == 0:
-        execute("ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255) DEFAULT ''")
+        execute("ALTER TABLE `用户账号` ADD COLUMN avatar_url VARCHAR(255) DEFAULT ''")
     col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'profile_incognito'"
+        "WHERE table_schema = DATABASE() AND table_name = '用户账号' AND column_name = 'profile_incognito'"
     )
     if not col or col["c"] == 0:
-        execute("ALTER TABLE users ADD COLUMN profile_incognito TINYINT DEFAULT 0")
+        execute("ALTER TABLE `用户账号` ADD COLUMN profile_incognito TINYINT DEFAULT 0")
     col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'home_theme'"
+        "WHERE table_schema = DATABASE() AND table_name = '用户账号' AND column_name = 'home_theme'"
     )
     if not col or col["c"] == 0:
-        execute("ALTER TABLE users ADD COLUMN home_theme VARCHAR(24) DEFAULT 'forest'")
+        execute("ALTER TABLE `用户账号` ADD COLUMN home_theme VARCHAR(24) DEFAULT 'forest'")
     col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'users' AND column_name = 'home_theme_image'"
+        "WHERE table_schema = DATABASE() AND table_name = '用户账号' AND column_name = 'home_theme_image'"
     )
     if not col or col["c"] == 0:
-        execute("ALTER TABLE users ADD COLUMN home_theme_image VARCHAR(255) DEFAULT ''")
+        execute("ALTER TABLE `用户账号` ADD COLUMN home_theme_image VARCHAR(255) DEFAULT ''")
+    col = one(
+        "SELECT COUNT(*) AS c FROM information_schema.columns "
+        "WHERE table_schema = DATABASE() AND table_name = '用户账号' AND column_name = 'profile_wallpaper'"
+    )
+    if not col or col["c"] == 0:
+        execute("ALTER TABLE `用户账号` ADD COLUMN profile_wallpaper VARCHAR(255) DEFAULT ''")
 
 
 def 确保档案字段():
@@ -70,11 +76,11 @@ def 确保档案字段():
     for 字段, 类型 in 新字段:
         col = one(
             "SELECT COUNT(*) AS c FROM information_schema.columns "
-            "WHERE table_schema = DATABASE() AND table_name = 'user_profiles' AND column_name = :c",
+            "WHERE table_schema = DATABASE() AND table_name = '健康档案' AND column_name = :c",
             {"c": 字段},
         )
         if not col or col["c"] == 0:
-            execute(f"ALTER TABLE user_profiles ADD COLUMN {字段} {类型}")
+            execute(f"ALTER TABLE `健康档案` ADD COLUMN {字段} {类型}")
 
 
 class ProfileBody(BaseModel):
@@ -97,6 +103,10 @@ class ProfileBody(BaseModel):
 
 class PrivacyBody(BaseModel):
     incognito: bool = False
+
+
+class 主页壁纸Body(BaseModel):
+    imageUrl: str = ""
 
 
 class PrivacySettingsBody(BaseModel):
@@ -155,10 +165,10 @@ def 壁纸数据(url: str) -> str:
 @router.get("")
 def get_profile(user_id: int = Depends(current_user_id)):
     user = one(
-        "SELECT nickname, username, avatar_url, profile_incognito FROM users WHERE id = :uid",
+        "SELECT nickname, username, avatar_url, profile_incognito FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
     ) or {}
-    p = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     base = {
         "nickname": user.get("nickname") or "",
         "username": user.get("username") or "",
@@ -197,7 +207,7 @@ def health_options():
 @router.get("/raw")
 def get_profile_raw(user_id: int = Depends(current_user_id)):
     """给评测基础信息页用的原始字段（含下划线字段名）"""
-    p = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id}) or {}
+    p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}) or {}
     return {
         "data": {
             "gender": p.get("gender") or "male",
@@ -257,7 +267,7 @@ def save_profile(body: ProfileBody, user_id: int = Depends(current_user_id)):
     goal = goal_map[goal]
 
     execute(
-        """INSERT INTO user_profiles
+        """INSERT INTO `健康档案`
            (user_id, height, weight, age, gender, activity_level, goal, dietary_preferences, allergies,
             diet_style, conditions, special_groups, body_shape, target_shape, meal_budget)
            VALUES (:uid, :h, :w, :a, :g, :act, :goal, :pref, :allergy, :style, :cond, :special, :bshape, :tshape,
@@ -284,7 +294,7 @@ def save_profile(body: ProfileBody, user_id: int = Depends(current_user_id)):
         },
     )
     if body.nickname:
-        execute("UPDATE users SET nickname = :n WHERE id = :uid", {"n": body.nickname, "uid": user_id})
+        execute("UPDATE `用户账号` SET nickname = :n WHERE id = :uid", {"n": body.nickname, "uid": user_id})
     return {"message": "保存成功"}
 
 
@@ -296,7 +306,7 @@ def update_nickname(body: NicknameBody, user_id: int = Depends(current_user_id))
         raise HTTPException(400, "昵称不能为空")
     if len(nickname) > 20:
         raise HTTPException(400, "昵称最多 20 个字")
-    execute("UPDATE users SET nickname = :n WHERE id = :uid", {"n": nickname, "uid": user_id})
+    execute("UPDATE `用户账号` SET nickname = :n WHERE id = :uid", {"n": nickname, "uid": user_id})
     return {"data": {"nickname": nickname}, "message": "昵称已更新"}
 
 
@@ -308,16 +318,18 @@ def get_profile_visitors(
 ):
     """我的主页访客：总浏览量、访客人数、访客明细（仅本人可见）
 
-    隐身访问只影响“我去看别人时是否留记录”，不影响本人查看自己的访客。
+    隐身是双向的：开启后别人看不到你的访问足迹，你也只看到次数和人数，
+    具体是谁来过会被隐藏；关闭隐身后名单恢复。
     """
     result = 社区功能.profile_visitors(user_id, page=page, size=size)
     return {
         "data": result["data"],
         "totalViews": result["totalViews"],
         "visitorCount": result["visitorCount"],
-        "page": result["page"],
-        "size": result["size"],
-        "hidden": False,
+        "page": result.get("page", page),
+        "size": result.get("size", size),
+        "hidden": bool(result.get("hidden")),
+        "message": result.get("message", ""),
     }
 
 
@@ -348,10 +360,43 @@ def update_settings(body: PrivacySettingsBody, user_id: int = Depends(current_us
     return {"data": result, "message": "隐私设置已保存"}
 
 
+@router.get("/restrictions")
+def my_restrictions(user_id: int = Depends(current_user_id)):
+    """当前账号的限制状态：禁言 / 私信封禁 / 封号；小程序据此提示，不用等操作失败才知道"""
+    from ..功能实现 import 账号限制
+    try:
+        return {"data": 账号限制.状态(user_id)}
+    except LookupError:
+        raise HTTPException(404, "账号不存在")
+
+
+@router.get("/wallpaper")
+def get_profile_wallpaper(user_id: int = Depends(current_user_id)):
+    """我的页头部壁纸：和首页装扮分开，只作用于个人资料头部。"""
+    row = one("SELECT profile_wallpaper FROM `用户账号` WHERE id = :uid", {"uid": user_id}) or {}
+    url = row.get("profile_wallpaper") or ""
+    return {"data": {"imageUrl": url, "imageData": 壁纸数据(url) if url else ""}}
+
+
+@router.put("/wallpaper")
+def update_profile_wallpaper(body: 主页壁纸Body, user_id: int = Depends(current_user_id)):
+    url = (body.imageUrl or "").strip()
+    if url and not url.startswith("/static/themes/"):
+        raise HTTPException(400, "请先上传一张壁纸")
+    execute("UPDATE `用户账号` SET profile_wallpaper = :url WHERE id = :uid", {"url": url[:255], "uid": user_id})
+    return {"data": {"imageUrl": url, "imageData": 壁纸数据(url) if url else ""}, "message": "个人主页壁纸已保存"}
+
+
+@router.delete("/wallpaper")
+def clear_profile_wallpaper(user_id: int = Depends(current_user_id)):
+    execute("UPDATE `用户账号` SET profile_wallpaper = '' WHERE id = :uid", {"uid": user_id})
+    return {"data": {"imageUrl": ""}, "message": "已恢复默认头部"}
+
+
 @router.get("/metabolism")
 def get_metabolism(user_id: int = Depends(current_user_id)):
     """单独取 BMR / TDEE / 体脂率 / 体型（「我的」页和身材识别都用）"""
-    p = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     return {"data": metabolism(p)}
 
 
@@ -359,7 +404,7 @@ def get_metabolism(user_id: int = Depends(current_user_id)):
 def get_home_theme(user_id: int = Depends(current_user_id)):
     """首页装扮：读取当前主题和自定义壁纸"""
     user = one(
-        "SELECT home_theme, home_theme_image FROM users WHERE id = :uid",
+        "SELECT home_theme, home_theme_image FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
     ) or {}
     当前主题 = user.get("home_theme") or "forest"
@@ -380,7 +425,7 @@ def update_home_theme(body: HomeThemeBody, user_id: int = Depends(current_user_i
     """保存首页装扮：预设主题换整套视觉；custom 只换壁纸"""
     主题 = (body.theme or "forest").strip()
     当前 = one(
-        "SELECT home_theme_image FROM users WHERE id = :uid", {"uid": user_id}
+        "SELECT home_theme_image FROM `用户账号` WHERE id = :uid", {"uid": user_id}
     ) or {}
     已有壁纸 = 当前.get("home_theme_image") or ""
 
@@ -397,7 +442,7 @@ def update_home_theme(body: HomeThemeBody, user_id: int = Depends(current_user_i
         raise HTTPException(400, "只支持 forest / cloud / dusk / minimal / dark / custom 六种主题")
 
     execute(
-        "UPDATE users SET home_theme = :theme, home_theme_image = :image WHERE id = :uid",
+        "UPDATE `用户账号` SET home_theme = :theme, home_theme_image = :image WHERE id = :uid",
         {"theme": 主题, "image": 壁纸, "uid": user_id},
     )
     return {
@@ -461,5 +506,5 @@ async def upload_avatar(image: UploadFile = File(...), user_id: int = Depends(cu
     文件名 = f"{uuid.uuid4().hex}{后缀}"
     (头像目录 / 文件名).write_bytes(content)
     url = f"/static/avatars/{文件名}"
-    execute("UPDATE users SET avatar_url = :url WHERE id = :uid", {"url": url, "uid": user_id})
+    execute("UPDATE `用户账号` SET avatar_url = :url WHERE id = :uid", {"url": url, "uid": user_id})
     return {"url": url, "message": "头像已更新"}

@@ -88,6 +88,16 @@
       "color": "#fff8e1"
     },
     {
+      "key": "碳水化合物",
+      "icon": "🍚",
+      "color": "#f1f8e9"
+    },
+    {
+      "key": "脂肪",
+      "icon": "🧈",
+      "color": "#ffe0b2"
+    },
+    {
       "key": "膳食纤维",
       "icon": "🥑",
       "color": "#e8f5e9"

@@ -268,6 +268,8 @@ class MainWindow(QMainWindow):
         cfg.detector.conf_thres = float(self.spn_conf.value())
         cfg.detector.iou_thres = float(self.spn_iou.value())
         cfg.pipeline.multi_hand = self.chk_multi.isChecked()
+        # 摄像头连续流启用单手势时序投票（5 帧窗口）；图片/视频逐帧不投票
+        cfg.pipeline.smooth_window = 5 if cfg.video.source_type == "camera" else 0
         cfg.logging.level = self.cmb_level.currentText()
         return cfg
 

@@ -10,13 +10,14 @@
 """
 from ..数据库连接.连接 import execute, one, rows
 from .社区功能 import friendly_time
+from . import 账号限制
 import json
 
 最大字数 = 500
 消息类型 = {"text", "emoji", "image", "voice", "file", "location", "dish", "post"}
 
 建表语句 = """
-CREATE TABLE IF NOT EXISTS private_messages (
+CREATE TABLE IF NOT EXISTS `私信消息` (
     id INT AUTO_INCREMENT PRIMARY KEY,
     sender_id INT NOT NULL,
     receiver_id INT NOT NULL,
@@ -38,16 +39,16 @@ def 确保字段():
     """老库升级：私信表补消息类型（text / emoji / image）"""
     col = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
-        "WHERE table_schema = DATABASE() AND table_name = 'private_messages' "
+        "WHERE table_schema = DATABASE() AND table_name = '私信消息' "
         "AND column_name = 'msg_type'"
     )
     if not col or col["c"] == 0:
-        execute("ALTER TABLE private_messages ADD COLUMN msg_type VARCHAR(20) NOT NULL DEFAULT 'text'")
+        execute("ALTER TABLE `私信消息` ADD COLUMN msg_type VARCHAR(20) NOT NULL DEFAULT 'text'")
 
 
 def _是否关注(user_id: int, peer_id: int) -> bool:
     return bool(one(
-        "SELECT 1 AS ok FROM community_follows "
+        "SELECT 1 AS ok FROM `社区关注` "
         "WHERE follower_id = :uid AND following_id = :pid",
         {"uid": user_id, "pid": peer_id},
     ))
@@ -91,7 +92,7 @@ def _名字(row: dict) -> str:
 
 def unread_count(user_id: int) -> int:
     row = one(
-        "SELECT COUNT(*) AS c FROM private_messages WHERE receiver_id = :uid AND is_read = 0",
+        "SELECT COUNT(*) AS c FROM `私信消息` WHERE receiver_id = :uid AND is_read = 0",
         {"uid": user_id},
     )
     return int(row["c"] or 0) if row else 0
@@ -102,11 +103,11 @@ def conversations(user_id: int, limit: int = 50) -> dict:
     data = rows(
         """
         SELECT m.*, u.nickname, u.username, u.avatar_url, cf.remark
-        FROM private_messages m
-        JOIN users u ON u.id = IF(m.sender_id = :uid, m.receiver_id, m.sender_id)
-        LEFT JOIN community_follows cf ON cf.follower_id = :uid AND cf.following_id = u.id
+        FROM `私信消息` m
+        JOIN `用户账号` u ON u.id = IF(m.sender_id = :uid, m.receiver_id, m.sender_id)
+        LEFT JOIN `社区关注` cf ON cf.follower_id = :uid AND cf.following_id = u.id
         WHERE m.id IN (
-          SELECT MAX(id) FROM private_messages
+          SELECT MAX(id) FROM `私信消息`
           WHERE sender_id = :uid OR receiver_id = :uid
           GROUP BY LEAST(sender_id, receiver_id), GREATEST(sender_id, receiver_id)
         )
@@ -118,7 +119,7 @@ def conversations(user_id: int, limit: int = 50) -> dict:
 
     unread_rows = rows(
         """
-        SELECT sender_id, COUNT(*) AS c FROM private_messages
+        SELECT sender_id, COUNT(*) AS c FROM `私信消息`
         WHERE receiver_id = :uid AND is_read = 0
         GROUP BY sender_id
         """,
@@ -146,9 +147,9 @@ def chat_with(user_id: int, peer_id: int) -> dict:
     """某人和我的聊天记录（进入对话时把对方发来的消息标为已读）"""
     peer = one(
         "SELECT u.id, u.nickname, u.username, u.avatar_url, "
-        "       (SELECT cf.remark FROM community_follows cf "
+        "       (SELECT cf.remark FROM `社区关注` cf "
         "        WHERE cf.follower_id = :uid AND cf.following_id = u.id) AS remark "
-        "FROM users u WHERE u.id = :pid",
+        "FROM `用户账号` u WHERE u.id = :pid",
         {"uid": user_id, "pid": peer_id},
     )
     if not peer:
@@ -156,7 +157,7 @@ def chat_with(user_id: int, peer_id: int) -> dict:
 
     data = rows(
         """
-        SELECT * FROM private_messages
+        SELECT * FROM `私信消息`
         WHERE (sender_id = :uid AND receiver_id = :pid)
            OR (sender_id = :pid AND receiver_id = :uid)
         ORDER BY id ASC
@@ -166,7 +167,7 @@ def chat_with(user_id: int, peer_id: int) -> dict:
     )
 
     execute(
-        "UPDATE private_messages SET is_read = 1 "
+        "UPDATE `私信消息` SET is_read = 1 "
         "WHERE receiver_id = :uid AND sender_id = :pid AND is_read = 0",
         {"uid": user_id, "pid": peer_id},
     )
@@ -174,7 +175,7 @@ def chat_with(user_id: int, peer_id: int) -> dict:
     关注 = _是否关注(user_id, peer_id)
     互关 = _是否互关(user_id, peer_id)
     sent_count_row = one(
-        "SELECT COUNT(*) AS c FROM private_messages "
+        "SELECT COUNT(*) AS c FROM `私信消息` "
         "WHERE sender_id = :uid AND receiver_id = :pid",
         {"uid": user_id, "pid": peer_id},
     ) or {}
@@ -219,6 +220,8 @@ def send_message(user_id: int, peer_id: int, content: str, message_type: str = "
     if kind not in 消息类型:
         raise ValueError("不支持这种消息类型")
 
+    账号限制.断言可私信(user_id)
+
     content = (content or "").strip()
     if kind in ("image", "voice"):
         if not content.startswith("/static/"):
@@ -247,7 +250,7 @@ def send_message(user_id: int, peer_id: int, content: str, message_type: str = "
     if user_id == peer_id:
         raise ValueError("不能给自己发私信")
 
-    peer = one("SELECT id, nickname, username FROM users WHERE id = :pid", {"pid": peer_id})
+    peer = one("SELECT id, nickname, username FROM `用户账号` WHERE id = :pid", {"pid": peer_id})
     if not peer:
         raise LookupError("这个账号不存在")
     if not _是否关注(user_id, peer_id):
@@ -259,11 +262,11 @@ def send_message(user_id: int, peer_id: int, content: str, message_type: str = "
         raise PermissionError("互关后才能发图片、文件、定位、菜品和帖子")
 
     record = execute(
-        "INSERT INTO private_messages (sender_id, receiver_id, content, msg_type) "
+        "INSERT INTO `私信消息` (sender_id, receiver_id, content, msg_type) "
         "VALUES (:uid, :pid, :c, :kind)",
         {"uid": user_id, "pid": peer_id, "c": content, "kind": kind},
     )
-    row = one("SELECT * FROM private_messages WHERE id = :id", {"id": record["insert_id"]})
+    row = one("SELECT * FROM `私信消息` WHERE id = :id", {"id": record["insert_id"]})
     return {
         "id": row["id"],
         "content": row["content"],
@@ -290,7 +293,7 @@ def chat_users(user_id: int, keyword: str = "", limit: int = 30) -> dict:
         )
     else:
         条件 = (
-            "AND EXISTS(SELECT 1 FROM community_follows cf "
+            "AND EXISTS(SELECT 1 FROM `社区关注` cf "
             "WHERE cf.follower_id = :uid AND cf.following_id = u.id)"
         )
 
@@ -299,13 +302,13 @@ def chat_users(user_id: int, keyword: str = "", limit: int = 30) -> dict:
         SELECT u.id, u.nickname, u.username AS raw_username, u.show_username,
                CASE WHEN COALESCE(u.show_username, 1) = 1 THEN u.username ELSE '' END AS username,
                u.avatar_url,
-               (SELECT cf.remark FROM community_follows cf
+               (SELECT cf.remark FROM `社区关注` cf
                 WHERE cf.follower_id = :uid AND cf.following_id = u.id) AS remark,
-               EXISTS(SELECT 1 FROM community_follows f
+               EXISTS(SELECT 1 FROM `社区关注` f
                       WHERE f.follower_id = :uid AND f.following_id = u.id) AS following,
-               EXISTS(SELECT 1 FROM community_follows f
+               EXISTS(SELECT 1 FROM `社区关注` f
                       WHERE f.follower_id = u.id AND f.following_id = :uid) AS followed_me
-        FROM users u
+        FROM `用户账号` u
         WHERE u.id <> :uid {条件}
         ORDER BY following DESC, u.id ASC
         LIMIT :limit

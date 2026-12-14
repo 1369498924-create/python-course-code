@@ -1,0 +1,15 @@
+# 知析 CampusText AI —— 本地推理服务依赖
+# 环境：conda nlp311（Python 3.11），全程离线推理
+
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+pydantic==2.10.4
+numpy==1.26.4
+
+# ---------- 模型推理（模型文件就绪后启用）----------
+# onnxruntime==1.20.1
+# transformers==4.47.1
+# sentence-transformers==3.3.1
+# tokenizers==0.21.0
+# jieba==0.42.1

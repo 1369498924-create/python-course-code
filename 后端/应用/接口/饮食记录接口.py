@@ -9,6 +9,7 @@ from sqlalchemy import text
 from ..数据库连接.连接 import execute, one, rows, transaction
 from ..安全 import current_user_id
 from ..功能实现 import 图像识别
+from ..功能实现.份量估算 import 标准份克, 换算
 from ..工具函数 import date_of, num, today_str
 
 router = APIRouter(prefix="/api/meals", tags=["meals"])
@@ -18,6 +19,7 @@ class MealItem(BaseModel):
     dishName: str | None = None
     name: str | None = None
     portion: float = 1
+    grams: float = 0
     calories: float = 0
     protein: float = 0
     carbs: float = 0
@@ -40,7 +42,7 @@ class MealBody(BaseModel):
 
 @router.get("")
 def list_meals(date: str | None = None, user_id: int = Depends(current_user_id)):
-    sql = "SELECT * FROM meal_records WHERE user_id = :uid"
+    sql = "SELECT * FROM `三餐记录` WHERE user_id = :uid"
     params: dict[str, Any] = {"uid": user_id}
     if date:
         sql += " AND meal_date = :d"
@@ -53,7 +55,7 @@ def list_meals(date: str | None = None, user_id: int = Depends(current_user_id))
 
     ids = [r["id"] for r in records]
     items = rows(
-        f"SELECT * FROM meal_items WHERE meal_record_id IN ({', '.join(str(i) for i in ids)})"
+        f"SELECT * FROM `餐次明细` WHERE meal_record_id IN ({', '.join(str(i) for i in ids)})"
     )
     result = []
     for r in records:
@@ -89,26 +91,41 @@ def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
 
     def portion(item: MealItem) -> float:
         p = num(item.portion) or 1
-        return max(0.5, min(3, p))
+        return max(0.5, min(5, p))
+
+    # 菜品库营养按每 100 克存；这里按“克重”折算，不再把 1 份当成 100 克。
+    计算项 = []
+    for item in body.items:
+        name = item.dishName or item.name or "未知菜品"
+        row = one("SELECT calories, kind FROM `菜品` WHERE name = :n", {"n": name}) or {}
+        per100 = num(row.get("calories")) or num(item.calories)
+        kind = str(row.get("kind") or "")
+        base_grams = 标准份克(name, kind)
+        克 = num(item.grams) or (base_grams * portion(item))
+        克 = max(1.0, min(3000.0, 克))
+        factor = 克 / 100.0
+        份数 = round(克 / base_grams, 2) if base_grams else portion(item)
+        计算项.append({"item": item, "name": name, "per100": per100, "grams": 克,
+                       "factor": factor, "servings": 份数})
 
     totals = {
-        "calories": sum(num(i.calories) * portion(i) for i in body.items),
-        "protein": sum(num(i.protein) * portion(i) for i in body.items),
-        "carbs": sum(num(i.carbs) * portion(i) for i in body.items),
-        "fat": sum(num(i.fat) * portion(i) for i in body.items),
-        "fiber": sum(num(i.fiber) * portion(i) for i in body.items),
-        "vitaminA": sum(num(i.vitaminA) * portion(i) for i in body.items),
-        "vitaminC": sum(num(i.vitaminC) * portion(i) for i in body.items),
-        "calcium": sum(num(i.calcium) * portion(i) for i in body.items),
-        "iron": sum(num(i.iron) * portion(i) for i in body.items),
-        "sodium": sum(num(i.sodium) * portion(i) for i in body.items),
-        "price": sum(num(getattr(i, "price", 0)) * portion(i) for i in body.items),
+        "calories": sum(x["per100"] * x["factor"] for x in 计算项),
+        "protein": sum(num(x["item"].protein) * x["factor"] for x in 计算项),
+        "carbs": sum(num(x["item"].carbs) * x["factor"] for x in 计算项),
+        "fat": sum(num(x["item"].fat) * x["factor"] for x in 计算项),
+        "fiber": sum(num(x["item"].fiber) * x["factor"] for x in 计算项),
+        "vitaminA": sum(num(x["item"].vitaminA) * x["factor"] for x in 计算项),
+        "vitaminC": sum(num(x["item"].vitaminC) * x["factor"] for x in 计算项),
+        "calcium": sum(num(x["item"].calcium) * x["factor"] for x in 计算项),
+        "iron": sum(num(x["item"].iron) * x["factor"] for x in 计算项),
+        "sodium": sum(num(x["item"].sodium) * x["factor"] for x in 计算项),
+        "price": sum(num(getattr(x["item"], "price", 0)) * x["servings"] for x in 计算项),
     }
 
     try:
         with transaction() as conn:
             record_id = conn.execute(text("""
-                INSERT INTO meal_records
+                INSERT INTO `三餐记录`
                 (user_id, meal_type, meal_date, total_calories, total_protein, total_carbs, total_fat,
                  total_fiber, total_vitamin_a, total_vitamin_c, total_calcium, total_iron, total_sodium,
                  total_price, note)
@@ -125,25 +142,27 @@ def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
                 "note": body.note or "",
             }).lastrowid
 
-            for item in body.items:
-                p = portion(item)
+            for x in 计算项:
+                item = x["item"]
                 conn.execute(text("""
-                    INSERT INTO meal_items
+                    INSERT INTO `餐次明细`
                     (meal_record_id, dish_name, portion, calories, protein, carbs, fat,
                      fiber, vitamin_a, vitamin_c, calcium, iron, sodium)
                     VALUES (:rid, :name, :p, :cal, :pro, :carb, :fat, :fiber, :va, :vc, :ca, :fe, :na)
                 """), {
                     "rid": record_id,
-                    "name": item.dishName or item.name or "未知菜品",
-                    "p": round(p, 1),
-                    "cal": round(num(item.calories) * p),
-                    "pro": num(item.protein), "carb": num(item.carbs), "fat": num(item.fat),
-                    "fiber": round(num(item.fiber) * p, 1),
-                    "va": round(num(item.vitaminA) * p, 1),
-                    "vc": round(num(item.vitaminC) * p, 1),
-                    "ca": round(num(item.calcium) * p, 1),
-                    "fe": round(num(item.iron) * p, 1),
-                    "na": round(num(item.sodium) * p, 1),
+                    "name": x["name"],
+                    "p": round(x["servings"], 1),
+                    "cal": round(x["per100"] * x["factor"]),
+                    "pro": round(num(item.protein) * x["factor"], 1),
+                    "carb": round(num(item.carbs) * x["factor"], 1),
+                    "fat": round(num(item.fat) * x["factor"], 1),
+                    "fiber": round(num(item.fiber) * x["factor"], 1),
+                    "va": round(num(item.vitaminA) * x["factor"], 1),
+                    "vc": round(num(item.vitaminC) * x["factor"], 1),
+                    "ca": round(num(item.calcium) * x["factor"], 1),
+                    "fe": round(num(item.iron) * x["factor"], 1),
+                    "na": round(num(item.sodium) * x["factor"], 1),
                 })
     except Exception as exc:
         raise HTTPException(500, f"保存失败：{exc}")
@@ -154,7 +173,7 @@ def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
 @router.delete("/{meal_id}")
 def delete_meal(meal_id: int, user_id: int = Depends(current_user_id)):
     result = execute(
-        "DELETE FROM meal_records WHERE id = :id AND user_id = :uid",
+        "DELETE FROM `三餐记录` WHERE id = :id AND user_id = :uid",
         {"id": meal_id, "uid": user_id},
     )
     if result["rowcount"] == 0:
@@ -164,7 +183,7 @@ def delete_meal(meal_id: int, user_id: int = Depends(current_user_id)):
 
 @router.post("/recognize")
 async def recognize(image: UploadFile = File(...), user_id: int = Depends(current_user_id)):
-    """真模型识别：豆包视觉先识别菜名/份量，命中菜品库用库值，新菜再由大模型估算营养"""
+    """本地图像模型识别菜品，命中菜品库后用库里的真实营养值"""
     content = await image.read()
     if not content:
         raise HTTPException(400, "图片为空")
@@ -180,7 +199,7 @@ async def recognize(image: UploadFile = File(...), user_id: int = Depends(curren
         dishes = result.get("dishes") or []
         first = dishes[0] if dishes else {}
         info = execute("""
-            INSERT INTO recognition_history
+            INSERT INTO `识别历史`
                 (user_id, predicted_name, confidence, nutrition_json)
             VALUES (:uid, :name, :conf, :json)
         """, {

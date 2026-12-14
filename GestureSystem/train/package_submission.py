@@ -25,7 +25,8 @@ REPORT_NAME = "2024900226-方越-智能系统设计与开发期末考核课程�
 # 工程内需要打包的文件/目录（相对工程根目录）
 INCLUDE_DIRS = ["config", "core", "video", "utils", "ui", "train", "demo_videos", "runs"]
 INCLUDE_FILES = ["main.py", "demo_cli.py", "requirements.txt", "README.md"]
-INCLUDE_MODELS = ["hand_det.onnx", "gesture_cls.onnx", "hand_det_best.pt"]
+INCLUDE_MODELS = ["hand_det.onnx", "gesture_cls.onnx", "gesture_cls_camera.onnx"]
+# 注：hand_det_best.pt（3.8MB）与旧 int8 版不进包，体积留给实际加载的两个分类模型
 
 # 打包时排除的文件（训练数据、缓存、临时文件）
 EXCLUDE_SUFFIX = {".cache", ".pyc", ".zip"}
@@ -37,6 +38,7 @@ RUNS_KEEP_NAMES = {
     "results.png", "results.csv", "PR_curve.png", "P_curve.png", "R_curve.png",
     "F1_curve.png", "confusion_matrix.png", "labels.jpg", "curve.png",
     "metrics.json", "test_metrics.json", "export_report.json", "summary.json",
+    "camera_ft.json", "camera_ft_curve.png", "gesture_reference.png",
 }
 
 

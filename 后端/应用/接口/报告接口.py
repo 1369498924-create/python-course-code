@@ -26,7 +26,7 @@ def _汇总(user_id: int, days: int) -> dict:
                SUM(total_carbs) AS carbs, SUM(total_fat) AS fat,
                SUM(total_fiber) AS fiber, SUM(total_sodium) AS sodium,
                COUNT(*) AS meals
-        FROM meal_records
+        FROM `三餐记录`
         WHERE user_id=:uid AND meal_date BETWEEN :start AND :end
         GROUP BY meal_date ORDER BY meal_date
     """, {"uid": user_id, "start": start, "end": end})

@@ -26,7 +26,7 @@ def 创建通知(user_id: int, type_: str, actor_id: int | None = None, post_id:
     if not user_id or (actor_id and int(actor_id) == int(user_id)):
         return
     execute("""
-        INSERT INTO community_notifications (user_id, type, actor_id, post_id, comment_id, content)
+        INSERT INTO `社区通知` (user_id, type, actor_id, post_id, comment_id, content)
         VALUES (:uid, :type, :aid, :pid, :cid, :content)
     """, {
         "uid": user_id, "type": type_[:24], "aid": actor_id,
@@ -38,37 +38,37 @@ def 通知列表(user_id: int, limit: int = 50) -> dict:
     data = rows("""
         SELECT n.*, u.nickname, u.username, u.avatar_url,
                p.content AS post_content, p.image_url AS post_image
-        FROM community_notifications n
-        LEFT JOIN users u ON u.id = n.actor_id
-        LEFT JOIN community_posts p ON p.id = n.post_id
+        FROM `社区通知` n
+        LEFT JOIN `用户账号` u ON u.id = n.actor_id
+        LEFT JOIN `社区帖子` p ON p.id = n.post_id
         WHERE n.user_id = :uid
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT :limit
     """, {"uid": user_id, "limit": max(1, min(limit, 100))})
-    unread = one("SELECT COUNT(*) AS c FROM community_notifications WHERE user_id=:uid AND is_read=0",
+    unread = one("SELECT COUNT(*) AS c FROM `社区通知` WHERE user_id=:uid AND is_read=0",
                  {"uid": user_id}) or {"c": 0}
     return {"data": data, "unread": int(unread.get("c") or 0)}
 
 
 def 标记已读(user_id: int, notice_id: int | None = None) -> dict:
     if notice_id:
-        result = execute("UPDATE community_notifications SET is_read=1 WHERE id=:id AND user_id=:uid",
+        result = execute("UPDATE `社区通知` SET is_read=1 WHERE id=:id AND user_id=:uid",
                          {"id": notice_id, "uid": user_id})
     else:
-        result = execute("UPDATE community_notifications SET is_read=1 WHERE user_id=:uid AND is_read=0",
+        result = execute("UPDATE `社区通知` SET is_read=1 WHERE user_id=:uid AND is_read=0",
                          {"uid": user_id})
     return {"ok": True, "updated": result["rowcount"]}
 
 
 def 未读数(user_id: int) -> int:
-    row = one("SELECT COUNT(*) AS c FROM community_notifications WHERE user_id=:uid AND is_read=0",
+    row = one("SELECT COUNT(*) AS c FROM `社区通知` WHERE user_id=:uid AND is_read=0",
               {"uid": user_id})
     return int((row or {}).get("c") or 0)
 
 
 def 记录订阅(user_id: int, template_id: str, scene: str, accepted: bool) -> None:
     execute("""
-        INSERT INTO notification_subscriptions (user_id, template_id, scene, accepted, expires_at)
+        INSERT INTO `通知订阅` (user_id, template_id, scene, accepted, expires_at)
         VALUES (:uid, :tid, :scene, :accepted, :expires)
         ON DUPLICATE KEY UPDATE accepted=VALUES(accepted), expires_at=VALUES(expires_at), created_at=NOW()
     """, {
@@ -86,26 +86,26 @@ def 尝试推送(user_id: int, scene: str, data: dict, page: str = "页面/消�
         if not tid:
             return {"ok": False, "skipped": "未配置模板"}
         sub = one("""
-            SELECT accepted FROM notification_subscriptions
+            SELECT accepted FROM `通知订阅`
             WHERE user_id=:uid AND template_id=:tid AND scene=:scene
             ORDER BY id DESC LIMIT 1
         """, {"uid": user_id, "tid": tid, "scene": scene})
         if not sub or not int(sub.get("accepted") or 0):
             return {"ok": False, "skipped": "用户未订阅"}
-        user = one("SELECT wechat_openid FROM users WHERE id=:uid", {"uid": user_id}) or {}
+        user = one("SELECT wechat_openid FROM `用户账号` WHERE id=:uid", {"uid": user_id}) or {}
         openid = user.get("wechat_openid") or ""
         if not openid:
             return {"ok": False, "skipped": "未绑定微信"}
         微信服务.发送订阅消息(openid, tid, data, page)
         execute("""
-            INSERT INTO notification_logs (user_id, template_id, scene, status, payload_json)
+            INSERT INTO `通知日志` (user_id, template_id, scene, status, payload_json)
             VALUES (:uid, :tid, :scene, 'sent', :payload)
         """, {"uid": user_id, "tid": tid, "scene": scene, "payload": json.dumps(data, ensure_ascii=False)})
         return {"ok": True}
     except Exception as exc:
         try:
             execute("""
-                INSERT INTO notification_logs (user_id, template_id, scene, status, error)
+                INSERT INTO `通知日志` (user_id, template_id, scene, status, error)
                 VALUES (:uid, :tid, :scene, 'failed', :err)
             """, {"uid": user_id, "tid": locals().get("tid", ""), "scene": scene, "err": str(exc)[:500]})
         except Exception:

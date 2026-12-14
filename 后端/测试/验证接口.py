@@ -123,7 +123,7 @@ if submit_id:
     from sqlalchemy import create_engine, text
     engine = create_engine("mysql+pymysql://root:root@127.0.0.1:3306/canteen?charset=utf8mb4")
     with engine.begin() as conn:
-        conn.execute(text("DELETE FROM assessment_records WHERE id = :id"), {"id": submit_id})
+        conn.execute(text("DELETE FROM `健康评测` WHERE id = :id"), {"id": submit_id})
     log(f"⑭ 清理测试评测记录 id={submit_id}")
 
 status, meals = call("GET", "/api/meals")

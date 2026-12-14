@@ -47,6 +47,10 @@ def main() -> int:
     if args.folder:
         cfg.video.folder_path = args.folder
 
+    # 摄像头是连续视频流，打开单手势时序投票抑制抖动；图片文件夹/视频逐帧不投票
+    if cfg.video.source_type == "camera" and cfg.pipeline.smooth_window <= 1:
+        cfg.pipeline.smooth_window = 5
+
     setup_logging(cfg.logging, root, console=True)
 
     # 高分屏适配（须在创建 QApplication 之前设置）

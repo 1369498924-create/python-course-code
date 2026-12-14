@@ -1,0 +1,6 @@
+epoch = 3.0
+eval_acc = 0.9231651376146789
+eval_loss = 0.30501413345336914
+eval_runtime = 0.9348
+eval_samples_per_second = 932.844
+eval_steps_per_second = 14.977

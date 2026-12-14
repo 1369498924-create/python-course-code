@@ -63,7 +63,7 @@ from ..工具函数 import today_str
 
 def 建表():
     execute("""
-        CREATE TABLE IF NOT EXISTS checkin_records (
+        CREATE TABLE IF NOT EXISTS `打卡记录` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             check_date DATE NOT NULL,
@@ -72,7 +72,7 @@ def 建表():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """)
     execute("""
-        CREATE TABLE IF NOT EXISTS user_badges (
+        CREATE TABLE IF NOT EXISTS `用户勋章` (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT NOT NULL,
             badge_key VARCHAR(32) NOT NULL,
@@ -82,8 +82,8 @@ def 建表():
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     """)
     # 主页佩戴的徽章，空值表示不佩戴
-    if not rows("SHOW COLUMNS FROM users LIKE 'worn_badge'"):
-        execute("ALTER TABLE users ADD COLUMN worn_badge VARCHAR(32) NULL AFTER avatar_url")
+    if not rows("SHOW COLUMNS FROM `用户账号` LIKE 'worn_badge'"):
+        execute("ALTER TABLE `用户账号` ADD COLUMN worn_badge VARCHAR(32) NULL AFTER avatar_url")
 
 
 def 徽章信息(key: str | None) -> dict | None:
@@ -107,7 +107,7 @@ def 徽章信息(key: str | None) -> dict | None:
 def _获得记录(user_id: int) -> dict[str, dict]:
     try:
         data = rows(
-            "SELECT badge_key, earned_at, notified FROM user_badges WHERE user_id = :uid",
+            "SELECT badge_key, earned_at, notified FROM `用户勋章` WHERE user_id = :uid",
             {"uid": user_id},
         )
     except Exception:
@@ -127,35 +127,35 @@ def _场景进度(user_id: int) -> dict[str, int]:
             return int(r.get("c") or 0)
         except Exception:
             return 0
-    out["mealFirst"] = 查("SELECT COUNT(*) AS c FROM meal_records WHERE user_id = :uid")
+    out["mealFirst"] = 查("SELECT COUNT(*) AS c FROM `三餐记录` WHERE user_id = :uid")
     out["meal30"] = out["mealFirst"]
     out["breakfast7"] = 查(
-        "SELECT COUNT(DISTINCT meal_date) AS c FROM meal_records "
+        "SELECT COUNT(DISTINCT meal_date) AS c FROM `三餐记录` "
         "WHERE user_id = :uid AND meal_type = 'breakfast'"
     )
     out["variety20"] = 查(
-        "SELECT COUNT(DISTINCT mi.dish_name) AS c FROM meal_items mi "
-        "JOIN meal_records mr ON mr.id = mi.meal_record_id WHERE mr.user_id = :uid"
+        "SELECT COUNT(DISTINCT mi.dish_name) AS c FROM `餐次明细` mi "
+        "JOIN `三餐记录` mr ON mr.id = mi.meal_record_id WHERE mr.user_id = :uid"
     )
-    out["post1"] = 查("SELECT COUNT(*) AS c FROM community_posts WHERE user_id = :uid")
+    out["post1"] = 查("SELECT COUNT(*) AS c FROM `社区帖子` WHERE user_id = :uid")
     out["post10"] = out["post1"]
-    out["exercise7"] = 查("SELECT COUNT(DISTINCT log_date) AS c FROM exercise_logs WHERE user_id = :uid")
+    out["exercise7"] = 查("SELECT COUNT(DISTINCT log_date) AS c FROM `运动记录` WHERE user_id = :uid")
     out["profileDone"] = 查(
-        "SELECT COUNT(*) AS c FROM user_profiles WHERE user_id = :uid "
+        "SELECT COUNT(*) AS c FROM `健康档案` WHERE user_id = :uid "
         "AND height > 0 AND weight > 0"
     )
     out["budgetSet"] = 查(
-        "SELECT COUNT(*) AS c FROM user_profiles WHERE user_id = :uid AND ("
+        "SELECT COUNT(*) AS c FROM `健康档案` WHERE user_id = :uid AND ("
         "meal_budget > 0 OR meal_budget_breakfast > 0 OR meal_budget_lunch > 0 OR meal_budget_dinner > 0)"
     )
     out["early7"] = 查(
-        "SELECT COUNT(*) AS c FROM meal_records WHERE user_id = :uid "
+        "SELECT COUNT(*) AS c FROM `三餐记录` WHERE user_id = :uid "
         "AND meal_type = 'breakfast' AND TIME(created_at) < '09:00:00'"
     )
     out["veggie7"] = 查(
-        "SELECT COUNT(DISTINCT mr.meal_date) AS c FROM meal_items mi "
-        "JOIN meal_records mr ON mr.id = mi.meal_record_id "
-        "JOIN dishes d ON d.name = mi.dish_name "
+        "SELECT COUNT(DISTINCT mr.meal_date) AS c FROM `餐次明细` mi "
+        "JOIN `三餐记录` mr ON mr.id = mi.meal_record_id "
+        "JOIN `菜品` d ON d.name = mi.dish_name "
         "WHERE mr.user_id = :uid AND d.category = '素菜'"
     )
     return out
@@ -167,7 +167,7 @@ def _同步徽章(user_id: int, 最长连续: int, 累计: int, 场景: dict[str
         当前 = 最长连续 if 类型 == "streak" else (累计 if 类型 == "total" else (场景 or {}).get(key, 0))
         if 当前 >= 阈值:
             execute(
-                """INSERT IGNORE INTO user_badges (user_id, badge_key, notified)
+                """INSERT IGNORE INTO `用户勋章` (user_id, badge_key, notified)
                    VALUES (:uid, :key, 0)""",
                 {"uid": user_id, "key": key},
             )
@@ -189,7 +189,7 @@ def _新徽章(user_id: int, 记录: dict[str, dict]) -> list[dict]:
 def 标记徽章已展示(user_id: int) -> int:
     """关闭动态展示后标记，避免下次进页面重复弹出"""
     return execute(
-        "UPDATE user_badges SET notified = 1 WHERE user_id = :uid AND notified = 0",
+        "UPDATE `用户勋章` SET notified = 1 WHERE user_id = :uid AND notified = 0",
         {"uid": user_id},
     )["rowcount"]
 
@@ -201,17 +201,17 @@ def 佩戴徽章(user_id: int, badge_key: str | None) -> dict:
         记录 = _获得记录(user_id)
         if key not in 记录:
             return {"ok": False, "message": "这枚徽章还没有获得"}
-    execute("UPDATE users SET worn_badge = :key WHERE id = :uid", {"key": key or None, "uid": user_id})
+    execute("UPDATE `用户账号` SET worn_badge = :key WHERE id = :uid", {"key": key or None, "uid": user_id})
     return {"ok": True, "message": "已取消佩戴" if not key else "徽章已佩戴", "wornBadge": 徽章信息(key)}
 
 
 def _打卡日(user_id: int) -> list[str]:
     """有饮食记录的日期 + 手动打卡日期，去重后倒序"""
     days = set()
-    for r in rows("SELECT DISTINCT meal_date FROM meal_records WHERE user_id = :uid", {"uid": user_id}):
+    for r in rows("SELECT DISTINCT meal_date FROM `三餐记录` WHERE user_id = :uid", {"uid": user_id}):
         days.add(str(r["meal_date"])[:10])
     try:
-        for r in rows("SELECT check_date FROM checkin_records WHERE user_id = :uid", {"uid": user_id}):
+        for r in rows("SELECT check_date FROM `打卡记录` WHERE user_id = :uid", {"uid": user_id}):
             days.add(str(r["check_date"])[:10])
     except Exception:
         pass
@@ -254,11 +254,11 @@ def 汇总(user_id: int) -> dict:
     场景 = _场景进度(user_id)
     _同步徽章(user_id, 最长, 累计, 场景)
     获得记录 = _获得记录(user_id)
-    worn_row = one("SELECT worn_badge FROM users WHERE id = :uid", {"uid": user_id}) or {}
+    worn_row = one("SELECT worn_badge FROM `用户账号` WHERE id = :uid", {"uid": user_id}) or {}
     worn_key = worn_row.get("worn_badge")
     if worn_key and worn_key not in 获得记录:
         # 数据异常时兜底清掉，避免佩戴一枚不存在的徽章
-        execute("UPDATE users SET worn_badge = NULL WHERE id = :uid", {"uid": user_id})
+        execute("UPDATE `用户账号` SET worn_badge = NULL WHERE id = :uid", {"uid": user_id})
         worn_key = None
 
     徽章 = []
@@ -294,11 +294,11 @@ def 汇总(user_id: int) -> dict:
         今日 = one(
             "SELECT COALESCE(SUM(total_calories),0) AS cal, COALESCE(SUM(total_sodium),0) AS sodium, "
             "COALESCE(SUM(total_fiber),0) AS fiber, COALESCE(SUM(total_protein),0) AS protein "
-            "FROM meal_records WHERE user_id = :uid AND meal_date = :d",
+            "FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d",
             {"uid": user_id, "d": today_str()},
         ) or {}
         餐次 = {r["meal_type"] for r in rows(
-            "SELECT DISTINCT meal_type FROM meal_records WHERE user_id = :uid AND meal_date = :d",
+            "SELECT DISTINCT meal_type FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d",
             {"uid": user_id, "d": today_str()},
         )}
         if float(今日.get("sodium") or 0) > 2200:
@@ -331,7 +331,7 @@ def 汇总(user_id: int) -> dict:
 
 def 打卡(user_id: int) -> dict:
     try:
-        execute("""INSERT INTO checkin_records (user_id, check_date) VALUES (:uid, :d)
+        execute("""INSERT INTO `打卡记录` (user_id, check_date) VALUES (:uid, :d)
                    ON DUPLICATE KEY UPDATE check_date = VALUES(check_date)""",
                 {"uid": user_id, "d": today_str()})
     except Exception as exc:

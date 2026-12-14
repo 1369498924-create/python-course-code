@@ -151,7 +151,7 @@ def apply_compensation(targets: dict, items: list[dict] | None) -> dict:
 
 def get_targets(user_id: int) -> dict:
     fallback = {"calories": 2000, "protein": 60, "carbs": 250, "fat": 65, **MICRO_TARGETS}
-    p = one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not p or not p.get("height") or not p.get("weight") or not p.get("age"):
         return fallback
 
@@ -178,7 +178,7 @@ def get_targets(user_id: int) -> dict:
         import json
 
         plan = one(
-            "SELECT accepted, items FROM nutrition_plans WHERE user_id = :uid AND plan_date = CURDATE()",
+            "SELECT accepted, items FROM `营养补偿计划` WHERE user_id = :uid AND plan_date = CURDATE()",
             {"uid": user_id},
         )
         if plan and plan.get("accepted"):
@@ -190,6 +190,6 @@ def get_targets(user_id: int) -> dict:
 
 
 def get_weight(user_id: int) -> float:
-    p = one("SELECT weight FROM user_profiles WHERE user_id = :uid", {"uid": user_id})
+    p = one("SELECT weight FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     w = num((p or {}).get("weight"))
     return w if w > 0 else 65.0

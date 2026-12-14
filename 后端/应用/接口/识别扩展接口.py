@@ -34,7 +34,7 @@ class 常用菜请求(BaseModel):
 def recognition_history(limit: int = 20, user_id: int = Depends(current_user_id)):
     data = rows("""
         SELECT id, predicted_name, corrected_name, confidence, nutrition_json, created_at
-        FROM recognition_history WHERE user_id=:uid
+        FROM `识别历史` WHERE user_id=:uid
         ORDER BY id DESC LIMIT :limit
     """, {"uid": user_id, "limit": max(1, min(limit, 100))})
     result = []
@@ -60,7 +60,7 @@ def correct_recognition(history_id: int, body: 纠错请求, user_id: int = Depe
     name = (body.name or "").strip()[:100]
     if not name:
         raise HTTPException(400, "请填写正确的菜名")
-    row = one("SELECT * FROM recognition_history WHERE id=:id AND user_id=:uid",
+    row = one("SELECT * FROM `识别历史` WHERE id=:id AND user_id=:uid",
               {"id": history_id, "uid": user_id})
     if not row:
         raise HTTPException(404, "识别记录不存在")
@@ -71,7 +71,7 @@ def correct_recognition(history_id: int, body: 纠错请求, user_id: int = Depe
     except Exception:
         payload = {}
     execute("""
-        UPDATE recognition_history SET corrected_name=:name, nutrition_json=:json
+        UPDATE `识别历史` SET corrected_name=:name, nutrition_json=:json
         WHERE id=:id AND user_id=:uid
     """, {"name": name, "json": json.dumps({**payload, "corrected": nutrition}, ensure_ascii=False),
           "id": history_id, "uid": user_id})
@@ -82,7 +82,7 @@ def correct_recognition(history_id: int, body: 纠错请求, user_id: int = Depe
 
 def 保存常用菜(user_id: int, name: str, nutrition: dict, source: str) -> None:
     execute("""
-        INSERT INTO favorite_dishes
+        INSERT INTO `收藏菜品`
             (user_id, dish_name, calories, protein, carbs, fat, fiber, sodium, price, source)
         VALUES (:uid, :name, :cal, :p, :c, :f, :fi, :na, :pr, :src)
         ON DUPLICATE KEY UPDATE
@@ -102,7 +102,7 @@ def 保存常用菜(user_id: int, name: str, nutrition: dict, source: str) -> No
 def list_favorites(user_id: int = Depends(current_user_id)):
     return {"data": rows("""
         SELECT id, dish_name, calories, protein, carbs, fat, fiber, sodium, price, source, use_count, last_used_at
-        FROM favorite_dishes WHERE user_id=:uid ORDER BY last_used_at DESC
+        FROM `收藏菜品` WHERE user_id=:uid ORDER BY last_used_at DESC
     """, {"uid": user_id})}
 
 
@@ -117,7 +117,7 @@ def add_favorite(body: 常用菜请求, user_id: int = Depends(current_user_id))
 
 @router.delete("/favorites/{favorite_id}")
 def delete_favorite(favorite_id: int, user_id: int = Depends(current_user_id)):
-    result = execute("DELETE FROM favorite_dishes WHERE id=:id AND user_id=:uid",
+    result = execute("DELETE FROM `收藏菜品` WHERE id=:id AND user_id=:uid",
                      {"id": favorite_id, "uid": user_id})
     if not result["rowcount"]:
         raise HTTPException(404, "常用菜不存在")
@@ -145,7 +145,7 @@ def barcode(code: str, user_id: int = Depends(current_user_id)):
     code = "".join(ch for ch in code if ch.isdigit())[:40]
     if len(code) < 8:
         raise HTTPException(400, "条形码格式不正确")
-    cached = one("SELECT * FROM barcode_products WHERE barcode=:code", {"code": code})
+    cached = one("SELECT * FROM `条码食品` WHERE barcode=:code", {"code": code})
     if cached:
         try:
             nutrition = json.loads(cached.get("nutrition_json") or "{}")
@@ -174,7 +174,7 @@ def barcode(code: str, user_id: int = Depends(current_user_id)):
     brand = str(product.get("brands") or "")[:120]
     image = str(product.get("image_front_url") or product.get("image_url") or "")[:255]
     execute("""
-        INSERT INTO barcode_products (barcode, product_name, brand, nutrition_json, image_url, source)
+        INSERT INTO `条码食品` (barcode, product_name, brand, nutrition_json, image_url, source)
         VALUES (:code, :name, :brand, :json, :image, 'openfoodfacts')
         ON DUPLICATE KEY UPDATE product_name=VALUES(product_name), brand=VALUES(brand),
             nutrition_json=VALUES(nutrition_json), image_url=VALUES(image_url), updated_at=NOW()

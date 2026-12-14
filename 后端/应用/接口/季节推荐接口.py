@@ -57,16 +57,16 @@ router = APIRouter(prefix="/api/seasonal", tags=["seasonal"])
 def _确保秋日润燥菜品() -> None:
     """总菜单缺哪道就补哪道；已有但没图的也补上，保证季节小食堂和食堂菜单是同一份数据。"""
     for d in 秋日润燥菜品:
-        已有 = one("SELECT id, image_url FROM dishes WHERE name = :n", {"n": d["name"]})
+        已有 = one("SELECT id, image_url FROM `菜品` WHERE name = :n", {"n": d["name"]})
         if 已有:
             if not (已有.get("image_url") or "").strip():
                 execute(
-                    "UPDATE dishes SET image_url = :img WHERE id = :id",
+                    "UPDATE `菜品` SET image_url = :img WHERE id = :id",
                     {"img": d["image_url"], "id": 已有["id"]},
                 )
             continue
         execute(
-            "INSERT INTO dishes "
+            "INSERT INTO `菜品` "
             "(name, category, canteen, calories, protein, carbs, fat, fiber, price, tags, "
             " recommendation_score, vitamin_a, vitamin_c, calcium, iron, sodium, kind, nutri_tags, "
             " allergens, special_tags, pinyin, pinyin_initials, image_url) "
@@ -186,14 +186,14 @@ def seasonal_recommendations(
     if season == "autumn":
         _确保秋日润燥菜品()
 
-    profile = (one("SELECT * FROM user_profiles WHERE user_id = :uid", {"uid": user_id}) or {}) if user_id else {}
+    profile = (one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}) or {}) if user_id else {}
     ctx = 健康限制.规则(profile)
     strict = bool(ctx.get("hasRestrictions"))
     excluded = {int(x) for x in exclude.split(",") if x.strip().isdigit()}
 
     ranked = []
     hidden = 0
-    for d in rows("SELECT * FROM dishes WHERE 1 = 1"):
+    for d in rows("SELECT * FROM `菜品` WHERE 1 = 1"):
         if strict:
             ok, bonus, notes, reason = 健康限制.评估菜(d, ctx)
             if not ok:
