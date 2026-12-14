@@ -1,0 +1,67 @@
+<view class="plan-page">
+  <view class="plan-hero">
+    <view class="hero-kicker">DAILY MEAL PLAN</view>
+    <view class="hero-title">今天怎么吃</view>
+    <view class="hero-sub">按目标热量、预算和健康限制，一次配好三餐</view>
+    <view class="hero-date">{{date}}</view>
+  </view>
+
+  <view class="plan-toolbar">
+    <view class="toolbar-field">
+      <text class="toolbar-label">每餐预算</text>
+      <input class="budget-input" type="digit" value="{{budget}}" bindinput="onBudget" />
+      <text class="toolbar-unit">元</text>
+    </view>
+    <view class="style-row">
+      <view class="style-chip {{style === '均衡' ? 'on' : ''}}" data-style="均衡" bindtap="onStyle" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">均衡</view>
+      <view class="style-chip {{style === '高蛋白' ? 'on' : ''}}" data-style="高蛋白" bindtap="onStyle" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">高蛋白</view>
+      <view class="style-chip {{style === '清淡' ? 'on' : ''}}" data-style="清淡" bindtap="onStyle" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">清淡</view>
+    </view>
+  </view>
+
+  <view class="loading-line" wx:if="{{loading}}">正在读取今天的计划…</view>
+
+  <block wx:else>
+    <view class="meal-card" wx:for="{{meals}}" wx:key="key">
+      <view class="meal-head">
+        <view class="meal-icon">{{item.icon}}</view>
+        <view class="meal-copy">
+          <view class="meal-name">{{item.name}}</view>
+          <view class="meal-hint">{{item.hint}} · 预算 {{budget}} 元</view>
+        </view>
+        <view class="meal-status {{plans[item.key].status === 'applied' ? 'done' : ''}}" wx:if="{{plans[item.key]}}">
+          {{plans[item.key].status === 'applied' ? '已记录' : '已生成'}}
+        </view>
+      </view>
+
+      <block wx:if="{{plans[item.key]}}">
+        <view class="plan-summary">
+          <view class="plan-num">{{plans[item.key].totalCalories}}<text>千卡</text></view>
+          <view class="plan-price">约 {{plans[item.key].totalPrice}} 元</view>
+        </view>
+        <view class="plan-item" wx:for="{{plans[item.key].items}}" wx:for-item="dish" wx:key="name">
+          <view class="plan-item-name">{{dish.name}}</view>
+          <view class="plan-item-meta">每100克 {{dish.caloriesPer100g || dish.calories}} 千卡 · 一份约{{dish.servingGrams || 150}}g（{{dish.calories}}千卡） · 蛋白 {{dish.protein}}g/份</view>
+          <view class="plan-item-price">¥{{dish.price}}</view>
+        </view>
+        <view class="plan-actions">
+          <view class="plan-btn ghost" data-meal="{{item.key}}" bindtap="generate" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">换一套</view>
+          <view class="plan-btn light" data-id="{{plans[item.key].id}}" data-meal="{{item.key}}" bindtap="remove" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">删除</view>
+          <view class="plan-btn solid" data-id="{{plans[item.key].id}}" data-meal="{{item.key}}" bindtap="apply" wx:if="{{plans[item.key].status !== 'applied'}}" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">记录这一餐</view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="plan-empty">还没有搭配，按上面的预算生成一份。</view>
+        <view class="plan-btn solid full" data-meal="{{item.key}}" bindtap="generate" loading="{{generating === item.key}}" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          {{generating === item.key ? '搭配中…' : '生成' + item.name + '搭配'}}
+        </view>
+      </block>
+    </view>
+
+    <view class="report-entry" bindtap="openReport" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <view class="report-entry-title">看看这周吃得怎么样</view>
+      <view class="report-entry-sub">周报会统计热量、蛋白质、纤维和健康分</view>
+      <text class="report-entry-arrow">›</text>
+    </view>
+  </block>
+</view>

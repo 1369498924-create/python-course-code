@@ -1,0 +1,285 @@
+.ai-card {
+  background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+  border-left: 8rpx solid #2e7d32;
+}
+
+.ai-text {
+  font-size: 28rpx;
+  line-height: 1.8;
+  color: #333;
+}
+
+.profile-tip {
+  margin-top: 18rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: rgba(46, 125, 50, 0.08);
+  color: #2e7d32;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin: 32rpx 0 20rpx 8rpx;
+}
+
+.dish-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 16rpx;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.dish-rank {
+  width: 48rpx;
+  height: 48rpx;
+  border-radius: 50%;
+  background: #2e7d32;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+
+.dish-info {
+  flex: 1;
+}
+
+.dish-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  margin-bottom: 8rpx;
+}
+
+.dish-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+/* 按目标/疾病过滤的依据 */
+.filter-card {
+  padding-top: 18rpx;
+  padding-bottom: 18rpx;
+}
+
+.filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.filter-title {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 600;
+}
+
+.filter-count {
+  font-size: 22rpx;
+  color: #ef6c00;
+}
+
+.filter-tags {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.filter-tag {
+  font-size: 21rpx;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 6rpx 16rpx;
+  border-radius: 22rpx;
+  margin: 0 12rpx 12rpx 0;
+  line-height: 1.5;
+}
+
+.filter-tag.warn {
+  color: #ef6c00;
+  background: #fff3e0;
+}
+
+.dish-reason {
+  font-size: 21rpx;
+  color: #888;
+  margin-top: 10rpx;
+  line-height: 1.5;
+}
+
+.dish-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+  margin-top: 8rpx;
+}
+
+.dish-flag {
+  font-size: 21rpx;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+}
+
+.dish-allergy {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  color: #c62828;
+  line-height: 1.5;
+}
+
+.dish-score {
+  display: flex;
+  align-items: baseline;
+  font-weight: 700;
+  color: #ef6c00;
+}
+
+.score-num {
+  font-size: 36rpx;
+}
+
+.score-unit {
+  font-size: 22rpx;
+  margin-left: 2rpx;
+}
+
+.score-bar {
+  margin-top: 12rpx;
+  height: 8rpx;
+  background: #eee;
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+
+.score-bar-inner {
+  height: 100%;
+  border-radius: 4rpx;
+}
+
+/* 分数档位配色 */
+.score-top {
+  background: linear-gradient(to right, #43a047, #81c784);
+}
+
+.score-good {
+  background: linear-gradient(to right, #ef6c00, #ffb74d);
+}
+
+.score-normal {
+  background: #b0bec5;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 60vh;
+  color: #2e7d32;
+}
+
+/* 昨日营养补偿提示卡 */
+.comp-card {
+  background: #eef7ee;
+  border-left: 6rpx solid #2e7d32;
+}
+.comp-card-title {
+  font-size: 26rpx;
+  color: #2e7d32;
+  font-weight: 600;
+}
+.comp-card-text {
+  font-size: 24rpx;
+  color: #444;
+  margin-top: 8rpx;
+  line-height: 1.6;
+}
+
+/* ===== 本轮：三餐切换立体卡 / 本餐目标 / 加进这餐 ===== */
+.rec-page { padding-bottom: calc(190rpx + env(safe-area-inset-bottom)); }
+.meal-tabs-3d {
+  display: flex;
+  gap: 14rpx;
+  margin: 8rpx 4rpx 22rpx;
+  perspective: 900rpx;
+}
+.meal-tab-3d {
+  flex: 1;
+  position: relative;
+  padding: 20rpx 8rpx 16rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(160deg, #ffffff, #e9f2ea);
+  border: 1rpx solid rgba(255,255,255,0.95);
+  box-shadow: 0 10rpx 0 #b9cdbb, 0 18rpx 30rpx rgba(40, 78, 52, 0.14), inset 0 2rpx 0 #fff;
+  text-align: center;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.meal-tab-3d.active {
+  background: linear-gradient(160deg, #3b8a58, #22633c);
+  box-shadow: 0 4rpx 0 #143d24, 0 22rpx 36rpx rgba(31, 83, 49, 0.26), inset 0 2rpx 0 rgba(255,255,255,0.35);
+  transform: translateY(4rpx) rotateX(2deg);
+}
+.meal-tab-press { transform: translateY(7rpx) scale(0.98); box-shadow: 0 2rpx 0 #b9cdbb; }
+.meal-tab-emoji { display: block; font-size: 36rpx; line-height: 1.1; }
+.meal-tab-name { display: block; margin-top: 6rpx; font-size: 27rpx; font-weight: 700; color: #31523b; }
+.meal-tab-hint { display: block; margin-top: 3rpx; font-size: 18rpx; color: #87978b; }
+.meal-tab-3d.active .meal-tab-name { color: #fff; }
+.meal-tab-3d.active .meal-tab-hint { color: rgba(255,255,255,0.78); }
+
+.skip-card { display: flex; align-items: center; justify-content: space-between; padding: 18rpx 22rpx; }
+.skip-card.skipped { background: linear-gradient(135deg, #fff3e0, #fffaf2); border-left: 8rpx solid #ef8f2f; }
+.skip-title { font-size: 27rpx; font-weight: 700; color: #2f4a38; }
+.skip-sub { margin-top: 5rpx; font-size: 21rpx; color: #8a978d; }
+.skip-sub.warn { color: #d97706; }
+.skip-switch { transform: scale(0.82); }
+
+.meal-target-card {
+  background: linear-gradient(140deg, #f7fbf7, #edf6ee);
+  border: 1rpx solid rgba(255,255,255,0.92);
+  box-shadow: 0 8rpx 0 rgba(186, 205, 188, 0.55), 0 16rpx 26rpx rgba(49, 86, 59, 0.08);
+}
+.target-head { display: flex; justify-content: space-between; align-items: center; }
+.target-title { font-size: 28rpx; font-weight: 700; color: #2f4a38; }
+.target-left { font-size: 22rpx; color: #6c7d70; }
+.target-num { font-size: 30rpx; color: #2f7c4b; font-weight: 800; }
+.target-nums { display: flex; gap: 10rpx; margin-top: 16rpx; }
+.target-item {
+  flex: 1; padding: 12rpx 8rpx; border-radius: 16rpx;
+  background: rgba(255,255,255,0.8);
+  box-shadow: inset 0 1rpx 0 #fff, 0 3rpx 0 rgba(185, 205, 187, 0.45);
+  text-align: center;
+}
+.target-big { display: block; font-size: 31rpx; font-weight: 800; color: #275a3b; }
+.target-unit { display: block; margin-top: 2rpx; font-size: 18rpx; color: #839286; }
+.progress-line { height: 12rpx; margin-top: 18rpx; border-radius: 12rpx; background: rgba(47,124,75,0.1); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 12rpx; background: linear-gradient(90deg, #8ccc9a, #2f7c4b); transition: width 0.35s ease; }
+.progress-tip { margin-top: 8rpx; font-size: 19rpx; color: #849387; }
+
+.carry-card { display: flex; gap: 14rpx; align-items: flex-start; background: linear-gradient(135deg, #fff8e8, #fffdf7); border-left: 8rpx solid #e9a83c; }
+.carry-icon { font-size: 34rpx; color: #c47b16; line-height: 1.2; }
+.carry-text { flex: 1; font-size: 23rpx; line-height: 1.65; color: #79551d; }
+
+.dish-card-3d {
+  border: 1rpx solid rgba(255,255,255,0.95);
+  box-shadow: 0 6rpx 0 rgba(193, 209, 194, 0.55), 0 14rpx 24rpx rgba(39, 74, 49, 0.07);
+}
+.add-meal-btn {
+  margin-top: 14rpx;
+  margin-left: 0;
+  margin-right: 0;
+  height: 56rpx;
+  line-height: 56rpx;
+  font-size: 22rpx;
+  border-radius: 16rpx;
+  padding: 0 18rpx;
+}
+.btn-press { transform: translateY(5rpx) scale(0.98) !important; box-shadow: 0 2rpx 0 #b9cdbb !important; }

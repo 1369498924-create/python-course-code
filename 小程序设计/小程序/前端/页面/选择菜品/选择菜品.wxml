@@ -1,0 +1,29 @@
+<view class="picker-page">
+  <view class="picker-head">
+    <text class="picker-title">选一道菜发给好友</text>
+    <text class="picker-sub">点菜品卡片即可发送，带热量和价格</text>
+  </view>
+
+  <view class="search-bar">
+    <input class="search-input" value="{{keyword}}" bindinput="输入搜索" bindconfirm="搜索"
+           placeholder="搜索菜名，如鸡蛋、豆腐" confirm-type="search" />
+    <view class="btn-3d btn-3d-green search-btn" bindtap="搜索" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">搜索</view>
+  </view>
+
+  <view class="picker-count">共 {{total}} 道 · 当前显示 {{visible.length}} 道</view>
+
+  <scroll-view class="dish-scroll" scroll-y>
+    <view class="dish-item" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="选菜品" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <view class="dish-left">
+        <text class="dish-name">{{item.name}}</text>
+        <text class="dish-meta">{{item.kind || '菜品'}} · 每100克 {{item.calories || 0}} 千卡 · 一份约{{item.servingGrams || 150}}g</text>
+      </view>
+      <view class="dish-right">
+        <text class="dish-price" wx:if="{{item.price}}">¥{{item.price}}</text>
+        <text class="dish-choose">选它 ›</text>
+      </view>
+    </view>
+    <view class="picker-empty" wx:if="{{!loading && visible.length === 0}}">没有找到菜品，换个关键词试试</view>
+    <view class="picker-loading" wx:if="{{loading}}">正在加载菜品…</view>
+  </scroll-view>
+</view>

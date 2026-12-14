@@ -1,0 +1,196 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero-badge">菜品审核</view>
+    <view class="hero-title">没找到想吃的菜？</view>
+    <view class="hero-desc">把菜名、照片和营养信息提交给管理员；通过后会连同图片和标签一起进入菜单。</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">提交菜品信息</view>
+    <view class="form-note">营养数据请按每100克填写；热量单位是千卡，蛋白质、碳水、脂肪、纤维按克，钠按毫克。</view>
+
+    <view class="field">
+      <text class="label">菜品照片 <text class="optional">选填</text></text>
+      <view class="photo-box" bindtap="chooseImage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <image wx:if="{{imageLocal}}" class="photo-preview" src="{{imageLocal}}" mode="aspectFill"></image>
+        <view wx:else class="photo-placeholder">
+          <text class="photo-plus">＋</text>
+          <text>拍照或从相册选一张</text>
+        </view>
+        <view class="photo-mask">{{imageLocal ? '更换照片' : '添加照片'}}</view>
+      </view>
+      <view class="photo-actions">
+        <text wx:if="{{uploading}}" class="uploading">正在上传图片…</text>
+        <text wx:if="{{imageLocal && !uploading}}" class="remove-photo" bindtap="removeImage">移除照片</text>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">菜名 <text class="required">*</text></text>
+      <input class="input" maxlength="60" placeholder="例如：番茄炒蛋" value="{{form.name}}" data-field="name" bindinput="onInput" />
+    </view>
+
+    <view class="two-col">
+      <view class="field">
+        <text class="label">分类</text>
+        <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="onCategory">
+          <view class="picker">{{form.category}}</view>
+        </picker>
+      </view>
+      <view class="field">
+        <text class="label">食堂</text>
+        <input class="input" maxlength="30" value="{{form.canteen}}" data-field="canteen" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="two-col">
+      <view class="field">
+        <text class="label">价格（元）</text>
+        <input class="input" type="digit" placeholder="例如 6" value="{{form.price}}" data-field="price" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="label">热量（千卡/100克）</text>
+        <input class="input" type="digit" placeholder="例如 180" value="{{form.calories}}" data-field="calories" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="two-col">
+      <view class="field">
+        <text class="label">蛋白质（g）</text>
+        <input class="input" type="digit" placeholder="例如 8" value="{{form.protein}}" data-field="protein" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="label">碳水（g）</text>
+        <input class="input" type="digit" placeholder="例如 15" value="{{form.carbs}}" data-field="carbs" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="two-col">
+      <view class="field">
+        <text class="label">脂肪（g）</text>
+        <input class="input" type="digit" placeholder="例如 6" value="{{form.fat}}" data-field="fat" bindinput="onInput" />
+      </view>
+      <view class="field">
+        <text class="label">膳食纤维（g）</text>
+        <input class="input" type="digit" placeholder="例如 2" value="{{form.fiber}}" data-field="fiber" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">钠（mg）</text>
+      <input class="input" type="digit" placeholder="例如 400" value="{{form.sodium}}" data-field="sodium" bindinput="onInput" />
+    </view>
+
+    <view class="field">
+      <text class="label">营养标签 <text class="optional">可多选</text></text>
+      <view class="chips">
+        <view wx:for="{{tagOptions}}" wx:key="key" class="chip {{item.selected ? 'active' : ''}}" data-group="tags" data-key="{{item.key}}" bindtap="toggleTag" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.key}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">过敏原 <text class="optional">可多选</text></text>
+      <view class="chips">
+        <view wx:for="{{allergenOptions}}" wx:key="key" class="chip danger {{item.selected ? 'active' : ''}}" data-group="allergens" data-key="{{item.key}}" bindtap="toggleTag" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.key}}</view>
+      </view>
+    </view>
+
+    <view class="field">
+      <text class="label">特殊人群标签 <text class="optional">可多选</text></text>
+      <view class="chips">
+        <view wx:for="{{specialOptions}}" wx:key="key" class="chip warm {{item.selected ? 'active' : ''}}" data-group="special_tags" data-key="{{item.key}}" bindtap="toggleTag" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.key}}</view>
+      </view>
+    </view>
+
+    <view class="advanced-toggle" bindtap="toggleAdvanced" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text>{{showAdvanced ? '收起更多营养信息' : '展开更多营养信息（维生素、胆固醇、钾、镁、锌、磷）'}}</text>
+      <text class="chevron">{{showAdvanced ? '⌃' : '⌄'}}</text>
+    </view>
+
+    <view wx:if="{{showAdvanced}}" class="advanced-box">
+      <view class="two-col">
+        <view class="field">
+          <text class="label">维生素A（μg）</text>
+          <input class="input" type="digit" value="{{form.vitamin_a}}" data-field="vitamin_a" bindinput="onInput" />
+        </view>
+        <view class="field">
+          <text class="label">维生素C（mg）</text>
+          <input class="input" type="digit" value="{{form.vitamin_c}}" data-field="vitamin_c" bindinput="onInput" />
+        </view>
+      </view>
+      <view class="two-col">
+        <view class="field">
+          <text class="label">钙（mg）</text>
+          <input class="input" type="digit" value="{{form.calcium}}" data-field="calcium" bindinput="onInput" />
+        </view>
+        <view class="field">
+          <text class="label">铁（mg）</text>
+          <input class="input" type="digit" value="{{form.iron}}" data-field="iron" bindinput="onInput" />
+        </view>
+      </view>
+      <view class="two-col">
+        <view class="field">
+          <text class="label">胆固醇（mg）</text>
+          <input class="input" type="digit" value="{{form.cholesterol}}" data-field="cholesterol" bindinput="onInput" />
+        </view>
+        <view class="field">
+          <text class="label">钾（mg）</text>
+          <input class="input" type="digit" value="{{form.potassium}}" data-field="potassium" bindinput="onInput" />
+        </view>
+      </view>
+      <view class="two-col">
+        <view class="field">
+          <text class="label">镁（mg）</text>
+          <input class="input" type="digit" value="{{form.magnesium}}" data-field="magnesium" bindinput="onInput" />
+        </view>
+        <view class="field">
+          <text class="label">锌（mg）</text>
+          <input class="input" type="digit" value="{{form.zinc}}" data-field="zinc" bindinput="onInput" />
+        </view>
+      </view>
+      <view class="field">
+        <text class="label">磷（mg）</text>
+        <input class="input" type="digit" value="{{form.phosphorus}}" data-field="phosphorus" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="field">
+      <view class="label-row">
+        <text class="label">备注</text>
+        <text class="note-edit" bindtap="编辑备注">快速填写 / 修改</text>
+      </view>
+      <textarea
+        class="textarea"
+        maxlength="500"
+        placeholder="例如：在二食堂 3 号窗口，偏甜，里面有花生"
+        value="{{form.note}}"
+        bindinput="输入备注"
+        cursor-spacing="24"
+        adjust-position="true"
+        show-confirm-bar="false"
+      ></textarea>
+    </view>
+
+    <button class="btn-3d btn-3d-green submit-btn" bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">提交给管理员审核</button>
+    <view class="tip">不用把营养填得非常精确，管理员会按窗口实际情况复核；通过后才会进入正式菜单库。</view>
+  </view>
+
+  <view class="card history-card" wx:if="{{history.length}}">
+    <view class="card-title">我的最近提交</view>
+    <view class="history-item" wx:for="{{history}}" wx:key="id">
+      <image wx:if="{{item.imageSrc}}" class="history-thumb" src="{{item.imageSrc}}" data-id="{{item.id}}" binderror="onHistoryImageError" mode="aspectFill"></image>
+      <view class="history-main">
+        <view class="history-name">{{item.name}}</view>
+        <view class="history-meta">{{item.category}} · {{item.canteen}} · {{item.createdText}}</view>
+        <view class="history-reason" wx:if="{{item.status === 'rejected'}}">驳回原因：{{item.rejectReason || '信息不完整'}}</view>
+        <button wx:if="{{item.status === 'rejected'}}" class="btn-3d btn-3d-light resubmit-btn" size="mini" data-id="{{item.id}}" bindtap="resubmit">修改后重新提交</button>
+        <view class="history-reason approved" wx:if="{{item.status === 'approved'}}">已入库菜品 #{{item.approvedDishId || '-'}}</view>
+      </view>
+      <view class="status {{item.status}}">{{item.statusText}}</view>
+    </view>
+  </view>
+
+  <view class="empty-history" wx:if="{{!loadingHistory && !history.length}}">
+    还没有提交记录，填一条试试
+  </view>
+</view>

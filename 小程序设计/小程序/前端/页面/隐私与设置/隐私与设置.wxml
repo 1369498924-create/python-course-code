@@ -1,0 +1,289 @@
+<view class="settings-page">
+  <view class="settings-hero">
+    <view class="hero-orbit orbit-one"></view>
+    <view class="hero-orbit orbit-two"></view>
+    <view class="hero-main">
+      <view class="hero-kicker">PRIVACY AND PREFERENCES</view>
+      <view class="hero-title">隐私与设置</view>
+      <view class="hero-sub">哪些内容可以被看见，由你决定</view>
+      <view class="sync-chip {{saving ? 'is-saving' : ''}} {{saveState === 'saved' ? 'is-saved' : ''}} {{saveState === 'error' ? 'is-error' : ''}}">
+        <view class="sync-dot"></view>
+        <text>{{saveHint}}</text>
+      </view>
+    </view>
+    <view class="hero-seal">
+      <image class="hero-seal-img" src="/素材/图标/设置.png" mode="aspectFit" />
+    </view>
+  </view>
+
+  <view class="loading-panel" wx:if="{{loading}}">
+    <view class="loading-line"></view>
+    <view class="loading-line short"></view>
+    <view class="loading-line"></view>
+    <text class="loading-text">正在读取你的隐私设置…</text>
+  </view>
+
+  <block wx:else>
+    <view class="section-head reveal reveal-1">
+      <view class="section-rule"></view>
+      <view class="section-copy">
+        <view class="section-kicker">PROFILE VISIBILITY</view>
+        <view class="section-title">主页展示</view>
+      </view>
+    </view>
+
+    <view class="settings-card reveal reveal-2">
+      <view class="setting-row" data-key="showLikes" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">赞</view>
+        <view class="setting-copy">
+          <view class="setting-title">我点赞的内容</view>
+          <view class="setting-desc">{{settings.showLikes ? '别人能看到你赞过的帖子摘要' : '已隐藏，点赞记录只对你自己可见'}}</view>
+        </view>
+        <view class="toggle {{settings.showLikes ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+
+      <view class="setting-row" data-key="showFollowing" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">关</view>
+        <view class="setting-copy">
+          <view class="setting-title">我关注的人</view>
+          <view class="setting-desc">{{settings.showFollowing ? '别人能看到你关注了哪些同学' : '已隐藏，关注列表只对你自己可见'}}</view>
+        </view>
+        <view class="toggle {{settings.showFollowing ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+
+      <view class="setting-row" data-key="showFollowers" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">粉</view>
+        <view class="setting-copy">
+          <view class="setting-title">关注我的人</view>
+          <view class="setting-desc">{{settings.showFollowers ? '别人能看到你的粉丝列表' : '已隐藏，粉丝列表只对你自己可见'}}</view>
+        </view>
+        <view class="toggle {{settings.showFollowers ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+
+      <view class="setting-row" data-key="allowProfileView" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">访</view>
+        <view class="setting-copy">
+          <view class="setting-title">允许打开我的主页</view>
+          <view class="setting-desc">{{settings.allowProfileView ? '其他同学可以正常进入你的主页' : '已关闭，其他同学无法进入你的主页'}}</view>
+        </view>
+        <view class="toggle {{settings.allowProfileView ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-head second reveal reveal-3">
+      <view class="section-rule"></view>
+      <view class="section-copy">
+        <view class="section-kicker">SOCIAL BOUNDARY</view>
+        <view class="section-title">互动边界</view>
+      </view>
+    </view>
+
+    <view class="settings-card reveal reveal-4">
+      <view class="setting-row" data-key="showUsername" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">号</view>
+        <view class="setting-copy">
+          <view class="setting-title">在主页展示学号</view>
+          <view class="setting-desc">{{settings.showUsername ? '别人能在主页看到你的账号，也能按学号搜到你' : '主页隐藏学号，聊天搜索也不会再命中你的学号'}}</view>
+        </view>
+        <view class="toggle {{settings.showUsername ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+
+      <view class="setting-row" data-key="allowFollow" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">注</view>
+        <view class="setting-copy">
+          <view class="setting-title">允许新同学关注我</view>
+          <view class="setting-desc">{{settings.allowFollow ? '别人可以关注你，关注后才能给你发私信' : '新的关注会被拒绝，已关注的人不受影响'}}</view>
+        </view>
+        <view class="toggle {{settings.allowFollow ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-head second reveal reveal-5">
+      <view class="section-rule"></view>
+      <view class="section-copy">
+        <view class="section-kicker">VISIT FOOTPRINT</view>
+        <view class="section-title">访问足迹</view>
+      </view>
+    </view>
+
+    <view class="settings-card reveal reveal-6">
+      <view class="setting-row" data-key="incognito" bindtap="onToggle" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph">隐</view>
+        <view class="setting-copy">
+          <view class="setting-title">隐身访问</view>
+          <view class="setting-desc">{{settings.incognito ? '访问他人主页不留记录，也看不到他人访客' : '访问他人会留下记录，双方访客彼此可见'}}</view>
+        </view>
+        <view class="toggle {{settings.incognito ? 'is-on' : ''}} {{saving ? 'is-disabled' : ''}}">
+          <view class="toggle-knob"></view>
+        </view>
+      </view>
+
+      <view class="action-row clear-row" bindtap="清空访客" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">清</view>
+        <view class="setting-copy">
+          <view class="setting-title">清空访客记录</view>
+          <view class="setting-desc">删除所有访问过你主页的足迹，清空后不可恢复</view>
+        </view>
+        <view class="action-end">
+          <text class="action-value {{visitorFlash ? 'is-pop' : ''}}">{{visitorText}}</text>
+          <text class="action-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-head second reveal reveal-7">
+      <view class="section-rule"></view>
+      <view class="section-copy">
+        <view class="section-kicker">APPEARANCE</view>
+        <view class="section-title">主页装扮</view>
+      </view>
+    </view>
+
+    <view class="settings-card reveal reveal-8">
+      <view class="action-row" bindtap="打开主题装扮" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">装</view>
+        <view class="setting-copy">
+          <view class="setting-title">主题与壁纸</view>
+          <view class="setting-desc">系统主题联动图标，自己的照片只换壁纸</view>
+        </view>
+        <view class="action-end">
+          <view class="theme-dots">
+            <view class="theme-dot dot-forest"></view>
+            <view class="theme-dot dot-cloud"></view>
+            <view class="theme-dot dot-dusk"></view>
+          </view>
+          <text class="action-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-head second reveal reveal-9">
+      <view class="section-rule"></view>
+      <view class="section-copy">
+        <view class="section-kicker">ACCOUNT AND SECURITY</view>
+        <view class="section-title">账号与安全</view>
+      </view>
+    </view>
+
+    <view class="settings-card reveal reveal-9">
+      <view class="action-row" bindtap="openPwdModal" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">密</view>
+        <view class="setting-copy">
+          <view class="setting-title">修改登录密码</view>
+          <view class="setting-desc">定期更换密码，别和别的网站用同一个</view>
+        </view>
+        <view class="action-end"><text class="action-arrow">›</text></view>
+      </view>
+
+      <view class="action-row" bindtap="bindWechat" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">微</view>
+        <view class="setting-copy">
+          <view class="setting-title">微信绑定</view>
+          <view class="setting-desc">{{security.hasWechat ? '已绑定，可用微信一键登录和接收提醒' : '未绑定，绑定后可用微信一键登录'}}</view>
+        </view>
+        <view class="action-end">
+          <text class="action-value">{{security.hasWechat ? '已绑定' : '去绑定'}}</text>
+          <text class="action-arrow">›</text>
+        </view>
+      </view>
+
+      <view class="notify-head">
+        <view class="setting-copy">
+          <view class="setting-title">微信订阅提醒</view>
+          <view class="setting-desc">{{notification.enabled ? '按需授权，不会打扰你' : '模板未配置，配置后这里会出现开关'}}</view>
+        </view>
+      </view>
+      <view class="notify-list" wx:if="{{notification.templates.length}}">
+        <view class="notify-item" wx:for="{{notification.templates}}" wx:key="scene" data-scene="{{item.scene}}" data-id="{{item.templateId}}" bindtap="toggleNotify" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <view class="notify-name">{{item.name}}</view>
+          <view class="notify-pill {{notifyAccepted[item.templateId] ? 'on' : ''}}">{{notifyAccepted[item.templateId] ? '已开启' : '去开启'}}</view>
+        </view>
+      </view>
+      <view class="notify-empty" wx:else>还没有可用的订阅消息模板，先去微信公众平台创建并填入模板 ID。</view>
+
+      <view class="action-row danger-row" bindtap="deleteAccount" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph danger-glyph">销</view>
+        <view class="setting-copy">
+          <view class="setting-title">注销账号</view>
+          <view class="setting-desc">删除账号和全部记录，操作不可恢复</view>
+        </view>
+        <view class="action-end"><text class="action-arrow">›</text></view>
+      </view>
+    </view>
+
+    <view class="section-head second reveal reveal-9">
+      <view class="section-rule"></view>
+      <view class="section-copy">
+        <view class="section-kicker">GENERAL</view>
+        <view class="section-title">通用</view>
+      </view>
+    </view>
+
+    <view class="settings-card reveal reveal-10">
+      <view class="action-row" bindtap="onClearCache" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">清</view>
+        <view class="setting-copy">
+          <view class="setting-title">清理临时缓存</view>
+          <view class="setting-desc">不会退出登录，也不会删除云端记录</view>
+        </view>
+        <view class="action-end">
+          <text class="action-value">{{cacheText}}</text>
+          <text class="action-arrow">›</text>
+        </view>
+      </view>
+
+      <view class="action-row" bindtap="openAgreement" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">协</view>
+        <view class="setting-copy">
+          <view class="setting-title">用户协议与隐私说明</view>
+          <view class="setting-desc">查看数据用途、联系邮箱与账号注销规则</view>
+        </view>
+        <view class="action-end">
+          <text class="action-arrow">›</text>
+        </view>
+      </view>
+
+      <view class="action-row" bindtap="showAbout" hover-class="row-hover" hover-start-time="0" hover-stay-time="120">
+        <view class="setting-glyph action-glyph">关</view>
+        <view class="setting-copy">
+          <view class="setting-title">关于营养助手</view>
+          <view class="setting-desc">校园食堂营养记录与推荐</view>
+        </view>
+        <view class="action-end">
+          <text class="action-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="privacy-footnote reveal reveal-10">
+      <view class="footnote-line"></view>
+      <text>所有开关实时保存到服务器，换设备登录同样生效。关闭展示只影响别人看到的内容，你自己的记录不会丢失；清空访客记录不可恢复。</text>
+    </view>
+  </block>
+
+  <view class="modal-mask" wx:if="{{showPwdModal}}" catchtap="closePwdModal">
+    <view class="pwd-modal" catchtap="noop">
+      <view class="pwd-title">修改登录密码</view>
+      <view class="pwd-sub">为了账号安全，需要先验证原密码</view>
+      <input class="pwd-input" password placeholder="原密码" value="{{oldPwd}}" data-field="oldPwd" bindinput="onInput" />
+      <input class="pwd-input" password placeholder="新密码（至少 6 位）" value="{{newPwd}}" data-field="newPwd" bindinput="onInput" />
+      <input class="pwd-input" password placeholder="再次输入新密码" value="{{confirmPwd}}" data-field="confirmPwd" bindinput="onInput" />
+      <view class="pwd-actions">
+        <view class="pwd-btn ghost" bindtap="closePwdModal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
+        <view class="pwd-btn solid" bindtap="submitPassword" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">保存</view>
+      </view>
+    </view>
+  </view>
+</view>

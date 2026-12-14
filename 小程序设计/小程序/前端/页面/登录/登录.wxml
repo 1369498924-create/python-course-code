@@ -1,0 +1,71 @@
+<view class="login-page">
+  <view class="logo-area">
+    <view class="logo-icon">
+      <image class="logo-mark" src="/素材/品牌/碗形标志.png" mode="aspectFit" />
+    </view>
+    <view class="logo-title">校园食堂营养助手</view>
+    <view class="logo-sub">拍照识别菜品 · 智能营养分析 · 个性化饮食推荐</view>
+  </view>
+
+  <view class="form-area">
+    <block wx:if="{{!forgotMode}}">
+      <view class="form-item">
+        <input class="form-input" placeholder="学号/账号" value="{{username}}" data-field="username" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <input class="form-input" password placeholder="密码" value="{{password}}" data-field="password" bindinput="onInput" />
+      </view>
+      <view class="form-item" wx:if="{{isRegister}}">
+        <input class="form-input" password placeholder="确认密码" value="{{confirmPassword}}" data-field="confirmPassword" bindinput="onInput" />
+      </view>
+
+      <view class="helper-row" wx:if="{{!isRegister}}">
+        <view class="helper-link" bindtap="startForgot" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">忘记密码？</view>
+      </view>
+
+      <button class="btn-3d btn-3d-green btn-primary login-btn" bindtap="submit" loading="{{submitting}}" disabled="{{submitting}}">
+        {{isRegister ? '注册' : '登录'}}
+      </button>
+
+      <view class="wechat-wrap" wx:if="{{!isRegister && wechatEnabled}}">
+        <view class="divider"><view class="divider-line"></view><text>或</text><view class="divider-line"></view></view>
+        <button class="btn-3d wechat-btn" bindtap="wechatLogin" disabled="{{submitting}}">
+          <view class="wechat-dot">微</view>
+          <text>微信一键登录</text>
+        </button>
+      </view>
+      <view class="wechat-hint" wx:if="{{!isRegister && !wechatEnabled}}">微信一键登录待配置 AppID 后启用</view>
+
+      <view class="agree-row">
+        <view class="agree-check {{agreed ? 'checked' : ''}}" bindtap="toggleAgree" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{agreed ? '✓' : ''}}</view>
+        <text class="agree-text" bindtap="toggleAgree">我已阅读并同意</text>
+        <text class="agree-link" bindtap="openPrivacy">《用户协议与隐私说明》</text>
+      </view>
+
+      <view class="toggle" bindtap="toggleMode" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        {{isRegister ? '已有账号？去登录' : '没有账号？去注册'}}
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="forgot-title">找回密码</view>
+      <view class="forgot-sub">输入账号获取验证码，验证码 10 分钟内有效</view>
+      <view class="form-item">
+        <input class="form-input" placeholder="账号" value="{{forgotUsername}}" data-field="forgotUsername" bindinput="onInput" />
+      </view>
+      <view class="form-item code-row">
+        <input class="form-input code-input" placeholder="6 位验证码" value="{{forgotCode}}" data-field="forgotCode" bindinput="onInput" maxlength="6" />
+        <view class="code-btn" bindtap="sendCode" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">获取验证码</view>
+      </view>
+      <view class="form-item">
+        <input class="form-input" password placeholder="新密码（至少 6 位）" value="{{newPassword}}" data-field="newPassword" bindinput="onInput" />
+      </view>
+      <button class="btn-3d btn-3d-green btn-primary login-btn" bindtap="resetPassword" loading="{{submitting}}" disabled="{{submitting}}">
+        重置密码
+      </button>
+      <view class="toggle" bindtap="backToLogin" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">返回登录</view>
+    </block>
+  </view>
+
+  <view class="privacy-note">我们尊重你的隐私，数据只用于营养分析与个人报告</view>
+</view>

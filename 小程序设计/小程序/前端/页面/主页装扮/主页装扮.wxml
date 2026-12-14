@@ -1,0 +1,252 @@
+﻿<view class="theme-page">
+  <view class="theme-hero">
+    <view class="hero-glow"></view>
+    <view class="hero-line"></view>
+    <view class="theme-hero-copy">
+      <view class="theme-kicker">HOME ATELIER · 主页装扮</view>
+      <view class="theme-title">给主页换一身</view>
+      <view class="theme-sub">系统主题会连同按钮和图标一起换；自己的照片，只换壁纸。</view>
+    </view>
+    <view class="hero-mark">
+      <image class="hero-mark-img" src="/素材/图标/装扮.png" mode="aspectFit" />
+    </view>
+  </view>
+
+  <view class="now-card now-{{currentKey}} {{currentKey === 'custom' ? 'is-custom' : ''}}">
+    <image wx:if="{{currentBg}}" class="now-bg" src="{{currentBg}}" mode="aspectFill" />
+    <view class="now-veil"></view>
+    <view class="now-copy">
+      <view class="now-kicker">NOW WEARING</view>
+      <view class="now-name">{{currentName}}</view>
+      <view class="now-note">{{currentKey === 'custom' ? '自定义壁纸 · 图标保持默认' : '系统主题 · 图标已同步'}}</view>
+    </view>
+    <view class="now-sync">
+      <view class="sync-dot"></view>
+      <text>{{saving ? '正在保存' : '已同步云端'}}</text>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <view class="section-rule"></view>
+    <view class="section-copy">
+      <view class="section-kicker">WALLPAPER MODES</view>
+      <view class="section-title">壁纸模式</view>
+    </view>
+  </view>
+
+  <view class="mode-grid">
+    <view class="mode-card mode-minimal {{currentKey === 'minimal' ? 'is-on' : ''}} {{saving ? 'is-busy' : ''}}"
+          data-key="minimal" bindtap="切换壁纸模式"
+          hover-class="mode-pressed" hover-start-time="0" hover-stay-time="120">
+      <view class="mode-swatch swatch-minimal">
+        <view class="swatch-line"></view>
+        <view class="swatch-line short"></view>
+      </view>
+      <view class="mode-name">最简壁纸</view>
+      <view class="mode-desc">去掉背景图和光斑，只留干净纸面</view>
+      <view class="mode-toggle {{currentKey === 'minimal' ? 'is-on' : ''}}">
+        <view class="mode-knob"></view>
+      </view>
+    </view>
+
+    <view class="mode-card mode-dark {{currentKey === 'dark' ? 'is-on' : ''}} {{saving ? 'is-busy' : ''}}"
+          data-key="dark" bindtap="切换壁纸模式"
+          hover-class="mode-pressed" hover-start-time="0" hover-stay-time="120">
+      <view class="mode-swatch swatch-dark">
+        <view class="swatch-moon"></view>
+        <view class="swatch-star star-one"></view>
+        <view class="swatch-star star-two"></view>
+      </view>
+      <view class="mode-name">深色壁纸</view>
+      <view class="mode-desc">墨绿深夜底色，内容卡片仍然明亮</view>
+      <view class="mode-toggle {{currentKey === 'dark' ? 'is-on' : ''}}">
+        <view class="mode-knob"></view>
+      </view>
+    </view>
+  </view>
+  <view class="mode-hint">再次点击已开启的模式即可关闭，回到松林晨雾；也可以直接选下面的系统主题。</view>
+
+  <view class="section-head second">
+    <view class="section-rule"></view>
+    <view class="section-copy">
+      <view class="section-kicker">SYSTEM THEMES</view>
+      <view class="section-title">系统主题</view>
+    </view>
+  </view>
+
+  <view class="preset-list">
+    <view class="preset-card {{currentKey === item.key ? 'is-active' : ''}} {{saving ? 'is-busy' : ''}}"
+          wx:for="{{presets}}" wx:key="key" data-key="{{item.key}}" bindtap="选择预设"
+          hover-class="preset-pressed" hover-start-time="0" hover-stay-time="120">
+      <view class="preset-cover {{item.coverClass}}">
+        <image wx:if="{{item.background}}" class="preset-bg" src="{{item.background}}" mode="aspectFill" />
+        <view class="preset-cover-veil"></view>
+        <view class="preset-top">
+          <view class="preset-kicker">{{item.kicker}}</view>
+          <view class="preset-check" wx:if="{{currentKey === item.key}}">✓</view>
+        </view>
+        <view class="preset-icons">
+          <view class="preset-icon" wx:for="{{item.previewIcons}}" wx:for-item="icon" wx:key="*this">
+            <image class="preset-icon-img" src="{{icon}}" mode="aspectFit" />
+          </view>
+        </view>
+        <view class="preset-cover-name">{{item.name}}</view>
+      </view>
+      <view class="preset-meta">
+        <view class="preset-copy">
+          <view class="preset-title">{{item.name}}</view>
+          <view class="preset-desc">{{item.desc}}</view>
+        </view>
+        <view class="preset-status {{currentKey === item.key ? 'on' : ''}}">{{currentKey === item.key ? '使用中' : '换上'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section-head second">
+    <view class="section-rule"></view>
+    <view class="section-copy">
+      <view class="section-kicker">COMPONENT STYLES</view>
+      <view class="section-title">组件花样</view>
+    </view>
+  </view>
+
+  <view class="widget-style-hint">换主题时，首页卡片和底部导航可以单独选一套花样，四种都能自由搭配。</view>
+  <view class="widget-style-grid">
+    <view class="widget-style-card style-card-{{item.key}} {{widgetStyle === item.key ? 'is-on' : ''}}"
+          wx:for="{{widgetStyles}}" wx:key="key" data-key="{{item.key}}" bindtap="选择组件花样"
+          hover-class="mode-pressed" hover-start-time="0" hover-stay-time="110">
+      <view class="widget-style-preview">
+        <view class="preview-tab"></view>
+        <view class="preview-tab second"></view>
+        <view class="preview-tab third"></view>
+        <view class="preview-orb"></view>
+      </view>
+      <view class="widget-style-name">{{item.name}}</view>
+      <view class="widget-style-desc">{{item.desc}}</view>
+      <view class="widget-style-check" wx:if="{{widgetStyle === item.key}}">✓</view>
+    </view>
+  </view>
+
+  <view class="section-head second">
+    <view class="section-rule"></view>
+    <view class="section-copy">
+      <view class="section-kicker">YOUR OWN PHOTO</view>
+      <view class="section-title">自定义壁纸</view>
+    </view>
+  </view>
+
+  <view class="custom-card {{currentKey === 'custom' ? 'is-active' : ''}}">
+    <image wx:if="{{customPreview}}" class="custom-bg" src="{{customPreview}}" mode="aspectFill" />
+    <view wx:else class="custom-empty">
+      <view class="empty-grid"></view>
+      <view class="empty-plus">＋</view>
+      <view class="empty-text">从相册选一张竖图，裁成你的主页背景</view>
+    </view>
+    <view class="custom-veil"></view>
+    <view class="custom-copy">
+      <view class="custom-kicker">PERSONAL WALLPAPER</view>
+      <view class="custom-title">{{currentKey === 'custom' ? '正在用自己的照片' : '把喜欢的照片放上来'}}</view>
+      <view class="custom-desc">只改壁纸。按钮、图标和底部导航都保持现在的森林绿，不会跟着照片乱变。</view>
+      <view class="custom-actions">
+        <view class="custom-btn" hover-class="custom-btn-pressed" hover-start-time="0" hover-stay-time="100" bindtap="壁纸操作">
+          {{uploading ? '正在上传…' : (currentKey === 'custom' ? '换一张照片' : (customPreview && customImageUrl ? '用这张照片' : '选择照片'))}}
+        </view>
+        <view wx:if="{{currentKey === 'custom'}}" class="custom-reset" bindtap="恢复默认" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">恢复系统主题</view>
+      </view>
+    </view>
+    <view wx:if="{{uploading}}" class="uploading-mask">
+      <view class="uploading-ring"></view>
+      <text>正在把照片存到云端…</text>
+    </view>
+  </view>
+
+  <view class="guide-card {{guideOpen ? 'is-open' : ''}}">
+    <view class="guide-head" hover-class="guide-head-pressed" hover-start-time="0" hover-stay-time="100" bindtap="切换说明">
+      <view class="guide-head-copy">
+        <view class="guide-kicker">ABOUT THE ATELIER</view>
+        <view class="guide-title">装扮说明</view>
+      </view>
+      <view class="guide-toggle">
+        <text>{{guideOpen ? '收起' : '更多'}}</text>
+        <view class="guide-arrow {{guideOpen ? 'is-up' : ''}}">⌄</view>
+      </view>
+    </view>
+    <view wx:if="{{guideOpen}}" class="guide-body">
+      <view class="guide-item">
+        <view class="guide-index">01</view>
+        <view class="guide-copy">系统主题是成套设计：背景、按钮、快捷图标和底部导航一起换，不会只换一半。</view>
+      </view>
+      <view class="guide-item">
+        <view class="guide-index">02</view>
+        <view class="guide-copy">自己的照片只换壁纸，按钮和图标保持默认森林绿。</view>
+      </view>
+      <view class="guide-item">
+        <view class="guide-index">03</view>
+        <view class="guide-copy">照片会压缩后存进你的账号，换手机登录仍然保留；只影响你自己的首页。</view>
+      </view>
+    </view>
+  </view>
+</view>
+
+<!-- 自定义壁纸裁剪：拖动/双指缩放，框内就是最终壁纸比例；先预览再上传 -->
+<canvas type="2d" id="cropCanvas" class="crop-canvas" style="width:{{exportW}}px;height:{{exportH}}px;"></canvas>
+
+<view class="crop-mask" wx:if="{{cropOpen}}">
+  <view class="crop-panel" catchtap="noop">
+    <block wx:if="{{cropStep === 'adjust'}}">
+      <view class="crop-head">
+        <view>
+          <view class="crop-kicker">CROP YOUR PHOTO</view>
+          <view class="crop-title">调整照片</view>
+        </view>
+        <view class="crop-close" bindtap="cancelCrop">×</view>
+      </view>
+      <view class="crop-tip">拖动照片，双指缩放；框里看到的就是首页壁纸，脸放在中间就不会被裁掉。</view>
+
+      <view class="crop-stage" style="width:{{cropAreaW}}px;height:{{cropAreaH}}px;"
+            catchtouchstart="cropTouchStart" catchtouchmove="cropTouchMove" catchtouchend="cropTouchEnd" catchtouchcancel="cropTouchEnd">
+        <image class="crop-photo" src="{{cropSrc}}"
+               style="width:{{cropImgW}}px;height:{{cropImgH}}px;left:{{cropImgLeft}}px;top:{{cropImgTop}}px;"
+               mode="aspectFill" />
+        <view class="crop-grid-line grid-v1"></view>
+        <view class="crop-grid-line grid-v2"></view>
+        <view class="crop-grid-line grid-h1"></view>
+        <view class="crop-grid-line grid-h2"></view>
+        <view class="crop-corner corner-a"></view>
+        <view class="crop-corner corner-b"></view>
+        <view class="crop-corner corner-c"></view>
+        <view class="crop-corner corner-d"></view>
+      </view>
+
+      <view class="crop-actions">
+        <view class="crop-btn ghost" bindtap="reselectCrop">重选</view>
+        <view class="crop-btn primary" bindtap="previewCrop">预览效果</view>
+      </view>
+    </block>
+
+    <block wx:else>
+      <view class="crop-head">
+        <view>
+          <view class="crop-kicker">WALLPAPER PREVIEW</view>
+          <view class="crop-title">这就是首页壁纸</view>
+        </view>
+        <view class="crop-close" bindtap="cancelCrop">×</view>
+      </view>
+      <view class="crop-preview-note">整页铺满，不裁脸；确认后再上传保存。</view>
+      <view class="crop-phone">
+        <view class="crop-phone-notch"></view>
+        <image class="crop-phone-img" src="{{cropPreviewSrc}}" mode="aspectFill" />
+        <view class="crop-phone-ui">
+          <view class="crop-phone-card"></view>
+          <view class="crop-phone-row"></view>
+          <view class="crop-phone-row short"></view>
+        </view>
+      </view>
+      <view class="crop-actions">
+        <view class="crop-btn ghost" bindtap="backToAdjust">重新调整</view>
+        <view class="crop-btn primary" bindtap="applyCrop">用这张壁纸</view>
+      </view>
+    </block>
+  </view>
+</view>
+

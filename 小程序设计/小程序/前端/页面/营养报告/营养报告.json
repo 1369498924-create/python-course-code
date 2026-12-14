@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "营养报告",
+  "navigationBarBackgroundColor": "#123C29",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#F4F6EF",
+  "enablePullDownRefresh": false
+}

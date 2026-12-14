@@ -1,0 +1,203 @@
+<view class="container">
+  <!-- 拍照区域 -->
+  <view class="photo-area" bindtap="chooseImage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <block wx:if="{{!imagePath}}">
+      <view class="photo-placeholder">
+        <text class="photo-icon">📷</text>
+        <text class="photo-text">点击拍照或选择餐盘照片</text>
+        <text class="photo-sub">自动识别菜品，并给出热量和营养估算</text>
+      </view>
+    </block>
+    <block wx:else>
+      <image src="{{imagePath}}" mode="aspectFit" class="photo-preview" />
+      <view class="photo-repick" bindtap="chooseImage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">重新拍照</view>
+    </block>
+  </view>
+
+  <view class="quick-tools">
+    <view class="quick-btn" bindtap="scanBarcode" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="quick-icon">▥</text>
+      <text>扫包装条码</text>
+    </view>
+    <view class="quick-btn {{showHistory ? 'is-open' : ''}}" bindtap="toggleHistory" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="quick-icon">◷</text>
+      <text>识别历史</text>
+    </view>
+  </view>
+
+  <view class="history-panel" wx:if="{{showHistory}}">
+    <view class="history-head">最近识别</view>
+    <view class="history-empty" wx:if="{{!history.length}}">还没有识别记录，拍一张餐盘试试。</view>
+    <view class="history-item" wx:for="{{history}}" wx:key="id" data-id="{{item.id}}" bindtap="useHistory" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <view class="history-copy">
+        <view class="history-name">{{item.corrected_name || item.predicted_name || '未命名菜品'}}</view>
+        <view class="history-meta">{{item.created_at}}</view>
+      </view>
+      <text class="history-use">带入</text>
+    </view>
+  </view>
+
+  <!-- 识别中 -->
+  <view class="recognizing" wx:if="{{recognizing}}">
+    <text>正在识别菜品和营养...</text>
+  </view>
+
+  <!-- 识别结果 -->
+  <block wx:if="{{recognized && dishes.length > 0}}">
+    <!-- 整餐汇总 -->
+    <view class="summary-card">
+      <view class="summary-head">
+        <text class="summary-title">这一餐估算</text>
+        <text class="summary-tip">按克重换算</text>
+      </view>
+      <view class="summary-calories">{{totalCalories}}<text class="summary-unit">千卡</text></view>
+      <view class="summary-grid">
+        <view class="summary-item">
+          <text class="summary-value">{{totalProtein}}g</text>
+          <text class="summary-label">蛋白质</text>
+        </view>
+        <view class="summary-item">
+          <text class="summary-value">{{totalCarbs}}g</text>
+          <text class="summary-label">碳水</text>
+        </view>
+        <view class="summary-item">
+          <text class="summary-value">{{totalFat}}g</text>
+          <text class="summary-label">脂肪</text>
+        </view>
+        <view class="summary-item">
+          <text class="summary-value">{{totalFiber}}g</text>
+          <text class="summary-label">膳食纤维</text>
+        </view>
+        <view class="summary-item">
+          <text class="summary-value">{{totalSodium}}mg</text>
+          <text class="summary-label">钠</text>
+        </view>
+      </view>
+      <view class="summary-note" wx:if="{{estimatedCount > 0}}">含 {{estimatedCount}} 道估算结果，热量和营养仅作参考</view>
+      <view class="summary-note good" wx:else>营养数据已按克重换算</view>
+    </view>
+
+    <view class="card">
+      <view class="section-title">识别到 {{dishes.length}} 道菜</view>
+      <view class="ai-badge" wx:if="{{aiBadge}}">{{aiBadge}}</view>
+
+      <block wx:for="{{dishes}}" wx:key="name">
+        <view class="dish-item">
+          <view class="dish-info">
+            <view class="dish-name-row">
+              <text class="dish-name">{{item.name}}</text>
+            </view>
+
+            <view class="dish-gram-line">
+              每100克 {{item.caloriesPer100g}} 千卡 · 这份约 {{item.grams}}g
+            </view>
+
+            <view class="dish-nutrition">
+              <text class="tag tag-green">本份 {{item.totalCalories}} 千卡</text>
+              <text class="tag tag-orange">蛋白 {{item.totalProtein}}g</text>
+              <text class="tag tag-blue">碳水 {{item.totalCarbs}}g</text>
+              <text class="tag tag-red">脂肪 {{item.totalFat}}g</text>
+              <text class="tag tag-gray">纤维 {{item.totalFiber}}g</text>
+              <text class="tag tag-gray">钠 {{item.totalSodium}}mg</text>
+            </view>
+
+            <view class="dish-fail" wx:if="{{item.nutritionFailed}}">营养估算暂时失败，可以重新识别一次</view>
+            <view class="detail-toggle" data-index="{{index}}" bindtap="toggleDetail" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+              {{item.showDetail ? '收起完整营养' : '查看完整营养'}}
+              <text class="detail-chevron">{{item.showDetail ? '⌃' : '⌄'}}</text>
+            </view>
+          </view>
+
+          <view class="dish-portion">
+            <view class="portion-btn" data-index="{{index}}" data-delta="-0.5" bindtap="changePortion" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">-</view>
+            <text class="portion-num">{{item.portion}}份</text>
+            <view class="portion-btn" data-index="{{index}}" data-delta="0.5" bindtap="changePortion" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">+</view>
+          </view>
+          <view class="portion-options" wx:if="{{item.portionOptions && item.portionOptions.length}}">
+            <view class="portion-option" wx:for="{{item.portionOptions}}" wx:for-item="opt" wx:for-index="oi" wx:key="label"
+              data-index="{{index}}" data-grams="{{opt.grams}}" bindtap="applyPortionOption"
+              hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+              {{opt.label}} · 约{{opt.grams}}g · {{opt.calories}}千卡
+            </view>
+          </view>
+        </view>
+
+        <view class="dish-actions">
+          <view class="dish-action" data-index="{{index}}" bindtap="correctDish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">纠正菜名</view>
+          <view class="dish-action" data-index="{{index}}" bindtap="saveFavorite" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">加入常用菜</view>
+        </view>
+
+        <view class="nutrient-detail" wx:if="{{item.showDetail}}">
+          <view class="nutrient-row">
+            <text class="nutrient-label">维生素A</text>
+            <text class="nutrient-value">{{item.totalVitaminA}} μg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">维生素C</text>
+            <text class="nutrient-value">{{item.totalVitaminC}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">钙</text>
+            <text class="nutrient-value">{{item.totalCalcium}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">铁</text>
+            <text class="nutrient-value">{{item.totalIron}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">胆固醇</text>
+            <text class="nutrient-value">{{item.totalCholesterol}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">钾</text>
+            <text class="nutrient-value">{{item.totalPotassium}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">镁</text>
+            <text class="nutrient-value">{{item.totalMagnesium}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">锌</text>
+            <text class="nutrient-value">{{item.totalZinc}} mg</text>
+          </view>
+          <view class="nutrient-row">
+            <text class="nutrient-label">磷</text>
+            <text class="nutrient-value">{{item.totalPhosphorus}} mg</text>
+          </view>
+          <view class="nutrient-row" wx:if="{{item.grams}}">
+            <text class="nutrient-label">这份重量</text>
+            <text class="nutrient-value">约 {{item.grams}} g（每100克 {{item.caloriesPer100g}} 千卡）</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <!-- 餐次选择 -->
+    <view class="card">
+      <view class="section-title">选择餐次</view>
+      <view class="meal-type-row">
+        <view class="meal-type {{mealType === 'breakfast' ? 'active' : ''}}" data-type="breakfast" bindtap="onMealTypeChange" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">早餐</view>
+        <view class="meal-type {{mealType === 'lunch' ? 'active' : ''}}" data-type="lunch" bindtap="onMealTypeChange" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">午餐</view>
+        <view class="meal-type {{mealType === 'dinner' ? 'active' : ''}}" data-type="dinner" bindtap="onMealTypeChange" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">晚餐</view>
+        <view class="meal-type {{mealType === 'snack' ? 'active' : ''}}" data-type="snack" bindtap="onMealTypeChange" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">加餐</view>
+      </view>
+    </view>
+
+    <!-- 备注 -->
+    <view class="card">
+      <input class="note-input" placeholder="添加备注（可选）" value="{{note}}" bindinput="onNoteInput" />
+    </view>
+
+    <!-- 保存按钮 -->
+    <button class="btn-3d btn-3d-green btn-primary" bindtap="saveMeal" disabled="{{saving}}">
+      {{saving ? '保存中...' : '保存饮食记录'}}
+    </button>
+    <view class="estimate-tip" wx:if="{{estimatedCount > 0}}">新菜品的营养为估算值，实际以食堂做法和称量为准。</view>
+  </block>
+
+  <!-- 没识别到结果 -->
+  <view class="empty-result" wx:if="{{recognized && dishes.length === 0}}">
+    <text>没有识别出菜品</text>
+    <text class="empty-sub">换一个角度、把餐盘拍完整，或者换一张光线更好的照片</text>
+  </view>
+</view>

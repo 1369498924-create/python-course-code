@@ -1,0 +1,360 @@
+<!-- 引入独立功能模块：身体数据（功能实现/功能组件/身体数据） -->
+<import src="../../功能实现/功能组件/身体数据/身体数据.wxml" />
+
+<view class="container">
+  <!-- 个人信息 + avatar：整块加大，可换自己的主页壁纸 -->
+  <view class="card user-card {{profileWallpaper ? 'has-wallpaper' : ''}}">
+    <image wx:if="{{profileWallpaper}}" class="user-card-bg" src="{{profileWallpaper}}" mode="aspectFill" />
+    <view class="user-card-veil"></view>
+    <view class="user-main">
+      <view class="avatar-wrap" bindtap="onChangeAvatar" hover-class="avatar-pressed" hover-start-time="0" hover-stay-time="120">
+        <image class="avatar-img" wx:if="{{avatar}}" src="{{avatar}}" mode="aspectFill" />
+        <view class="avatar-text" wx:else>{{avatarInitial}}</view>
+        <view class="avatar-edit">换头像</view>
+      </view>
+      <view class="user-info">
+        <view class="nick-row">
+          <view class="nick">{{nickname || '未设置昵称'}}</view>
+          <view class="nick-edit" bindtap="编辑昵称" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">修改昵称</view>
+        </view>
+        <view class="sub">学号 {{studentId}}</view>
+        <view class="worn-chip" wx:if="{{wornBadge}}">
+          <text class="worn-chip-icon">{{wornBadge.icon}}</text>
+          <text>{{wornBadge.name}}</text>
+        </view>
+      </view>
+    </view>
+    <view class="user-wall-actions">
+      <view class="user-wall-btn" catchtap="选择主页壁纸" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        {{wallpaperUploading ? '上传中…' : (profileWallpaper ? '换壁纸' : '换主页壁纸')}}
+      </view>
+      <view wx:if="{{profileWallpaper}}" class="user-wall-reset" catchtap="清除主页壁纸">恢复默认</view>
+    </view>
+    <view class="settings-entry" catchtap="打开设置" hover-class="settings-entry-hover" hover-start-time="0" hover-stay-time="120">
+      <view class="settings-entry-left">
+        <image class="settings-entry-icon" src="/素材/图标/设置.png" mode="aspectFit" />
+        <text class="settings-entry-title">设置与隐私</text>
+      </view>
+      <text class="settings-entry-more">主页展示 · 访客 · 缓存 ›</text>
+    </view>
+  </view>
+
+  <!-- 我的徽章：选择是否在主页佩戴 -->
+  <view class="card badge-own-card">
+    <view class="card-head">
+      <view>
+        <view class="section-title">我的徽章</view>
+        <view class="badge-own-sub">连续打卡解锁，获得后永久收藏</view>
+      </view>
+      <text class="head-action" bindtap="去打卡">徽章墙 ›</text>
+    </view>
+
+    <block wx:if="{{earnedBadges.length}}">
+      <view class="badge-showcase">
+        <view class="badge-medal badge-medal-{{wornBadge ? wornBadge.theme : 'sprout'}} {{wornBadge ? 'is-worn' : ''}}"
+              bindtap="查看徽章详情" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <view class="badge-medal-ring"></view>
+          <text class="badge-medal-icon">{{wornBadge ? wornBadge.icon : earnedBadges[0].icon}}</text>
+        </view>
+        <view class="badge-showcase-info">
+          <view class="badge-showcase-name">{{wornBadge ? wornBadge.name : '选一枚徽章佩戴'}}</view>
+          <view class="badge-showcase-desc">{{wornBadge ? '正在你的个人主页展示' : '佩戴后会显示在昵称下方'}}</view>
+          <view class="badge-detail-entry" bindtap="查看徽章详情" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">点击徽章看详情 ›</view>
+          <view class="badge-switch-row">
+            <text class="badge-switch-label">主页佩戴</text>
+            <switch checked="{{wornBadge ? true : false}}" disabled="{{badgeSaving}}" bindchange="onBadgeWearChange" color="#1D5838" />
+          </view>
+        </view>
+      </view>
+
+      <scroll-view class="badge-scroll" scroll-x enable-flex>
+        <view class="badge-scroll-inner">
+          <view
+            class="badge-pick {{wornBadge && wornBadge.key == item.key ? 'is-active' : ''}}"
+            wx:for="{{earnedBadges}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            bindtap="选择佩戴徽章"
+           hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+            <view class="badge-pick-icon">{{item.icon}}</view>
+            <text class="badge-pick-name">{{item.name}}</text>
+            <text class="badge-pick-state" wx:if="{{wornBadge && wornBadge.key == item.key}}">佩戴中</text>
+            <text class="badge-pick-state" wx:else>点击佩戴</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="badge-own-note">点击徽章切换佩戴，再点一次取消；断签不会收回。</view>
+    </block>
+
+    <view class="badge-own-empty" wx:else bindtap="去打卡" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <view class="badge-empty-icon">🌱</view>
+      <view class="badge-empty-title">还没有徽章</view>
+      <view class="badge-empty-desc">去打卡页完成连续签到，第一枚徽章马上到手 ›</view>
+    </view>
+  </view>
+
+  <!-- 主页访客：总浏览量 / 谁看过 / 隐身访问 -->
+  <view class="card visitor-card">
+    <view class="card-head visitor-head">
+      <view class="visitor-title-wrap">
+        <view class="section-title">主页访客</view>
+        <view class="visitor-sub">谁来看过你，一目了然</view>
+      </view>
+      <view class="privacy-toggle">
+        <text class="privacy-label {{incognito ? 'is-on' : ''}}">{{incognito ? '隐身中' : '公开访问'}}</text>
+        <switch checked="{{incognito}}" disabled="{{privacySaving}}" bindchange="onPrivacyChange" color="#1D5838" />
+      </view>
+    </view>
+
+    <view class="visitor-privacy-note">
+      {{incognito ? '隐身中：别人看不到你的访问足迹，你也只看得到“有多少人访问”，看不到具体名单；关闭即可恢复。' : '公开访问：彼此都能看到访问足迹，主页浏览次数和访客人数分开统计。'}}
+    </view>
+
+    <view class="visitor-stats">
+      <view class="visitor-stat" bindtap="打开访客列表" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="visitor-num">{{visitorStats.totalViews}}</text>
+        <text class="visitor-stat-label">主页浏览（次）›</text>
+      </view>
+      <view class="visitor-stat" bindtap="打开访客列表" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="visitor-num">{{visitorStats.visitorCount}}</text>
+        <text class="visitor-stat-label">访客人数（人）›</text>
+      </view>
+    </view>
+
+    <view class="privacy-note">
+      {{incognito ? '隐身期间只累计访问次数和人数，不显示是谁；关闭隐身后名单才会恢复。' : '同一个人的多次访问只算 1 位访客，浏览次数会累加，所以「主页浏览」次数通常大于「访客人数」。'}}
+    </view>
+
+    <view class="visitor-masked" wx:if="{{incognito || visitorHidden}}">
+      <view class="visitor-masked-icon">🫥</view>
+      <view class="visitor-masked-title">隐身访问中</view>
+      <view class="visitor-masked-desc">当前只显示上方的人数和次数，具体名单已隐藏。关闭隐身即可查看。</view>
+    </view>
+
+    <view class="visitor-list" wx:if="{{!incognito && visitorPreview.length}}">
+      <view
+        class="visitor-row"
+        wx:for="{{visitorPreview}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onVisitorTap"
+       hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <image class="visitor-avatar" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" />
+        <view class="visitor-avatar visitor-avatar-text" wx:else>{{item.avatarText}}</view>
+        <view class="visitor-main">
+          <view class="visitor-name">{{item.name}}</view>
+          <view class="visitor-meta">看过 {{item.visitCount}} 次 · {{item.lastText}}</view>
+        </view>
+        <text class="visitor-arrow">›</text>
+      </view>
+    </view>
+    <view class="visitor-all-entry" wx:if="{{visitorList.length}}" bindtap="打开访客列表" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      查看全部 {{visitorStats.visitorCount}} 位访客 ›
+    </view>
+    <view class="visitor-empty" wx:else>还没有人浏览你的主页，去社区互动一下吧</view>
+  </view>
+
+  <!-- 全部访客弹层：点访客人数展开完整名单 -->
+  <view class="visitor-modal-mask" wx:if="{{visitorModalOpen}}" catchtap="关闭访客列表">
+    <view class="visitor-modal-sheet" catchtap="访客弹层滚动穿透">
+      <view class="visitor-modal-head">
+        <view>
+          <view class="visitor-modal-title">全部访客</view>
+          <view class="visitor-modal-sub">共 {{visitorStats.visitorCount}} 位访客 · 累计浏览 {{visitorStats.totalViews}} 次</view>
+        </view>
+        <view class="visitor-modal-close" catchtap="关闭访客列表" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">×</view>
+      </view>
+      <scroll-view class="visitor-modal-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+        <view
+          class="visitor-row visitor-modal-row"
+          wx:for="{{visitorList}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onVisitorTap"
+          hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <image class="visitor-avatar" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill" />
+          <view class="visitor-avatar visitor-avatar-text" wx:else>{{item.avatarText}}</view>
+          <view class="visitor-main">
+            <view class="visitor-name">{{item.name}}</view>
+            <view class="visitor-meta">看过 {{item.visitCount}} 次 · {{item.lastText}}</view>
+          </view>
+          <text class="visitor-arrow">›</text>
+        </view>
+        <view class="visitor-empty" wx:if="{{!visitorList.length}}">还没有人浏览你的主页</view>
+        <view class="visitor-modal-pad"></view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 每日营养目标（本页主内容） -->
+  <view class="card">
+    <view class="card-head">
+      <view class="section-title">每日营养目标</view>
+      <text class="head-action" bindtap="去首页">今日 {{todayIntake}} 千卡 ▸</text>
+    </view>
+
+    <view class="calorie-row" wx:if="{{dailyGoal}}">
+      <view class="calorie-bar">
+        <view class="calorie-fill" style="width: {{caloriePercent}}%;"></view>
+      </view>
+      <text class="calorie-text">{{todayIntake}} / {{dailyGoal.calories}} 千卡 · {{caloriePercent}}%</text>
+    </view>
+
+    <view class="target-grid" wx:if="{{dailyGoal}}">
+      <view class="target-cell">
+        <text class="target-val">{{dailyGoal.calories}}</text>
+        <text class="target-label">热量（千卡）</text>
+      </view>
+      <view class="target-cell">
+        <text class="target-val">{{dailyGoal.protein}}g</text>
+        <text class="target-label">蛋白质</text>
+      </view>
+      <view class="target-cell">
+        <text class="target-val">{{dailyGoal.carbs}}g</text>
+        <text class="target-label">碳水</text>
+      </view>
+      <view class="target-cell">
+        <text class="target-val">{{dailyGoal.fat}}g</text>
+        <text class="target-label">脂肪</text>
+      </view>
+    </view>
+
+    <view class="target-extra" wx:if="{{dailyGoal}}">
+      <text>膳食纤维 {{dailyGoal.fiber}}g</text>
+      <text>钠不超过 {{dailyGoal.sodium}}mg</text>
+    </view>
+
+    <view class="target-empty" wx:else>填好下面的身体数据，就能算出你的每日目标</view>
+
+    <view class="budget-link" bindtap="goBudget" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text>每日餐费预算 / 按预算选套餐</text>
+      <text class="budget-link-arrow">去设置 ›</text>
+    </view>
+  </view>
+
+  <!-- 身体数据模块（点「编辑」展开表单） -->
+  <template is="身体数据" data="{{body, goal, metabolism, expandedBody, saving, activityOptions, goalOptions, dietOptions, conditionOptions, currentBodyText, targetBodyText}}" />
+
+  <!-- 营养测评数据 -->
+  <view class="card">
+    <view class="card-head">
+      <view class="section-title">营养测评</view>
+      <text class="head-action" bindtap="去测评">去测评 ▸</text>
+    </view>
+
+    <view class="assess-list">
+      <view
+        class="assess-item {{expandedAssessmentIndex == index ? 'is-open' : ''}}"
+        wx:for="{{assessmentList}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        data-index="{{index}}"
+        bindtap="切换测评"
+       hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <view class="assess-row">
+          <text class="assess-icon">{{item.icon}}</text>
+          <text class="assess-title">{{item.name}}</text>
+          <text class="assess-result" wx:if="{{item.tested}}">{{item.statusText}}</text>
+          <text class="assess-result text-muted" wx:else>未测</text>
+          <text class="assess-arrow">{{expandedAssessmentIndex == index ? '⌃' : '⌄'}}</text>
+        </view>
+
+        <view class="assess-expand" wx:if="{{expandedAssessmentIndex == index}}">
+          <view class="assess-latest">
+            <view class="assess-score">{{item.scoreText}}</view>
+            <view class="assess-info">
+              <view class="assess-name">{{item.bigTitle}}</view>
+              <view class="sub">{{item.dateText}}</view>
+            </view>
+          </view>
+          <view class="assess-actions">
+            <text class="assess-action" data-key="{{item.key}}" catchtap="开始单项测评">
+              {{item.tested ? '重新测评' : '开始测评'}} ›
+            </text>
+          </view>
+        </view>
+      </view>
+      <view class="target-empty" wx:if="{{loaded && !assessmentList.length}}">还没测过，6 套题库任选一个开始</view>
+    </view>
+  </view>
+
+  <!-- 运动数据 -->
+  <view class="card">
+    <view class="card-head">
+      <view class="section-title">运动数据</view>
+      <text class="head-action" bindtap="去运动">去运动 ▸</text>
+    </view>
+
+    <view class="ex-grid" wx:if="{{exercise}}">
+      <view class="ex-cell">
+        <text class="ex-val">{{exercise.intake}}</text>
+        <text class="ex-label">今日摄入</text>
+      </view>
+      <view class="ex-cell">
+        <text class="ex-val text-primary">{{exercise.burned}}</text>
+        <text class="ex-label">今日消耗</text>
+      </view>
+      <view class="ex-cell">
+        <text class="ex-val {{exercise.surplus > 0 ? 'text-danger' : 'text-primary'}}">{{exercise.net}}</text>
+        <text class="ex-label">{{exercise.surplus > 0 ? '净超目标' : '净热量'}}</text>
+      </view>
+    </view>
+    <view class="target-empty" wx:else>运动数据加载失败，下拉刷新试试</view>
+  </view>
+
+  <!-- 社交数据 -->
+  <view class="card" bindtap="去社区" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <view class="card-head">
+      <view class="section-title">我的社区</view>
+      <text class="head-action">去社区 ▸</text>
+    </view>
+    <view class="social-grid">
+      <view class="social-cell">
+        <text class="social-val">{{social.postCount}}</text>
+        <text class="social-label">发帖</text>
+      </view>
+      <view class="social-cell">
+        <text class="social-val">{{social.likeReceived}}</text>
+        <text class="social-label">获赞</text>
+      </view>
+      <view class="social-cell">
+        <text class="social-val">{{social.followingCount}}</text>
+        <text class="social-label">关注</text>
+      </view>
+      <view class="social-cell">
+        <text class="social-val">{{social.fanCount}}</text>
+        <text class="social-label">粉丝</text>
+      </view>
+      <view class="social-cell">
+        <text class="social-val">{{social.mutualCount}}</text>
+        <text class="social-label">互关</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="logout" bindtap="logout" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">退出登录</view>
+</view>
+
+<!-- 修改昵称 -->
+<view class="nick-mask" wx:if="{{showNickname}}" bindtap="取消昵称"></view>
+<view class="nick-sheet" wx:if="{{showNickname}}" style="bottom: {{nickKb ? nickKb + 'px' : '0'}}">
+  <view class="nick-sheet-title">修改昵称</view>
+  <view class="nick-sheet-sub">最多 20 个字，保存后社区、私信里都会同步显示</view>
+  <input
+    class="nick-input"
+    value="{{nicknameInput}}"
+    placeholder="请输入新昵称"
+    maxlength="20"
+    focus="{{showNickname}}"
+    confirm-type="done"
+    adjust-position="{{false}}"
+    cursor-spacing="18"
+    bindinput="输入昵称"
+    bindconfirm="保存昵称"
+    bindkeyboardheightchange="键盘高度变化"
+  />
+  <view class="nick-actions">
+    <view class="nick-cancel" bindtap="取消昵称" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
+    <view class="btn-3d btn-3d-green nick-save" bindtap="保存昵称" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{nicknameSaving ? '保存中…' : '保存'}}</view>
+  </view>
+</view>

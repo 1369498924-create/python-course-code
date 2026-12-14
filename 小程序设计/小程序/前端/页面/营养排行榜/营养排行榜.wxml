@@ -1,0 +1,71 @@
+<view class="container" wx:if="{{!isLoading && data}}">
+  <view class="hero">
+    <view class="hero-kicker">DAILY · HISTORY · ALL</view>
+    <view class="hero-title">{{rankTitle}}</view>
+    <view class="hero-sub">{{rankSub}}</view>
+
+    <view class="scope-tabs">
+      <view class="scope-tab {{scope === 'day' ? 'active' : ''}}" data-scope="day" bindtap="switchScope" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="scope-tab-main">按天看</text>
+        <text class="scope-tab-sub">每天单独结算</text>
+      </view>
+      <view class="scope-tab {{scope === 'total' ? 'active' : ''}}" data-scope="total" bindtap="switchScope" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="scope-tab-main">总榜单</text>
+        <text class="scope-tab-sub">日榜前十再汇总</text>
+      </view>
+    </view>
+
+    <scroll-view class="date-strip" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}" wx:if="{{scope === 'day'}}">
+      <view class="date-chip {{item.isSelected ? 'active' : ''}} {{item.people === 0 ? 'is-empty' : ''}}"
+        wx:for="{{dateChips}}" wx:key="date" data-date="{{item.date}}" bindtap="selectDate" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="date-chip-day">{{item.short}}</text>
+        <text class="date-chip-people">{{item.people > 0 ? item.people + '人' : '虚位'}}</text>
+      </view>
+    </scroll-view>
+
+    <view class="tabs">
+      <view class="tab {{tab === 'calorieGap' ? 'active' : ''}}" data-tab="calorieGap" bindtap="switchTab" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">热量缺口榜</view>
+      <view class="tab {{tab === 'protein' ? 'active' : ''}}" data-tab="protein" bindtap="switchTab" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">蛋白质达标榜</view>
+    </view>
+  </view>
+
+  <!-- 我的名次 -->
+  <view class="card me-card">
+    <view class="me-left">
+      <view class="me-rank">{{me.rank > 0 ? me.rank : '—'}}</view>
+      <view>
+        <view class="me-title">我的名次</view>
+        <view class="text-muted">{{me.detailText}}</view>
+      </view>
+    </view>
+    <view class="me-value">{{me.valueText}}</view>
+  </view>
+
+  <view class="card rank-card">
+    <view class="rank-row" wx:for="{{list}}" wx:key="userId">
+      <view class="rank-no rank-{{index < 3 ? index + 1 : 'normal'}}">{{item.rank}}</view>
+      <image class="rank-avatar" wx:if="{{item.avatar}}" src="{{item.avatar}}" mode="aspectFill"></image>
+      <view class="rank-avatar placeholder" wx:else>{{item.initial}}</view>
+      <view class="rank-body">
+        <view class="rank-name">{{item.nickname}}</view>
+        <view class="rank-detail">{{item.detailText}}</view>
+      </view>
+      <view class="rank-value">{{item.valueText}}</view>
+    </view>
+
+    <view class="empty" wx:if="{{list.length === 0}}">
+      {{emptyText}}
+    </view>
+  </view>
+
+  <view class="card tip-card">{{tip}}</view>
+  <view class="card rule-card">
+    <view class="rule-title">榜单怎么算</view>
+    <view class="rule-item">· 日榜只算当天，昨天的记录不会滚进今天。</view>
+    <view class="rule-item">· 总榜不是把所有记录直接相加，而是先取每个日榜前 10，再汇总这些上榜记录排前 10。</view>
+    <view class="rule-item">· 热量缺口只算“目标 − 实际”的正差额；蛋白达标最高按 100% 计。</view>
+  </view>
+  <view class="card link-card" bindtap="goCommunity" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">去社区看看大家今天吃了什么 →</view>
+</view>
+
+<view class="loading" wx:if="{{isLoading}}">加载中...</view>

@@ -1,0 +1,738 @@
+/* 自定义底部导航：每个 Tab 都是可按下、会回弹的立体按钮；主题切换时整条栏同步换装 */
+.tabbar.is-hidden {
+  display: none !important;
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  pointer-events: none;
+  font-family: 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', sans-serif;
+}
+
+.tabbar-shell {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  margin: 0 18rpx 10rpx;
+  padding: 12rpx 10rpx 24rpx;
+  border-radius: 38rpx;
+  background:
+    linear-gradient(180deg, rgba(255, 254, 248, 0.97), rgba(246, 249, 242, 0.94));
+  border: 1rpx solid rgba(255, 255, 255, 0.92);
+  border-bottom: 7rpx solid rgba(118, 151, 118, 0.24);
+  box-shadow:
+    0 -2rpx 0 rgba(255, 255, 255, 0.9) inset,
+    0 2rpx 0 rgba(255, 255, 255, 0.8) inset,
+    0 -10rpx 34rpx rgba(31, 69, 44, 0.16),
+    0 18rpx 40rpx rgba(16, 44, 26, 0.22);
+  pointer-events: auto;
+  overflow: visible;
+}
+
+/* 悬浮投影，让整条栏从页面里“立”起来 */
+.tabbar-shell::after {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -22rpx;
+  height: 26rpx;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(13, 42, 24, 0.2), rgba(13, 42, 24, 0));
+  filter: blur(6rpx);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.tabbar-item {
+  position: relative;
+  width: 20%;
+  padding: 4rpx 0 2rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.tabbar-item.is-active {
+  transform: translateY(-14rpx);
+}
+
+.tabbar-item.is-bump {
+  animation: tabBump 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.4);
+}
+
+.tabbar-pressed {
+  transform: translateY(5rpx) scale(0.94) !important;
+}
+
+.tab-icon-stage {
+  position: relative;
+  flex: none;
+  width: 78rpx;
+  height: 78rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(155deg, rgba(255, 255, 253, 0.98), rgba(234, 242, 230, 0.94));
+  border: 1rpx solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 6rpx 0 rgba(94, 128, 99, 0.24),
+    0 10rpx 18rpx rgba(26, 61, 37, 0.13),
+    inset 0 2rpx 0 rgba(255, 255, 255, 1),
+    inset 0 -3rpx 0 rgba(54, 89, 63, 0.08);
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.3), background 0.2s ease, box-shadow 0.18s ease;
+}
+
+.tabbar-item.is-active .tab-icon-stage {
+  width: 94rpx;
+  height: 94rpx;
+  margin-bottom: -3rpx;
+  background: linear-gradient(145deg, #fffef6, #eaf5e8);
+  border: 1rpx solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 7rpx 0 #b8d0ba,
+    0 14rpx 24rpx rgba(29, 70, 42, 0.2),
+    inset 0 2rpx 0 rgba(255, 255, 255, 1),
+    inset 0 -4rpx 0 rgba(48, 89, 57, 0.1);
+}
+
+/* 选中按钮的高光弧线，不是平面圆 */
+.tab-icon-halo {
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 8%;
+  height: 46%;
+  border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  opacity: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tabbar-item.is-active .tab-icon-halo {
+  opacity: 0.9;
+}
+
+.tab-icon-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -8rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(22, 56, 33, 0.2), transparent 70%);
+  transition: all 0.2s ease;
+}
+
+.tabbar-item.is-active .tab-icon-shadow {
+  bottom: -12rpx;
+  opacity: 0.6;
+}
+
+.tab-icon {
+  position: relative;
+  width: 50rpx;
+  height: 50rpx;
+  z-index: 3;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.tabbar-item.is-active .tab-icon {
+  width: 60rpx;
+  height: 60rpx;
+  filter: drop-shadow(0 2rpx 2rpx rgba(23, 64, 38, 0.2));
+}
+
+.tab-label {
+  flex: none;
+  margin-top: 4rpx;
+  font-size: 23rpx;
+  line-height: 1.35;
+  min-height: 31rpx;
+  color: #6f7c72;
+  letter-spacing: 0.5rpx;
+  transition: color 0.18s ease, font-weight 0.18s ease, transform 0.18s ease;
+}
+
+.tabbar-item.is-active .tab-label {
+  color: #1d5838;
+  font-weight: 700;
+  transform: translateY(2rpx);
+}
+
+.tab-spark {
+  position: absolute;
+  right: 12rpx;
+  top: 8rpx;
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #d8b56a;
+  opacity: 0;
+  transform: scale(0.4);
+  z-index: 4;
+}
+
+.tabbar-item.is-active .tab-spark {
+  opacity: 1;
+  animation: tabSpark 2.4s ease-in-out infinite;
+}
+
+.tab-active-bar {
+  width: 0;
+  height: 4rpx;
+  margin-top: 2rpx;
+  border-radius: 4rpx;
+  background: linear-gradient(90deg, transparent, #c7a45d, transparent);
+  transition: width 0.2s ease;
+}
+
+.tabbar-item.is-active .tab-active-bar {
+  width: 34rpx;
+}
+
+.tabbar-safe {
+  flex: none;
+}
+
+/* 松林晨雾：木纹绿岛 + 叶片装饰 */
+.tabbar.theme-forest .tabbar-shell {
+  background:
+    radial-gradient(circle at 8% 0%, rgba(210, 232, 199, 0.7), transparent 38%),
+    linear-gradient(180deg, rgba(255, 254, 248, 0.98), rgba(237, 245, 234, 0.96));
+  border-color: rgba(214, 234, 205, 0.95);
+}
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon-stage {
+  background: linear-gradient(145deg, #fafff7, #dff2df);
+  box-shadow: 0 7rpx 0 #9fc5a6, 0 15rpx 26rpx rgba(24, 79, 43, 0.24), inset 0 2rpx 0 #fff;
+}
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon-stage::before,
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon-stage::after {
+  content: '';
+  position: absolute;
+  width: 20rpx;
+  height: 28rpx;
+  border-radius: 50% 6rpx 50% 6rpx;
+  background: linear-gradient(135deg, #4f8b58, #2c6540);
+  z-index: 1;
+  opacity: 0.9;
+}
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon-stage::before {
+  top: -8rpx;
+  right: -7rpx;
+  transform: rotate(28deg);
+}
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon-stage::after {
+  top: 2rpx;
+  left: -9rpx;
+  width: 15rpx;
+  height: 22rpx;
+  transform: rotate(-40deg);
+  opacity: 0.55;
+}
+
+/* 云海：半透明玻璃 + 云朵气泡 */
+.tabbar.theme-cloud .tabbar-shell {
+  background:
+    radial-gradient(circle at 80% 0%, rgba(255, 255, 255, 0.95), transparent 42%),
+    linear-gradient(180deg, rgba(239, 248, 255, 0.97), rgba(220, 237, 249, 0.92));
+  border-color: rgba(238, 250, 255, 0.98);
+  box-shadow: 0 -12rpx 38rpx rgba(41, 92, 130, 0.18), 0 18rpx 40rpx rgba(28, 67, 98, 0.22);
+}
+.tabbar.theme-cloud .tabbar-item.is-active .tab-icon-stage {
+  background: linear-gradient(145deg, #ffffff, #dceffc);
+  box-shadow: 0 7rpx 0 #a8cbe1, 0 15rpx 26rpx rgba(35, 93, 131, 0.22), inset 0 2rpx 0 #fff;
+}
+.tabbar.theme-cloud .tabbar-item.is-active .tab-icon-stage::before {
+  content: '☁';
+  position: absolute;
+  right: -10rpx;
+  top: -12rpx;
+  font-size: 24rpx;
+  color: #fff;
+  text-shadow: 0 2rpx 3rpx rgba(76, 132, 165, 0.35);
+  z-index: 4;
+}
+.tabbar.theme-cloud .tabbar-item.is-active .tab-label { color: #255273; }
+
+/* 暮光：琥珀灯带 + 暖色光晕 */
+.tabbar.theme-dusk .tabbar-shell {
+  background: linear-gradient(180deg, rgba(255, 247, 236, 0.97), rgba(244, 226, 208, 0.94));
+  border-color: rgba(255, 241, 225, 0.95);
+  box-shadow: 0 -12rpx 38rpx rgba(112, 61, 34, 0.2), 0 18rpx 40rpx rgba(79, 41, 22, 0.24);
+}
+.tabbar.theme-dusk .tabbar-item.is-active .tab-icon-stage {
+  background: linear-gradient(145deg, #fff9ef, #f5dcc0);
+  box-shadow: 0 7rpx 0 #cf9f72, 0 15rpx 26rpx rgba(126, 75, 38, 0.24), inset 0 2rpx 0 #fff;
+}
+.tabbar.theme-dusk .tabbar-item.is-active .tab-icon-stage::before {
+  content: '';
+  position: absolute;
+  inset: -7rpx;
+  border-radius: 50%;
+  border: 2rpx solid rgba(220, 166, 103, 0.7);
+  animation: duskRing 2.6s ease-in-out infinite;
+  z-index: 0;
+}
+.tabbar.theme-dusk .tabbar-item.is-active .tab-label { color: #7a4a2b; }
+
+/* 深色静谧：墨黑底座 + 金色呼吸光 */
+.tabbar.theme-dark .tabbar-shell {
+  background: linear-gradient(180deg, rgba(23, 38, 31, 0.98), rgba(11, 23, 18, 0.96));
+  border-color: rgba(215, 184, 119, 0.3);
+  box-shadow: 0 -12rpx 40rpx rgba(0, 0, 0, 0.5), 0 18rpx 40rpx rgba(0, 0, 0, 0.55);
+}
+.tabbar.theme-dark .tab-label { color: #8e9b93; }
+.tabbar.theme-dark .tabbar-item.is-active .tab-label { color: #e6cd92; }
+.tabbar.theme-dark .tabbar-item.is-active .tab-icon-stage {
+  background: linear-gradient(145deg, #33473a, #17281f);
+  border-color: rgba(231, 205, 150, 0.45);
+  box-shadow: 0 7rpx 0 #0a130e, 0 0 26rpx rgba(220, 186, 111, 0.34), inset 0 2rpx 0 rgba(255, 245, 214, 0.25);
+}
+.tabbar.theme-dark .tabbar-item.is-active .tab-active-bar {
+  background: linear-gradient(90deg, transparent, #e6cd92, transparent);
+}
+.tabbar.theme-dark .tabbar-shell::after { background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), transparent); }
+
+/* 最简留白：纸面压印，收敛但有厚度 */
+.tabbar.theme-minimal .tabbar-shell {
+  background: rgba(252, 251, 246, 0.98);
+  border-color: rgba(28, 28, 28, 0.1);
+  box-shadow: 0 -2rpx 0 rgba(255, 255, 255, 0.9) inset, 0 10rpx 0 rgba(28, 28, 28, 0.08), 0 22rpx 36rpx rgba(28, 28, 28, 0.12);
+}
+.tabbar.theme-minimal .tabbar-item.is-active .tab-icon-stage {
+  background: #fff;
+  border: 2rpx solid #1c1c1c;
+  box-shadow: 0 6rpx 0 #1c1c1c, 0 12rpx 18rpx rgba(28, 28, 28, 0.18);
+}
+.tabbar.theme-minimal .tabbar-item.is-active .tab-label { color: #111; }
+.tabbar.theme-minimal .tabbar-item.is-active .tab-active-bar { background: #1c1c1c; }
+
+/* 自定义壁纸：磨砂相框 + 照片光斑，和自定义照片成套 */
+.tabbar.theme-custom .tabbar-shell {
+  background:
+    radial-gradient(circle at 14% 0%, rgba(255, 225, 177, 0.34), transparent 36%),
+    linear-gradient(180deg, rgba(252, 249, 244, 0.9), rgba(237, 243, 236, 0.9));
+  border: 2rpx solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 -14rpx 44rpx rgba(17, 39, 25, 0.24), 0 18rpx 40rpx rgba(16, 44, 26, 0.26), inset 0 2rpx 0 #fff;
+}
+.tabbar.theme-custom .tabbar-item.is-active .tab-icon-stage {
+  background: linear-gradient(145deg, #fffdf8, #e5f1e7);
+  box-shadow: 0 7rpx 0 #abc7ae, 0 15rpx 26rpx rgba(23, 69, 39, 0.24), inset 0 2rpx 0 #fff;
+}
+.tabbar.theme-custom .tabbar-item.is-active .tab-icon-stage::before {
+  content: '';
+  position: absolute;
+  inset: -5rpx;
+  border-radius: 50%;
+  background: conic-gradient(from 180deg, rgba(213, 177, 105, 0.55), rgba(255, 255, 255, 0), rgba(111, 166, 126, 0.5), rgba(255, 255, 255, 0));
+  z-index: 0;
+  animation: customAura 6s linear infinite;
+}
+
+@keyframes tabBump {
+  0% { transform: translateY(-10rpx) scale(1); }
+  45% { transform: translateY(-16rpx) scale(1.12); }
+  100% { transform: translateY(-10rpx) scale(1); }
+}
+@keyframes tabSpark {
+  0%, 100% { transform: scale(0.55); opacity: 0.35; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+@keyframes duskRing {
+  0%, 100% { transform: scale(0.94); opacity: 0.45; }
+  50% { transform: scale(1.08); opacity: 0.9; }
+}
+@keyframes customAura {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+
+/* 每套壁纸的按钮图腾：松林小树、云海云朵、暮光落日、深色星、最简纸片、自定义相机 */
+.tab-theme-mark {
+  position: absolute;
+  right: -8rpx;
+  top: -10rpx;
+  font-size: 34rpx;
+  line-height: 1;
+  z-index: 1;
+  opacity: 0.2;
+  transform: scale(0.9);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  filter: drop-shadow(0 2rpx 2rpx rgba(0, 0, 0, 0.18));
+}
+.tabbar-item.is-active .tab-theme-mark {
+  opacity: 0.62;
+  transform: scale(1.18);
+  animation: tabMarkFloat 2.4s ease-in-out infinite;
+}
+.tabbar.theme-forest .tab-theme-mark { color: #2f6b42; }
+.tabbar.theme-cloud .tab-theme-mark { color: #4f86ad; }
+.tabbar.theme-dusk .tab-theme-mark { color: #c07a30; }
+.tabbar.theme-dark .tab-theme-mark { color: #e6cd92; }
+.tabbar.theme-minimal .tab-theme-mark { color: #9a8f7e; }
+.tabbar.theme-custom .tab-theme-mark { color: #fff3cf; }
+
+.tabbar.theme-custom .tab-label,
+.tabbar.theme-forest .tab-label { color: #3e5445; }
+.tabbar.theme-custom .tabbar-item.is-active .tab-label,
+.tabbar.theme-forest .tabbar-item.is-active .tab-label { color: #0d3b26; }
+
+/* 浅色底栏统一使用深灰/深绿导航图标，不再给白色图标加压暗滤镜 */
+.tabbar.theme-custom .tab-icon,
+.tabbar.theme-minimal .tab-icon,
+.tabbar.theme-forest .tab-icon {
+  opacity: 0.95;
+  filter: brightness(0.76) saturate(1.05);
+}
+.tabbar.theme-custom .tabbar-item.is-active .tab-icon,
+.tabbar.theme-minimal .tabbar-item.is-active .tab-icon,
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon {
+  opacity: 1;
+  filter: brightness(0.92);
+}
+@keyframes tabMarkFloat {
+  0%, 100% { transform: translateY(0) scale(1.12) rotate(-3deg); }
+  50% { transform: translateY(-5rpx) scale(1.16) rotate(4deg); }
+}
+
+
+/* 让主题图腾真正成为按钮底座上的小场景，而不是角落里的小点 */
+.tabbar .tab-theme-mark {
+  pointer-events: none;
+  text-shadow: 0 2rpx 4rpx rgba(255, 255, 255, 0.8);
+}
+.tabbar.theme-dark .tab-theme-mark { text-shadow: 0 0 8rpx rgba(230, 205, 146, 0.7); }
+.tabbar.theme-forest .tabbar-item.is-active .tab-icon-stage::before { z-index: 0; }
+.tabbar-item.is-active .tab-icon { transform: translateY(-2rpx); }
+
+/* ============ 五个 Tab 各自一套造型，不再共用同一个圆形底座 ============ */
+/* 清掉主题层给每个选中按钮统一贴的小树/云朵/落日/星环，造型交给各自的 tab 类 */
+.tabbar .tabbar-item.is-active .tab-icon-stage::before,
+.tabbar .tabbar-item.is-active .tab-icon-stage::after {
+  content: none !important;
+}
+
+/* 1. 首页：拱形小屋，苔绿奶油底，选中像屋顶升起 */
+.tabbar .tabbar-item.tab-home .tab-icon-stage {
+  width: 88rpx !important;
+  height: 82rpx !important;
+  border-radius: 38rpx 38rpx 20rpx 20rpx !important;
+  background: linear-gradient(160deg, #fbfff4 0%, #e4f2d9 58%, #cfe6c4 100%) !important;
+  border-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow: 0 6rpx 0 #9bbd97, 0 12rpx 20rpx rgba(45, 82, 51, 0.16), inset 0 2rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-home.is-active .tab-icon-stage {
+  width: 104rpx !important;
+  height: 98rpx !important;
+  border-radius: 46rpx 46rpx 22rpx 22rpx !important;
+  background: linear-gradient(155deg, #fffef3 0%, #def3cf 52%, #a9d39a 100%) !important;
+  box-shadow: 0 8rpx 0 #6fa471, 0 18rpx 30rpx rgba(38, 83, 44, 0.26), inset 0 3rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-home.is-active .tab-icon-stage { animation: homeRoofBreathe 3.2s ease-in-out infinite; }
+.tabbar .tabbar-item.tab-home.is-active .tab-label { color: #1f5d33 !important; }
+.tabbar .tabbar-item.tab-home.is-active .tab-active-bar { width: 42rpx; background: linear-gradient(90deg, transparent, #6c9f5e, transparent); }
+
+/* 2. 菜单：餐券方章，黄油橙底，选中轻轻侧翻 */
+.tabbar .tabbar-item.tab-menu .tab-icon-stage {
+  width: 82rpx !important;
+  height: 74rpx !important;
+  border-radius: 18rpx 34rpx 18rpx 34rpx !important;
+  background: linear-gradient(150deg, #fffdf0 0%, #fff0c9 58%, #ffe2a6 100%) !important;
+  box-shadow: 0 6rpx 0 #d8b36f, 0 12rpx 18rpx rgba(108, 75, 25, 0.14), inset 0 2rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-menu.is-active .tab-icon-stage {
+  width: 96rpx !important;
+  height: 88rpx !important;
+  border-radius: 22rpx 40rpx 22rpx 40rpx !important;
+  background: linear-gradient(145deg, #fffdf5 0%, #ffe6ad 50%, #f4c46d 100%) !important;
+  box-shadow: 0 8rpx 0 #c99a4a, 0 16rpx 26rpx rgba(112, 71, 18, 0.24), inset 0 3rpx 0 #fff !important;
+  transform: rotate(-4deg);
+}
+.tabbar .tabbar-item.tab-menu.is-active .tab-label { color: #8a5315 !important; }
+.tabbar .tabbar-item.tab-menu.is-active .tab-active-bar { width: 38rpx; background: linear-gradient(90deg, transparent, #d59e39, transparent); }
+
+/* 3. 社区：聊天气泡，蜜桃珊瑚底，右下角带小尾巴 */
+.tabbar .tabbar-item.tab-community .tab-icon-stage {
+  width: 84rpx !important;
+  height: 76rpx !important;
+  border-radius: 34rpx 34rpx 12rpx 34rpx !important;
+  background: linear-gradient(155deg, #fff8f2 0%, #ffe3d4 58%, #ffcbb6 100%) !important;
+  box-shadow: 0 6rpx 0 #df9f87, 0 12rpx 18rpx rgba(122, 55, 36, 0.16), inset 0 2rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-community .tab-icon-stage::after {
+  content: '' !important;
+  position: absolute;
+  right: 2rpx;
+  bottom: -8rpx;
+  width: 22rpx;
+  height: 18rpx;
+  background: #ffcbb6;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  border-radius: 0 0 10rpx 0;
+  z-index: 0;
+}
+.tabbar .tabbar-item.tab-community.is-active .tab-icon-stage {
+  width: 102rpx !important;
+  height: 92rpx !important;
+  border-radius: 40rpx 40rpx 14rpx 40rpx !important;
+  background: linear-gradient(145deg, #fffaf5 0%, #ffd6bf 52%, #ffb096 100%) !important;
+  box-shadow: 0 8rpx 0 #d0846b, 0 18rpx 28rpx rgba(120, 48, 28, 0.24), inset 0 3rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-community.is-active .tab-icon-stage::after { background: #ffb096; }
+.tabbar .tabbar-item.tab-community.is-active .tab-label { color: #98452d !important; }
+.tabbar .tabbar-item.tab-community.is-active .tab-active-bar { width: 42rpx; background: linear-gradient(90deg, transparent, #e08b6c, transparent); }
+
+/* 4. 消息：信封胶囊，雾蓝紫底，选中上浮 */
+.tabbar .tabbar-item.tab-message .tab-icon-stage {
+  width: 84rpx !important;
+  height: 68rpx !important;
+  border-radius: 16rpx 16rpx 26rpx 26rpx !important;
+  background: linear-gradient(150deg, #f7fbff 0%, #e0ecff 58%, #cbdcf8 100%) !important;
+  box-shadow: 0 6rpx 0 #a9bddb, 0 12rpx 18rpx rgba(44, 66, 98, 0.16), inset 0 2rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-message .tab-icon-stage::after {
+  content: '' !important;
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 8rpx;
+  height: 30rpx;
+  border-left: 2rpx solid rgba(104, 132, 176, 0.35);
+  border-right: 2rpx solid rgba(104, 132, 176, 0.35);
+  border-bottom: 2rpx solid rgba(104, 132, 176, 0.35);
+  transform: rotate(45deg) skew(-8deg, -8deg);
+  border-radius: 0 0 8rpx 8rpx;
+  opacity: 0.55;
+  z-index: 0;
+}
+.tabbar .tabbar-item.tab-message.is-active .tab-icon-stage {
+  width: 100rpx !important;
+  height: 84rpx !important;
+  border-radius: 18rpx 18rpx 32rpx 32rpx !important;
+  background: linear-gradient(145deg, #fbfdff 0%, #d8e8ff 52%, #b9d0f6 100%) !important;
+  box-shadow: 0 8rpx 0 #8da9cf, 0 18rpx 28rpx rgba(38, 60, 94, 0.24), inset 0 3rpx 0 #fff !important;
+  transform: translateY(-3rpx);
+}
+.tabbar .tabbar-item.tab-message.is-active .tab-label { color: #2d4f7c !important; }
+.tabbar .tabbar-item.tab-message.is-active .tab-active-bar { width: 38rpx; background: linear-gradient(90deg, transparent, #7f9fcd, transparent); }
+
+/* 5. 我的：半身像盾牌，暖金麦色，选中亮一圈身份光环 */
+.tabbar .tabbar-item.tab-mine .tab-icon-stage {
+  width: 80rpx !important;
+  height: 84rpx !important;
+  border-radius: 50% 50% 42% 42% !important;
+  background: linear-gradient(160deg, #fffdf4 0%, #f5e8c8 58%, #e9d39f 100%) !important;
+  box-shadow: 0 6rpx 0 #cdb379, 0 12rpx 18rpx rgba(100, 76, 29, 0.16), inset 0 2rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-mine.is-active .tab-icon-stage {
+  width: 94rpx !important;
+  height: 100rpx !important;
+  border-radius: 50% 50% 44% 44% !important;
+  background: linear-gradient(150deg, #fffef8 0%, #f6e2ad 52%, #e2be6d 100%) !important;
+  box-shadow: 0 8rpx 0 #b99445, 0 0 0 6rpx rgba(255, 241, 199, 0.66), 0 18rpx 30rpx rgba(104, 74, 17, 0.26), inset 0 3rpx 0 #fff !important;
+}
+.tabbar .tabbar-item.tab-mine.is-active .tab-label { color: #7e5a12 !important; }
+.tabbar .tabbar-item.tab-mine.is-active .tab-active-bar { width: 36rpx; background: linear-gradient(90deg, transparent, #c9a33f, transparent); }
+
+@keyframes homeRoofBreathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4rpx) scale(1.02); }
+}
+
+/* ============ 底栏精修：选中态加光晕底座和标签胶囊，按钮不再只是小图标 ============ */
+.tabbar-shell::before {
+  content: '';
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 3rpx;
+  height: 16rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0));
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.tabbar-item {
+  z-index: 1;
+}
+
+.tabbar-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: -14rpx;
+  bottom: -8rpx;
+  border-radius: 30rpx;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.08) 58%, rgba(255, 255, 255, 0));
+  z-index: -1;
+  pointer-events: none;
+}
+
+.tab-label {
+  padding: 3rpx 12rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid transparent;
+  background: transparent;
+  transition: all 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.tabbar-item.is-active .tab-label {
+  padding: 3rpx 16rpx;
+  background: rgba(255, 255, 255, 0.8);
+  border-color: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 3rpx 0 rgba(112, 139, 112, 0.14), 0 5rpx 12rpx rgba(25, 65, 39, 0.09);
+  transform: translateY(1rpx);
+}
+
+.tabbar.theme-dark .tabbar-item.is-active::before {
+  background: linear-gradient(180deg, rgba(232, 207, 151, 0.14), rgba(232, 207, 151, 0));
+}
+.tabbar.theme-dark .tabbar-item.is-active .tab-label {
+  background: rgba(232, 207, 151, 0.1);
+  border-color: rgba(232, 207, 151, 0.28);
+  box-shadow: 0 3rpx 0 rgba(0, 0, 0, 0.24), 0 0 16rpx rgba(226, 197, 133, 0.14);
+}
+.tabbar.theme-cloud .tabbar-item.is-active .tab-label {
+  background: rgba(240, 250, 255, 0.86);
+  border-color: rgba(255, 255, 255, 0.98);
+}
+.tabbar.theme-dusk .tabbar-item.is-active .tab-label {
+  background: rgba(255, 248, 236, 0.86);
+  border-color: rgba(255, 233, 206, 0.96);
+}
+.tabbar.theme-minimal .tabbar-item.is-active .tab-label {
+  background: #fff;
+  border-color: rgba(28, 28, 28, 0.16);
+}
+
+.tab-active-bar {
+  height: 5rpx;
+  margin-top: 4rpx;
+  box-shadow: 0 2rpx 8rpx rgba(196, 159, 86, 0.28);
+}
+
+.tab-spark {
+  width: 12rpx;
+  height: 12rpx;
+  box-shadow: 0 0 12rpx rgba(215, 181, 98, 0.8);
+}
+
+/* 主题徽章：底栏右上角跟着主题换符号，轻微悬浮 */
+.tabbar-theme-emblem {
+  position: absolute;
+  right: 26rpx;
+  top: -24rpx;
+  width: 44rpx;
+  height: 44rpx;
+  line-height: 44rpx;
+  text-align: center;
+  font-size: 24rpx;
+  border-radius: 50%;
+  background: rgba(255, 253, 244, 0.92);
+  border: 1rpx solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6rpx 0 rgba(92, 118, 98, 0.16), 0 10rpx 18rpx rgba(41, 63, 48, 0.16);
+  animation: emblemFloat 3.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+@keyframes emblemFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-6rpx) rotate(4deg); }
+}
+
+/* 四套底栏花样：同一套主题色，换轮廓和动效 */
+.tabbar.tab-style-orbit .tabbar-item.is-active .tab-icon-stage { animation: orbitFloat 2.6s ease-in-out infinite; }
+@keyframes orbitFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6rpx); }
+}
+.tabbar.tab-style-orbit .tabbar-item.is-active .tab-icon-halo {
+  animation: orbitHalo 2.6s linear infinite;
+}
+@keyframes orbitHalo {
+  0% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(180deg) scale(1.08); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+
+.tabbar.tab-style-jelly .tabbar-item.is-active .tab-icon-stage {
+  border-radius: 34rpx 26rpx 34rpx 26rpx;
+  animation: jellyTab 2.2s ease-in-out infinite;
+}
+@keyframes jellyTab {
+  0%, 100% { transform: translateY(-2rpx) scale(1); }
+  40% { transform: translateY(-8rpx) scale(1.04, 0.98); }
+  70% { transform: translateY(-3rpx) scale(0.99, 1.03); }
+}
+.tabbar.tab-style-jelly .tabbar-item.is-active .tab-active-bar { border-radius: 50%; width: 18rpx; }
+
+.tabbar.tab-style-sticker .tabbar-item.is-active .tab-icon-stage {
+  border-radius: 18rpx 24rpx 18rpx 24rpx;
+  transform: rotate(-4deg);
+  box-shadow: 5rpx 7rpx 0 rgba(73, 96, 78, 0.24), 0 14rpx 24rpx rgba(35, 54, 41, 0.16), inset 0 2rpx 0 #fff;
+}
+.tabbar.tab-style-sticker .tabbar-item.is-active .tab-label { transform: rotate(-2deg) translateY(2rpx); }
+.tabbar.tab-style-sticker .tabbar-item.is-active .tab-spark { animation: stickerBlink 1.4s steps(2) infinite; }
+@keyframes stickerBlink { 0%, 100% { opacity: 0.9; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.7); } }
+
+.tabbar.tab-style-capsule .tabbar-item.is-active .tab-icon-stage {
+  width: 112rpx;
+  border-radius: 999rpx;
+  animation: capsulePulse 2.8s ease-in-out infinite;
+}
+.tabbar.tab-style-capsule .tabbar-item.is-active .tab-icon { width: 52rpx; }
+.tabbar.tab-style-capsule .tabbar-item.is-active .tab-active-bar { width: 64rpx; border-radius: 999rpx; }
+@keyframes capsulePulse {
+  0%, 100% { box-shadow: 0 7rpx 0 rgba(126, 162, 137, 0.55), 0 15rpx 26rpx rgba(24, 79, 43, 0.2), inset 0 2rpx 0 #fff; }
+  50% { box-shadow: 0 3rpx 0 rgba(126, 162, 137, 0.55), 0 9rpx 18rpx rgba(24, 79, 43, 0.16), inset 0 2rpx 0 #fff; }
+}
+
+/* 未选中的按钮也有自己的小动作：节奏错开，像一排活的立体按钮 */
+.tabbar-item:not(.is-active) .tab-icon-stage { animation-duration: 3.6s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+.tabbar-item:nth-child(2) .tab-icon-stage { animation-delay: 0s; }
+.tabbar-item:nth-child(3) .tab-icon-stage { animation-delay: .45s; }
+.tabbar-item:nth-child(4) .tab-icon-stage { animation-delay: .9s; }
+.tabbar-item:nth-child(5) .tab-icon-stage { animation-delay: 1.35s; }
+.tabbar-item:nth-child(6) .tab-icon-stage { animation-delay: 1.8s; }
+
+.tabbar.tab-style-orbit .tabbar-item:not(.is-active) .tab-icon-stage { animation-name: idleOrbit; }
+@keyframes idleOrbit {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  35% { transform: translateY(-3rpx) rotate(-4deg); }
+  70% { transform: translateY(-1rpx) rotate(4deg); }
+}
+
+.tabbar.tab-style-jelly .tabbar-item:not(.is-active) .tab-icon-stage { animation-name: idleJelly; }
+@keyframes idleJelly {
+  0%, 100% { transform: scale(1, 1); }
+  30% { transform: scale(1.06, 0.94); }
+  55% { transform: scale(0.96, 1.05); }
+  75% { transform: scale(1.02, 0.98); }
+}
+
+.tabbar.tab-style-sticker .tabbar-item:not(.is-active) .tab-icon-stage { animation-name: idleSticker; }
+@keyframes idleSticker {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  50% { transform: rotate(3deg) translateY(-4rpx); }
+}
+
+.tabbar.tab-style-capsule .tabbar-item:not(.is-active) .tab-icon-stage { animation-name: idleBreathe; }
+@keyframes idleBreathe {
+  0%, 100% { transform: scale(1); opacity: .94; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+

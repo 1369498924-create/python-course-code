@@ -1,0 +1,211 @@
+<view class="user-page">
+  <view class="blocked-page" wx:if="{{blocked}}">
+    <view class="blocked-card">
+      <view class="blocked-seal">隐</view>
+      <view class="blocked-kicker">PRIVATE PROFILE</view>
+      <view class="blocked-title">这个主页暂时不可访问</view>
+      <view class="blocked-desc">对方关闭了主页访问，尊重 TA 的选择吧。</view>
+      <view class="btn-3d btn-3d-green blocked-btn" bindtap="返回上一页" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">返回上一页</view>
+    </view>
+  </view>
+
+  <block wx:else>
+  <view class="profile-hero">
+    <view class="hero-top">
+      <view class="hero-avatar-wrap">
+        <image class="hero-avatar" wx:if="{{user.avatarFull}}" src="{{user.avatarFull}}" mode="aspectFill" />
+        <view class="hero-avatar hero-avatar-text" wx:else>{{user.avatarText || '同'}}</view>
+      </view>
+      <view class="hero-info">
+        <view class="hero-name">{{user.remark || user.nickname || '同学'}}</view>
+        <view class="hero-sub" wx:if="{{user.username}}">账号 {{user.username}}</view>
+        <view class="hero-worn-badge" wx:if="{{user.wornBadge}}">
+          <text class="hero-worn-icon">{{user.wornBadge.icon}}</text>
+          <text>{{user.wornBadge.name}}</text>
+        </view>
+        <view class="hero-badge" wx:if="{{relation.mutual}}">互相关注</view>
+        <view class="hero-badge hero-badge-light" wx:elif="{{relation.followedBy}}">TA 关注了你</view>
+      </view>
+    </view>
+
+    <view class="hero-stats">
+      <view class="hero-stat">
+        <text class="hero-stat-val">{{stats.postCount}}</text>
+        <text class="hero-stat-label">帖子</text>
+      </view>
+      <view class="hero-stat">
+        <text class="hero-stat-val">{{stats.likeReceived}}</text>
+        <text class="hero-stat-label">获赞</text>
+      </view>
+      <view class="hero-stat">
+        <text class="hero-stat-val {{stats.followingCount === null ? 'is-hidden-val' : ''}}">{{statsText.followingCount}}</text>
+        <text class="hero-stat-label">关注</text>
+      </view>
+      <view class="hero-stat">
+        <text class="hero-stat-val {{stats.fanCount === null ? 'is-hidden-val' : ''}}">{{statsText.fanCount}}</text>
+        <text class="hero-stat-label">粉丝</text>
+      </view>
+      <view class="hero-stat">
+        <text class="hero-stat-val {{stats.mutualCount === null ? 'is-hidden-val' : ''}}">{{statsText.mutualCount}}</text>
+        <text class="hero-stat-label">互关</text>
+      </view>
+    </view>
+
+    <view class="hero-actions" wx:if="{{!user.isSelf}}">
+      <view class="btn-3d hero-btn {{relation.following ? 'hero-btn-outline' : 'hero-btn-main'}}"
+            wx:if="{{privacy.allowFollow || relation.following}}"
+            hover-class="hero-btn-hover" hover-start-time="0" hover-stay-time="90"
+            bindtap="onFollow">
+        {{followLoading ? '处理中…' : (relation.following ? '取关' : '+ 关注')}}
+      </view>
+      <view class="btn-3d hero-btn hero-btn-locked" wx:else>已关闭关注</view>
+      <view class="btn-3d hero-btn hero-btn-message"
+            wx:if="{{relation.canMessage || privacy.allowFollow}}"
+            hover-class="hero-btn-hover" hover-start-time="0" hover-stay-time="90"
+            bindtap="goChat">发私信</view>
+      <view class="btn-3d hero-btn hero-btn-remark" wx:if="{{relation.following}}" hover-class="hero-btn-hover" hover-start-time="0" hover-stay-time="90" bindtap="编辑备注">备注</view>
+    </view>
+    <view class="hero-self" wx:else>这是你自己的主页</view>
+  </view>
+
+  <view class="social-card" wx:if="{{!user.isSelf && (privacy.showFollowing || privacy.showFollowers || privacy.showLikes)}}">
+    <view class="social-head">
+      <view class="social-head-copy">
+        <view class="social-kicker">PUBLIC SNAPSHOT</view>
+        <view class="social-title">TA 的社交一览</view>
+      </view>
+      <text class="social-note">由 TA 的隐私设置决定</text>
+    </view>
+
+    <view class="social-row" wx:if="{{privacy.showFollowing}}">
+      <view class="social-label-row">
+        <text class="social-label">关注的人</text>
+        <text class="social-count">{{statsText.followingCount}}</text>
+      </view>
+      <scroll-view class="social-scroll" scroll-x wx:if="{{followingPreview.length}}">
+        <view class="people-row">
+          <view class="person-chip" wx:for="{{followingPreview}}" wx:key="id">
+            <image class="person-avatar" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+            <view class="person-avatar person-avatar-text" wx:else>{{item.avatarText}}</view>
+            <text class="person-name">{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="social-empty" wx:else>还没有关注的人</view>
+    </view>
+
+    <view class="social-row" wx:if="{{privacy.showFollowers}}">
+      <view class="social-label-row">
+        <text class="social-label">关注 TA 的人</text>
+        <text class="social-count">{{statsText.fanCount}}</text>
+      </view>
+      <scroll-view class="social-scroll" scroll-x wx:if="{{followersPreview.length}}">
+        <view class="people-row">
+          <view class="person-chip" wx:for="{{followersPreview}}" wx:key="id">
+            <image class="person-avatar" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+            <view class="person-avatar person-avatar-text" wx:else>{{item.avatarText}}</view>
+            <text class="person-name">{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="social-empty" wx:else>还没有粉丝</view>
+    </view>
+
+    <view class="social-row liked-social-row" wx:if="{{privacy.showLikes}}">
+      <view class="social-label-row">
+        <text class="social-label">赞过的内容</text>
+        <text class="social-count">{{statsText.likedCount}}</text>
+      </view>
+      <scroll-view class="social-scroll" scroll-x wx:if="{{likedPreview.length}}">
+        <view class="liked-row">
+          <view class="liked-card" wx:for="{{likedPreview}}" wx:key="id">
+            <image class="liked-thumb" wx:if="{{item.imageFull}}" src="{{item.imageFull}}" mode="aspectFill" />
+            <view class="liked-thumb liked-thumb-text" wx:else>赞</view>
+            <view class="liked-copy">
+              <text class="liked-text">{{item.previewText}}</text>
+              <text class="liked-time">{{item.timeText}}</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+      <view class="social-empty" wx:else>还没有赞过帖子</view>
+    </view>
+  </view>
+
+  <view class="social-low" wx:elif="{{!user.isSelf}}">
+    <text class="social-low-dot"></text>
+    <text>TA 选择了低调展示，关注、粉丝和点赞内容已隐藏</text>
+  </view>
+
+  <view class="section-head">
+    <view class="section-title">TA 的饮食分享</view>
+    <text class="section-count">{{total}} 条</text>
+  </view>
+
+  <block wx:if="{{posts.length > 0}}">
+    <view class="post-card" wx:for="{{posts}}" wx:key="id">
+      <view class="post-head">
+        <image class="post-avatar" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+        <view class="post-avatar post-avatar-text" wx:else>{{item.avatarText || user.avatarText}}</view>
+        <view class="post-user">
+          <view class="post-name">{{item.author}}</view>
+          <view class="post-time">{{item.timeText}}</view>
+        </view>
+        <view class="post-heat" wx:if="{{item.heat}}">🔥 {{item.heat}}</view>
+      </view>
+
+      <view class="post-content">{{item.content}}</view>
+
+      <view class="post-meta" wx:if="{{item.dishName || item.calories}}">
+        <text wx:if="{{item.dishName}}">🍚 {{item.dishName}}</text>
+        <text wx:if="{{item.calories}}">🔥 约 {{item.calories}} 千卡</text>
+      </view>
+
+      <image
+        class="post-image"
+        wx:if="{{item.imageFull}}"
+        src="{{item.imageFull}}"
+        mode="aspectFill"
+        data-url="{{item.imageFull}}"
+        bindtap="previewImage"
+      />
+
+      <view class="post-foot">
+        <text>♥ {{item.likeCount || 0}}</text>
+        <text>💬 {{item.commentCount || 0}}</text>
+        <text>↗ {{item.shareCount || 0}}</text>
+        <text class="post-view">浏览 {{item.viewCount || 0}}</text>
+      </view>
+    </view>
+  </block>
+
+  <view class="empty" wx:elif="{{!loading}}">
+    <view class="empty-icon">🍽️</view>
+    <text>TA 还没有发布饮食分享</text>
+  </view>
+
+  <view class="load-tip" wx:if="{{loading}}">加载中…</view>
+  <view class="load-tip" wx:elif="{{hasMore}}" bindtap="onReachBottom" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">上拉加载更多</view>
+  <view class="load-tip" wx:elif="{{posts.length > 0}}">已经到底了</view>
+
+  <view class="remark-mask" wx:if="{{showRemark}}" bindtap="取消备注"></view>
+  <view class="remark-sheet" wx:if="{{showRemark}}">
+    <view class="remark-title">设置好友备注</view>
+    <view class="remark-sub">只对你可见，留空保存会恢复对方原昵称</view>
+    <input
+      class="remark-input"
+      value="{{remarkInput}}"
+      placeholder="例如：同班同学、食堂搭子"
+      maxlength="50"
+      focus="{{showRemark}}"
+      confirm-type="done"
+      bindinput="输入备注"
+      bindconfirm="保存备注"
+    />
+    <view class="remark-actions">
+      <view class="remark-cancel" bindtap="取消备注" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
+      <view class="btn-3d btn-3d-green remark-save" bindtap="保存备注" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{remarkSaving ? '保存中…' : '保存'}}</view>
+    </view>
+  </view>
+  </block>
+</view>

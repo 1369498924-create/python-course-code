@@ -1,0 +1,75 @@
+<view class="container">
+  <!-- 身体基础数据 -->
+  <view class="card">
+    <view class="section-title">身体基础数据</view>
+    <view class="metab-row" wx:if="{{metabolism.ready}}">
+      <view class="metab-cell">
+        <text class="metab-num">{{metabolism.bmr}}</text>
+        <text class="metab-label">BMR 基础代谢</text>
+      </view>
+      <view class="metab-cell">
+        <text class="metab-num">{{metabolism.tdee}}</text>
+        <text class="metab-label">TDEE 每日总消耗</text>
+      </view>
+      <view class="metab-cell">
+        <text class="metab-num">{{metabolism.bmi}}</text>
+        <text class="metab-label">BMI</text>
+      </view>
+      <view class="metab-cell">
+        <text class="metab-num">{{metabolism.bodyFat}}%</text>
+        <text class="metab-label">体脂率</text>
+      </view>
+    </view>
+    <view class="metab-explain" wx:if="{{metabolism.ready}}">
+      按你的身高体重和活动量算出基础代谢与每日消耗；体脂率是估算，当前判定「{{metabolism.bodyType.label}}」。
+    </view>
+    <view class="metab-explain" wx:if="{{!metabolism.ready}}">身高、体重、年龄没填全，先去「我的」把身体数据补上。</view>
+  </view>
+
+  <!-- currentShape -->
+  <view class="card">
+    <view class="section-title">我现在是什么身材</view>
+    <view class="hint">可以直接选一个，也可以按提示拍照让小程序估算。</view>
+    <view class="chip-row">
+      <view class="chip {{currentShape === item.key ? 'active' : ''}}" wx:for="{{shapeOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="选手动身材" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.label}}</view>
+    </view>
+    <view class="shape-now" wx:if="{{currentBodyText}}">currentShape：{{currentBodyText}}<text class="change" bindtap="开始识别">重新识别</text></view>
+
+    <view class="photo-box">
+      <view class="photo-head">
+        <text class="photo-title">拍照识别（可选）</text>
+        <text class="photo-step" wx:if="{{step < actionSteps.length}}">已完成 {{photosTaken}}/{{actionSteps.length}}</text>
+      </view>
+
+      <block wx:if="{{step < actionSteps.length}}">
+        <view class="action-card">
+          <view class="action-title">{{actionSteps[step].title}}</view>
+          <view class="action-tip">{{actionSteps[step].tip}}</view>
+        </view>
+        <button class="btn-3d btn-3d-green btn-primary" bindtap="拍这一步" disabled="{{recognizing}}">{{recognizing ? '识别中…' : (photosTaken > 0 ? '拍下一动作' : '开始拍照')}}</button>
+      </block>
+      <block wx:else>
+        <view class="done-text">3 个动作拍完了，结果已按轮廓比例 + 体脂率估算出来，不满意可以手动改上面的身材。</view>
+        <button class="btn-3d btn-3d-light btn-primary light-btn" bindtap="开始识别">重新拍一遍</button>
+      </block>
+
+      <view class="result-box" wx:if="{{recognitionResult && recognitionResult.shape}}">
+        <view class="result-line">体型参考：<text class="result-strong">{{recognitionResult.shape.label}}</text></view>
+        <view class="result-line">BMI {{recognitionResult.bmi}} · 体脂率 {{recognitionResult.bodyFat}}% · {{recognitionResult.bodyType.label}}</view>
+        <view class="result-note">{{note}}</view>
+      </view>
+      <view class="photo-tip">照片只用于当场分析，不会保存到服务器。体型是估算值，不是医学诊断。</view>
+    </view>
+  </view>
+
+  <!-- targetShape -->
+  <view class="card">
+    <view class="section-title">我想变成什么身材</view>
+    <view class="hint">这个会影响推荐：选「更瘦一点」会多推低卡菜，选「更结实 / 更壮一些」会多推高蛋白菜。</view>
+    <view class="chip-row">
+      <view class="chip {{targetShape === item.key ? 'active' : ''}}" wx:for="{{targetShapeOptions}}" wx:key="key" data-key="{{item.key}}" bindtap="选目标身材" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.label}}</view>
+    </view>
+  </view>
+
+  <button class="btn-3d btn-3d-green btn-primary save-btn" bindtap="保存" disabled="{{saving}}">{{saving ? '保存中…' : '保存身材设置'}}</button>
+</view>

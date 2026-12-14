@@ -1,0 +1,76 @@
+<view class="report-page">
+  <view class="report-hero">
+    <view class="hero-kicker">NUTRITION INSIGHT</view>
+    <view class="hero-title">营养报告</view>
+    <view class="hero-sub">{{report ? report.start + ' 至 ' + report.end : '正在统计你的饮食记录'}}</view>
+    <view class="score-ring" wx:if="{{report}}">
+      <view class="score-num">{{report.score}}</view>
+      <view class="score-label">健康分</view>
+    </view>
+  </view>
+
+  <view class="period-switch">
+    <view class="period-chip {{period === 'daily' ? 'on' : ''}}" data-period="daily" bindtap="switchPeriod" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">日报 · 今天</view>
+    <view class="period-chip {{period === 'weekly' ? 'on' : ''}}" data-period="weekly" bindtap="switchPeriod" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">周报 · 7 天</view>
+    <view class="period-chip {{period === 'monthly' ? 'on' : ''}}" data-period="monthly" bindtap="switchPeriod" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">月报 · 30 天</view>
+  </view>
+
+  <view class="loading-line" wx:if="{{loading}}">正在汇总你的饮食记录…</view>
+
+  <block wx:if="{{report && !loading}}">
+    <view class="metric-grid">
+      <view class="metric-card">
+        <view class="metric-value">{{report.average.calories}}</view>
+        <view class="metric-label">日均千卡</view>
+        <view class="metric-compare">目标 {{report.targets.calories}}</view>
+      </view>
+      <view class="metric-card">
+        <view class="metric-value">{{report.average.protein}}<text>g</text></view>
+        <view class="metric-label">日均蛋白质</view>
+        <view class="metric-compare">目标 {{report.targets.protein}}g</view>
+      </view>
+      <view class="metric-card">
+        <view class="metric-value">{{report.average.fiber}}<text>g</text></view>
+        <view class="metric-label">日均膳食纤维</view>
+        <view class="metric-compare">建议 25g</view>
+      </view>
+      <view class="metric-card">
+        <view class="metric-value">{{report.recordedDays}}<text>/{{report.days}}</text></view>
+        <view class="metric-label">记录天数</view>
+        <view class="metric-compare">达标 {{report.daysOnTarget}} 天</view>
+      </view>
+    </view>
+
+    <view class="report-card">
+      <view class="card-head">
+        <view class="card-title">每日热量</view>
+        <view class="card-note">虚线为目标线</view>
+      </view>
+      <view class="chart" wx:if="{{report.daily.length}}">
+        <view class="chart-item" wx:for="{{report.daily}}" wx:key="date">
+          <view class="bar-wrap">
+            <view class="bar" style="height: {{item.barHeight}}%"></view>
+          </view>
+          <view class="bar-label">{{item.date}}</view>
+        </view>
+      </view>
+      <view class="chart-empty" wx:else>这段时间还没有记录，先去记一餐吧。</view>
+    </view>
+
+    <view class="report-card tips-card">
+      <view class="card-head">
+        <view class="card-title">{{period === 'daily' ? '明天怎么调' : (period === 'monthly' ? '下个月怎么调' : '下一周怎么调')}}</view>
+        <view class="card-note">根据你的记录生成</view>
+      </view>
+      <view class="tip" wx:for="{{report.tips}}" wx:key="*this">
+        <view class="tip-index">{{index + 1}}</view>
+        <view class="tip-text">{{item}}</view>
+      </view>
+    </view>
+
+    <button class="btn-3d btn-3d-green btn-primary share-btn" open-type="share">
+      分享我的营养{{period === 'monthly' ? '月' : (period === 'daily' ? '日' : '周')}}报
+    </button>
+    <view class="share-preview" wx:if="{{shareText}}">{{shareText}}</view>
+  </block>
+</view>

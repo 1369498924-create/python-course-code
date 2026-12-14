@@ -1,0 +1,461 @@
+/* ============================================================
+   全局视觉系统：森林绿 + 暖米金 + 柔和纸感
+   目标：更轻、更通透、更有层次，同时不改变原有交互
+   ============================================================ */
+page {
+  background:
+    radial-gradient(120% 85% at 50% -12%, rgba(255, 253, 245, 0.98) 0%, rgba(255, 251, 239, 0.56) 34%, rgba(255, 251, 239, 0) 64%),
+    radial-gradient(70% 50% at -8% 16%, rgba(74, 128, 88, 0.18) 0%, rgba(74, 128, 88, 0) 72%),
+    radial-gradient(65% 48% at 108% 12%, rgba(203, 162, 84, 0.16) 0%, rgba(203, 162, 84, 0) 70%),
+    radial-gradient(90% 60% at 50% 112%, rgba(74, 113, 79, 0.1) 0%, rgba(74, 113, 79, 0) 72%),
+    repeating-linear-gradient(90deg, rgba(30, 66, 42, 0.012) 0, rgba(30, 66, 42, 0.012) 1rpx, transparent 1rpx, transparent 5rpx),
+    linear-gradient(180deg, #edf2e6 0%, #faf6ea 44%, #f4f0e1 100%);
+  background-attachment: fixed;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  color: #223029;
+  font-size: 28rpx;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 通用容器 */
+.container {
+  padding: 26rpx 24rpx 42rpx;
+  box-sizing: border-box;
+}
+
+/* 卡片：奶油纸面 + 香槟金细边 + 多层柔影 */
+.card {
+  position: relative;
+  background:
+    radial-gradient(110% 90% at 100% 0%, rgba(214, 181, 112, 0.07), transparent 58%),
+    linear-gradient(165deg, rgba(255, 255, 253, 0.99), rgba(249, 246, 236, 0.97));
+  border: 1rpx solid rgba(53, 88, 62, 0.11);
+  border-radius: 26rpx;
+  padding: 28rpx 26rpx;
+  margin-bottom: 22rpx;
+  box-shadow:
+    0 22rpx 48rpx rgba(28, 52, 34, 0.075),
+    0 4rpx 10rpx rgba(28, 52, 34, 0.035),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.96);
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  left: 20rpx;
+  right: 20rpx;
+  top: 0;
+  height: 1rpx;
+  background: linear-gradient(90deg, rgba(198, 164, 94, 0.3), rgba(255, 255, 255, 0.9) 30%, rgba(255, 255, 255, 0.2) 100%);
+  pointer-events: none;
+}
+
+/* 主按钮：深林绿 + 香槟高光，按压有明确回弹 */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #2f7c4b 0%, #205f3c 55%, #194d31 100%);
+  color: #fffdf5;
+  border: none;
+  border-radius: 18rpx;
+  padding: 22rpx 36rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: 2rpx;
+  text-align: center;
+  box-shadow:
+    0 10rpx 22rpx rgba(20, 58, 36, 0.2),
+    inset 0 1rpx 0 rgba(255, 247, 215, 0.3),
+    inset 0 -2rpx 4rpx rgba(9, 41, 23, 0.16);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 0;
+  height: 1rpx;
+  background: linear-gradient(90deg, transparent, rgba(255, 241, 193, 0.62), transparent);
+  pointer-events: none;
+}
+
+.btn-primary::after {
+  border: none;
+}
+
+.btn-primary:active {
+  transform: translateY(1rpx) scale(0.985);
+  box-shadow:
+    0 5rpx 12rpx rgba(20, 58, 36, 0.16),
+    inset 0 1rpx 0 rgba(255, 247, 215, 0.22);
+}
+
+.btn-primary[disabled],
+.btn-primary.disabled {
+  background: linear-gradient(135deg, #a8c2ad, #8eac96);
+  color: rgba(255, 255, 255, 0.86);
+  box-shadow: none;
+}
+
+.btn-secondary {
+  background: linear-gradient(135deg, #fffdf5, #f3eedd);
+  color: #6b5525;
+  border: 1rpx solid rgba(181, 143, 53, 0.26);
+  border-radius: 18rpx;
+  padding: 20rpx 34rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  letter-spacing: 0.5rpx;
+  box-shadow:
+    0 6rpx 14rpx rgba(126, 99, 34, 0.07),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.88);
+}
+
+.btn-secondary::after { border: none; }
+
+.btn-ghost {
+  background: rgba(255, 255, 253, 0.8);
+  color: #2d6b43;
+  border: 1rpx solid rgba(45, 107, 67, 0.18);
+  border-radius: 16rpx;
+  padding: 16rpx 30rpx;
+  font-size: 25rpx;
+  letter-spacing: 0.5rpx;
+}
+
+.btn-ghost::after { border: none; }
+
+button {
+  font-family: inherit;
+}
+
+button::after {
+  border: none;
+}
+
+/* 标签 / 胶囊 */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 5rpx 13rpx;
+  border-radius: 8rpx;
+  font-size: 21rpx;
+  margin-right: 9rpx;
+  letter-spacing: 0.3rpx;
+  border: 1rpx solid transparent;
+}
+
+.tag-green { background: #edf6ec; color: #236b3e; border-color: rgba(42, 118, 64, 0.12); }
+.tag-orange { background: #fff4e5; color: #a65f18; border-color: rgba(184, 111, 29, 0.12); }
+.tag-red { background: #fff0ef; color: #aa3f39; border-color: rgba(179, 59, 52, 0.12); }
+.tag-blue { background: #edf5fc; color: #2c6696; border-color: rgba(48, 112, 160, 0.12); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 5rpx 15rpx;
+  border-radius: 8rpx;
+  background: rgba(255, 255, 253, 0.8);
+  border: 1rpx solid rgba(53, 91, 63, 0.12);
+  color: #4f6055;
+  font-size: 23rpx;
+  letter-spacing: 0.3rpx;
+}
+
+/* 营养进度条：更细、更克制 */
+.nutri-bar {
+  height: 10rpx;
+  background: linear-gradient(180deg, #e9eee7, #eff2ea);
+  border-radius: 999rpx;
+  overflow: hidden;
+  margin-top: 12rpx;
+  box-shadow: inset 0 1rpx 2rpx rgba(31, 62, 40, 0.06);
+}
+
+.nutri-bar-inner {
+  height: 100%;
+  border-radius: 999rpx;
+  transition: width 0.35s ease;
+  box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.32);
+}
+
+/* 文字辅助 */
+.text-muted { color: #8e9a90; font-size: 24rpx; }
+.text-bold { font-weight: 600; }
+.text-primary { color: #236b3e; }
+.text-danger { color: #b94a43; }
+.text-warning { color: #b47424; }
+
+/* flex 布局 */
+.flex { display: flex; }
+.flex-between { display: flex; justify-content: space-between; align-items: center; }
+.flex-center { display: flex; justify-content: center; align-items: center; }
+.flex-col { display: flex; flex-direction: column; }
+
+/* 输入框通用观感 */
+input,
+textarea {
+  color: #26342b;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #a5afa6;
+}
+
+/* 轻分隔线 */
+.divider {
+  height: 1rpx;
+  margin: 24rpx 0;
+  background: linear-gradient(90deg, transparent, rgba(64, 102, 72, 0.12), transparent);
+}
+
+/* 全局 3D 按压：所有原生 button 默认就有实体底边、投影和回弹 */
+button {
+  position: relative;
+  box-shadow:
+    0 5rpx 0 rgba(36, 47, 39, 0.18),
+    0 9rpx 16rpx rgba(28, 42, 33, 0.10),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+button.button-hover {
+  transform: translateY(5rpx) scale(0.985);
+  box-shadow:
+    0 1rpx 0 rgba(36, 47, 39, 0.18),
+    0 3rpx 8rpx rgba(28, 42, 33, 0.08),
+    inset 0 2rpx 4rpx rgba(0, 0, 0, 0.08);
+  filter: brightness(0.95);
+}
+
+/* view 型按钮/卡片统一可加 hover-class="tap-press"，按下有同样的立体回弹 */
+.tap-press {
+  transform: translateY(5rpx) scale(0.985) !important;
+  box-shadow: 0 1rpx 0 rgba(36, 47, 39, 0.18) !important;
+  filter: brightness(0.96);
+}
+
+.btn-secondary:active {
+  transform: scale(0.985);
+  box-shadow:
+    0 3rpx 8rpx rgba(126, 99, 34, 0.06),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.8);
+}
+
+/* ============================================================
+   3D 按钮系统：实体底边 + 环境投影 + 顶部柔光 + 按压回弹
+   适用于原生 button 与关键 view 按钮，不改动原有尺寸和文字
+   ============================================================ */
+.btn-3d {
+  position: relative;
+  box-shadow:
+    0 5rpx 0 rgba(36, 47, 39, 0.22),
+    0 12rpx 22rpx rgba(28, 42, 33, 0.14),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.3),
+    inset 0 -2rpx 0 rgba(0, 0, 0, 0.08) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  text-shadow: 0 1rpx 0 rgba(0, 0, 0, 0.12);
+}
+
+.btn-3d::before {
+  content: '';
+  position: absolute;
+  left: 12rpx;
+  right: 12rpx;
+  top: 1rpx;
+  height: 38%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.btn-3d-green {
+  box-shadow:
+    0 6rpx 0 #0b3f26,
+    0 14rpx 26rpx rgba(8, 45, 26, 0.22),
+    inset 0 2rpx 0 rgba(255, 247, 214, 0.36),
+    inset 0 -3rpx 0 rgba(0, 0, 0, 0.13) !important;
+  text-shadow: 0 1rpx 0 rgba(0, 0, 0, 0.2);
+}
+
+.btn-3d-warm {
+  box-shadow:
+    0 6rpx 0 #b66a18,
+    0 14rpx 24rpx rgba(160, 90, 20, 0.18),
+    inset 0 2rpx 0 rgba(255, 255, 235, 0.5),
+    inset 0 -3rpx 0 rgba(120, 60, 8, 0.12) !important;
+  text-shadow: 0 1rpx 0 rgba(120, 60, 8, 0.14);
+}
+
+.btn-3d-light {
+  box-shadow:
+    0 5rpx 0 rgba(177, 160, 120, 0.55),
+    0 12rpx 20rpx rgba(80, 66, 42, 0.12),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.95),
+    inset 0 -2rpx 0 rgba(120, 100, 60, 0.1) !important;
+  text-shadow: none;
+}
+
+.btn-3d-small {
+  box-shadow:
+    0 4rpx 0 #0b3f26,
+    0 9rpx 16rpx rgba(8, 45, 26, 0.18),
+    inset 0 1rpx 0 rgba(255, 247, 214, 0.32),
+    inset 0 -2rpx 0 rgba(0, 0, 0, 0.12) !important;
+}
+
+.btn-3d-small:active,
+.btn-3d-small.button-hover {
+  box-shadow:
+    0 2rpx 0 #0b3f26,
+    0 5rpx 10rpx rgba(8, 45, 26, 0.14),
+    inset 0 1rpx 0 rgba(255, 247, 214, 0.24) !important;
+}
+
+.btn-3d:active,
+.btn-3d.button-hover {
+  transform: translateY(4rpx) scale(0.994) !important;
+  filter: brightness(0.98) saturate(1.04);
+}
+
+.btn-3d-green:active,
+.btn-3d-green.button-hover {
+  box-shadow:
+    0 2rpx 0 #0b3f26,
+    0 6rpx 12rpx rgba(8, 45, 26, 0.18),
+    inset 0 1rpx 0 rgba(255, 247, 214, 0.24),
+    inset 0 -2rpx 0 rgba(0, 0, 0, 0.1) !important;
+}
+
+.btn-3d-warm:active,
+.btn-3d-warm.button-hover {
+  box-shadow:
+    0 2rpx 0 #b66a18,
+    0 6rpx 12rpx rgba(160, 90, 20, 0.14),
+    inset 0 1rpx 0 rgba(255, 255, 235, 0.36),
+    inset 0 -2rpx 0 rgba(120, 60, 8, 0.1) !important;
+}
+
+.btn-3d-light:active,
+.btn-3d-light.button-hover {
+  box-shadow:
+    0 2rpx 0 rgba(177, 160, 120, 0.4),
+    0 5rpx 10rpx rgba(80, 66, 42, 0.08),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.8),
+    inset 0 -1rpx 0 rgba(120, 100, 60, 0.08) !important;
+}
+
+.btn-3d[disabled],
+.btn-3d.disabled,
+.btn-3d.done {
+  opacity: 0.7;
+  transform: none !important;
+  filter: none;
+  box-shadow:
+    0 2rpx 0 rgba(40, 60, 45, 0.18),
+    0 4rpx 10rpx rgba(30, 50, 35, 0.08),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.4) !important;
+}
+
+.btn-3d[disabled]::before,
+.btn-3d.disabled::before,
+.btn-3d.done::before {
+  opacity: 0.35;
+}
+
+.btn-3d-light[disabled],
+.btn-3d-light.disabled {
+  box-shadow:
+    0 2rpx 0 rgba(177, 160, 120, 0.28),
+    0 4rpx 8rpx rgba(80, 66, 42, 0.06),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+/* 同学主页顶部玻璃按钮：在深色主视觉上保持轻盈，不要重色底边 */
+.hero-btn.btn-3d {
+  box-shadow:
+    0 4rpx 0 rgba(6, 22, 13, 0.22),
+    0 8rpx 16rpx rgba(6, 22, 13, 0.16),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.28) !important;
+  text-shadow: none;
+}
+
+.hero-btn-main.btn-3d {
+  color: #2e7d32;
+  box-shadow:
+    0 4rpx 0 rgba(16, 70, 38, 0.28),
+    0 8rpx 16rpx rgba(6, 22, 13, 0.14),
+    inset 0 2rpx 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+.hero-btn-locked.btn-3d {
+  opacity: 0.72;
+  box-shadow: none !important;
+}
+
+/* ============================================================
+   全局纸张质感升级：统一卡片圆角与金字塔式柔影
+   不覆盖各页面自己的底色，只统一轮廓和光影
+   ============================================================ */
+.card {
+  border-radius: 28rpx !important;
+  box-shadow:
+    0 24rpx 52rpx rgba(28, 52, 34, 0.08),
+    0 6rpx 14rpx rgba(28, 52, 34, 0.04),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.96) !important;
+}
+
+/* 大标题使用宋体/衬线，增加编辑感；页面自己声明字体的会覆盖这条 */
+.hero-title,
+.head-title,
+.ai-title,
+.section-title,
+.card-title,
+.assess-name,
+.result-name,
+.q-title,
+.me-title,
+.msg-title,
+.budget-title,
+.assess-title {
+  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, serif;
+}
+
+/* ============================================================
+   全局按压兜底：没写 .btn-3d 的原生按钮也必须有厚度和回弹
+   页面自己的底色不动，只补实体底边、环境投影和按下位移
+   ============================================================ */
+button:not(.btn-3d) {
+  box-shadow:
+    0 5rpx 0 rgba(38, 52, 40, 0.22),
+    0 10rpx 18rpx rgba(28, 42, 33, 0.12),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.32) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+button:not(.btn-3d).button-hover,
+button:not(.btn-3d):active {
+  transform: translateY(4rpx) scale(0.99) !important;
+  box-shadow:
+    0 2rpx 0 rgba(38, 52, 40, 0.18),
+    0 4rpx 8rpx rgba(28, 42, 33, 0.1),
+    inset 0 1rpx 0 rgba(255, 255, 255, 0.24) !important;
+  filter: brightness(0.96);
+}
+
+/* 所有显式声明 hover-class="tap-press" 的卡片/入口同样有按压动态 */
+.tap-press {
+  transform: translateY(3rpx) scale(0.986) !important;
+  filter: brightness(0.97);
+  opacity: 0.94;
+}
+
+[hover-class] {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}

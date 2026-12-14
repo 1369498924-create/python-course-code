@@ -1,0 +1,125 @@
+<view class="container" wx:if="{{!isLoading && summary}}">
+  <!-- 连续天数 -->
+  <view class="card streak-card">
+    <view class="streak-top">
+      <view>
+        <view class="streak-num">{{summary.streak}}<text class="streak-unit">天</text></view>
+        <view class="streak-label">当前连续打卡</view>
+      </view>
+      <view class="streak-side">
+        <view class="side-item"><text class="side-num">{{summary.total}}</text><text class="side-label">累计</text></view>
+        <view class="side-item"><text class="side-num">{{summary.maxStreak}}</text><text class="side-label">最长</text></view>
+        <view class="side-item"><text class="side-num">{{summary.earnedCount}}</text><text class="side-label">徽章</text></view>
+      </view>
+    </view>
+
+    <view class="recent">
+      <view class="recent-item" wx:for="{{summary.recent}}" wx:key="date">
+        <view class="recent-dot {{item.done ? 'done' : ''}} {{item.today ? 'today' : ''}}">{{item.done ? '✓' : ''}}</view>
+        <text class="recent-week">{{item.weekday}}</text>
+      </view>
+    </view>
+
+    <view class="tip">{{summary.tip}}</view>
+
+    <button class="btn-3d btn-3d-green btn-primary checkin-btn" bindtap="打卡" loading="{{checking}}"
+            disabled="{{summary.todayDone}}">
+      {{summary.todayDone ? '今天已打卡 ✓' : '打卡'}}
+    </button>
+    <view class="rule">记一餐或点打卡都算，按自然日重置连续天数</view>
+  </view>
+
+  <!-- 今日奖罚提醒：钠高、纤维少、漏早餐、热量超 -->
+  <view class="card penalty-card" wx:if="{{summary.penalties && summary.penalties.length}}">
+    <view class="section-title">今日提醒 · 奖罚机制</view>
+    <view class="penalty-row {{item.level}}" wx:for="{{summary.penalties}}" wx:key="title">
+      <text class="penalty-dot">{{item.level === 'miss' ? '⏰' : '⚠️'}}</text>
+      <view class="penalty-body">
+        <view class="penalty-title">{{item.title}}</view>
+        <view class="penalty-text">{{item.text}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 下一枚 -->
+  <view class="card next-card" wx:if="{{summary.nextBadge}}">
+    <view class="next-icon">{{summary.nextBadge.icon}}</view>
+    <view class="next-body">
+      <view class="next-title">下一枚：{{summary.nextBadge.name}}</view>
+      <view class="text-muted">{{summary.nextBadge.condition}}，还差 {{summary.nextBadge.remaining}} 天</view>
+      <view class="nutri-bar"><view class="nutri-bar-inner" style="width: {{summary.nextBadge.progress}}%; background:#43a047;"></view></view>
+    </view>
+  </view>
+
+  <!-- 徽章墙 -->
+  <view class="card">
+    <view class="section-title">徽章墙</view>
+    <view class="badge-grid">
+      <view class="badge {{item.earned ? 'earned' : 'locked'}}" wx:for="{{summary.badges}}" wx:key="key"
+            data-key="{{item.key}}" bindtap="查看徽章" hover-class="badge-pressed" hover-start-time="0" hover-stay-time="100">
+        <view class="badge-icon">{{item.icon}}</view>
+        <text class="badge-name">{{item.name}}</text>
+        <text class="badge-cond">{{item.condition}}</text>
+        <view class="badge-progress" wx:if="{{!item.earned}}">{{item.current}}/{{item.target}}</view>
+        <view class="badge-progress earned-text" wx:else>已获得 ›</view>
+      </view>
+    </view>
+    <view class="text-muted badge-note">断签只影响连续天数，已获得徽章永久保留；点徽章可检视详情</view>
+  </view>
+
+  <view class="card link-card" bindtap="goBudget" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <text>设置每日餐费预算，按预算选套餐 →</text>
+  </view>
+</view>
+
+<view class="loading" wx:if="{{isLoading}}">加载中...</view>
+
+<!-- 新徽章动态展示 -->
+<view class="badge-celebrate theme-{{celebration.theme}} {{celebrationReview ? 'is-review' : ''}}" wx:if="{{celebration}}"
+      catchtouchmove="拦截背景滚动">
+  <view class="celebrate-bg"></view>
+  <view class="celebrate-rays">
+    <view class="ray r1"></view><view class="ray r2"></view><view class="ray r3"></view><view class="ray r4"></view>
+    <view class="ray r5"></view><view class="ray r6"></view><view class="ray r7"></view><view class="ray r8"></view>
+  </view>
+  <view class="celebrate-spark sp1">✦</view>
+  <view class="celebrate-spark sp2">✧</view>
+  <view class="celebrate-spark sp3">✦</view>
+  <view class="celebrate-spark sp4">✧</view>
+  <view class="celebrate-spark sp5">✦</view>
+
+  <view class="celebrate-stage">
+    <view class="celebrate-kicker">{{celebrationReview ? 'ACHIEVEMENT ARCHIVE' : 'ACHIEVEMENT UNLOCKED'}}</view>
+    <view class="medal-wrap">
+      <view class="medal-ribbon ribbon-left"></view>
+      <view class="medal-ribbon ribbon-right"></view>
+      <view class="medal-halo"></view>
+      <view class="medal-outer">
+        <view class="medal-dots"></view>
+        <view class="medal-inner">
+          <view class="medal-icon">{{celebration.icon}}</view>
+          <view class="medal-label">CAMPUS CHECK-IN</view>
+        </view>
+        <view class="medal-gloss"></view>
+      </view>
+      <view class="medal-bottom-glow"></view>
+    </view>
+
+    <view class="celebrate-small">{{celebrationReview ? '徽章详情' : '获得新徽章'}}</view>
+    <view class="celebrate-name">{{celebration.name}}</view>
+    <view class="celebrate-cond">{{celebration.condition}}</view>
+    <view class="celebrate-date" wx:if="{{celebration.earnedAt}}">{{celebration.earnedAt}} 解锁 · 已永久收藏</view>
+    <view class="celebrate-date" wx:elif="{{celebrationReview}}">已永久收藏</view>
+    <view class="celebrate-more" wx:if="{{celebrationMore}}">另外 {{celebrationMore}} 枚新徽章已放入徽章墙</view>
+  </view>
+
+  <view class="celebrate-poster" bindtap="保存徽章海报" hover-class="celebrate-close-hover">
+    <text>生成分享海报</text>
+  </view>
+  <canvas canvas-id="badgePoster" class="badge-poster-canvas"></canvas>
+
+  <view class="celebrate-close" bindtap="关闭徽章展示" hover-class="celebrate-close-hover">
+    <text class="celebrate-close-x">×</text>
+    <text class="celebrate-close-text">{{celebrationReview ? '返回徽章墙' : '关闭'}}</text>
+  </view>
+</view>

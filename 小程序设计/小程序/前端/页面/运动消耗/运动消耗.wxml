@@ -1,0 +1,96 @@
+<view class="container" wx:if="{{!isLoading}}">
+  <!-- 今日热量账 -->
+  <view class="card summary-card {{statusType}}">
+    <view class="section-title">今日热量账</view>
+    <view class="summary-main">
+      <text class="summary-num">{{netText}}</text>
+      <text class="summary-unit">千卡净摄入</text>
+    </view>
+    <view class="summary-row">
+      <view class="summary-cell">
+        <text class="cell-val">{{intakeText}}</text>
+        <text class="cell-label">吃进</text>
+      </view>
+      <view class="summary-cell">
+        <text class="cell-val">{{burnedText}}</text>
+        <text class="cell-label">运动消耗</text>
+      </view>
+      <view class="summary-cell">
+        <text class="cell-val">{{targetText}}</text>
+        <text class="cell-label">目标</text>
+      </view>
+    </view>
+    <view class="status-line">
+      <text class="status-text">{{statusText}}</text>
+      <text class="status-tip">{{statusTip}}</text>
+    </view>
+  </view>
+
+  <!-- 运动方案：按分组动态渲染 -->
+  <view class="card" wx:for="{{groups}}" wx:key="name" wx:for-item="group">
+    <view class="section-title">{{group.name}}</view>
+
+    <view class="ex-card" wx:for="{{group.plans}}" wx:key="key" wx:for-item="p">
+      <view class="ex-head">
+        <text class="ex-name">{{p.icon}} {{p.name}}</text>
+        <text class="ex-badge">{{p.badge}}</text>
+      </view>
+
+      <view class="ex-result">{{p.resultText}}</view>
+
+      <view class="ex-foot">
+        <text class="ex-note">{{p.perText}}</text>
+        <view class="ex-action">
+          <input class="mini-input" type="number" value="{{p.inputValue}}"
+                 data-key="{{p.key}}" bindinput="onAmountInput" />
+          <text class="mini-unit">{{p.unitLabel}}</text>
+          <button class="btn-3d btn-3d-light mini-btn" data-key="{{p.key}}" bindtap="record">记录</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的运动参数：全部强度都能改 -->
+  <view class="card">
+    <view class="section-title">我的运动参数</view>
+
+    <view class="param-group" wx:for="{{settingGroups}}" wx:key="name" wx:for-item="sg" wx:for-index="gi">
+      <view class="param-group-title">{{sg.name}}</view>
+      <view class="param-grid">
+        <view class="param-item" wx:for="{{sg.fields}}" wx:key="field" wx:for-item="f" wx:for-index="fi">
+          <text class="param-label">{{f.label}}</text>
+          <input class="param-input" type="{{f.type}}" value="{{f.valueText}}"
+                 data-gi="{{gi}}" data-fi="{{fi}}" bindinput="onSettingInput" />
+          <text class="param-unit">{{f.unit}}</text>
+        </view>
+      </view>
+    </view>
+
+    <button class="btn-3d btn-3d-green btn-primary save-btn" loading="{{savingSettings}}" bindtap="saveSettings">保存参数</button>
+    <view class="param-hint">这些强度只影响你自己的换算结果；体重取自健康档案，填的数值超出范围会自动调整到合理区间</view>
+  </view>
+
+  <!-- 今日运动记录 -->
+  <view class="card">
+    <view class="section-title">今日运动（共消耗 {{totalBurnedText}} 千卡）</view>
+    <view class="log-item" wx:for="{{logList}}" wx:key="id">
+      <view class="log-left">
+        <text class="log-type">{{item.typeName}}</text>
+        <text class="log-detail">{{item.detail}}</text>
+      </view>
+      <view class="log-right">
+        <text class="log-cal">-{{item.caloriesText}}</text>
+        <text class="log-del" data-id="{{item.id}}" bindtap="deleteLog">删除</text>
+      </view>
+    </view>
+    <view class="empty" wx:if="{{logList.length === 0}}">今天还没有运动记录，运动完点上面的「记录」</view>
+  </view>
+
+  <view class="foot-note">
+    换算依据：有氧按 MET 公式（每分钟 ≈ MET × 3.5 × 体重 ÷ 200），MET 随你填的速度/频率变化；自重按每次动作的参考消耗并按体重缩放；负重按做功量估算（每组 ≈ 0.06 × 重量 × 次数）。均为科学估算，实际消耗因人而异。
+  </view>
+</view>
+
+<view class="loading" wx:if="{{isLoading}}">
+  <text>加载中...</text>
+</view>

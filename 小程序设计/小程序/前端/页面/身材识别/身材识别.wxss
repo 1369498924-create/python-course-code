@@ -1,0 +1,164 @@
+/* 身材识别页 */
+.metab-row {
+  display: flex;
+  padding: 8rpx 0 16rpx;
+}
+
+.metab-cell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.metab-num {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #2e7d32;
+}
+
+.metab-label {
+  font-size: 20rpx;
+  color: #888;
+  margin-top: 4rpx;
+}
+
+.metab-explain {
+  font-size: 22rpx;
+  color: #777;
+  line-height: 1.6;
+  background: #f7fbf7;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+}
+
+.hint {
+  font-size: 22rpx;
+  color: #888;
+  line-height: 1.6;
+  margin-bottom: 16rpx;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.chip {
+  padding: 12rpx 26rpx;
+  margin: 0 16rpx 16rpx 0;
+  border-radius: 28rpx;
+  background: #f4f4f4;
+  color: #555;
+  font-size: 24rpx;
+}
+
+.chip.active {
+  background: #e8f5e9;
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.shape-now {
+  font-size: 24rpx;
+  color: #2e7d32;
+  margin: 6rpx 0 12rpx;
+}
+
+.change {
+  font-size: 22rpx;
+  color: #1e88e5;
+  margin-left: 16rpx;
+}
+
+.photo-box {
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx dashed #eee;
+}
+
+.photo-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.photo-title {
+  font-size: 26rpx;
+  color: #333;
+  font-weight: 600;
+}
+
+.photo-step {
+  font-size: 22rpx;
+  color: #888;
+}
+
+.action-card {
+  background: #f7fbf7;
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
+  margin-bottom: 18rpx;
+}
+
+.action-title {
+  font-size: 26rpx;
+  color: #2e7d32;
+  font-weight: 600;
+}
+
+.action-tip {
+  font-size: 22rpx;
+  color: #666;
+  line-height: 1.6;
+  margin-top: 6rpx;
+}
+
+.done-text {
+  font-size: 22rpx;
+  color: #666;
+  line-height: 1.6;
+}
+
+.result-box {
+  margin-top: 18rpx;
+  padding: 16rpx 20rpx;
+  background: #fff8e1;
+  border-radius: 14rpx;
+}
+
+.result-line {
+  font-size: 24rpx;
+  color: #555;
+  line-height: 1.7;
+}
+
+.result-strong {
+  color: #ef6c00;
+  font-weight: 700;
+}
+
+.result-note {
+  font-size: 20rpx;
+  color: #999;
+  line-height: 1.6;
+  margin-top: 6rpx;
+}
+
+.photo-tip {
+  font-size: 20rpx;
+  color: #aaa;
+  line-height: 1.5;
+  margin-top: 12rpx;
+}
+
+.light-btn {
+  background: #e8f5e9;
+  color: #2e7d32;
+  box-shadow: none;
+}
+
+.save-btn {
+  margin: 30rpx 0 60rpx;
+}

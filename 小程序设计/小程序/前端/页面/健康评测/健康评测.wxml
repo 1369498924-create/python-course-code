@@ -1,0 +1,163 @@
+<!-- ============ 列表 ============ -->
+<view class="page" wx:if="{{mode === 'list'}}">
+  <view class="page-head">
+    <text class="head-title">健康评测</text>
+    <text class="head-desc">6 个方向的饮食习惯自评，答完出分、风险等级和改善建议</text>
+  </view>
+
+  <view class="assess-card" wx:for="{{items}}" wx:key="key">
+    <view class="card-top">
+      <view class="assess-icon" style="background: {{item.color}}">{{item.icon}}</view>
+      <view class="assess-info">
+        <text class="assess-name">{{item.name}}</text>
+        <text class="assess-sub">{{item.subtitle}}</text>
+      </view>
+      <view class="assess-score" wx:if="{{item.latest}}">
+        <text class="score-num">{{item.scoreText}}</text>
+        <text class="score-unit">分</text>
+      </view>
+    </view>
+
+    <view class="card-foot">
+      <view class="foot-left">
+        <text class="dot">•</text>
+        <text wx:if="{{item.latest}}">今日最新完成 · {{item.latestDate}}</text>
+        <text wx:else>{{item.peopleText}} | {{item.minutes}}</text>
+      </view>
+      <view class="foot-right">
+        <text class="link" data-key="{{item.key}}" bindtap="viewHistory" wx:if="{{item.latest}}">查看历史结果</text>
+        <text class="link-primary" data-key="{{item.key}}" bindtap="startTest">{{item.latest ? '重新评测' : '开始评测'}} ›</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="loading" wx:if="{{isLoading}}"><text>加载中...</text></view>
+</view>
+
+<!-- ============ 基础信息确认 ============ -->
+<view class="page base-page" wx:if="{{mode === 'base' && profileText}}">
+  <view class="base-user">
+    <view class="avatar">🧑‍🎓</view>
+    <text class="base-user-name">我的基础信息</text>
+  </view>
+
+  <view class="base-card">
+    <view class="base-row"><text class="base-label">性别</text><text class="base-value">{{profileText.gender}}</text></view>
+    <view class="base-row"><text class="base-label">身高</text><text class="base-value">{{profileText.height}}</text></view>
+    <view class="base-row"><text class="base-label">年龄</text><text class="base-value">{{profileText.age}}</text></view>
+    <view class="base-row"><text class="base-label">最新体重</text><text class="base-value">{{profileText.weight}}</text></view>
+    <view class="base-row"><text class="base-label">当前状态</text><text class="base-value">{{profileText.activity}}</text></view>
+    <view class="base-row"><text class="base-label">体重目标</text><text class="base-value">{{profileText.goal}}</text></view>
+    <view class="base-row"><text class="base-label">特殊情况</text><text class="base-value">{{profileText.allergy}}</text></view>
+  </view>
+
+  <view class="base-actions">
+    <button class="btn-3d btn-3d-light btn-ghost" bindtap="editProfile">修改基础信息</button>
+    <button class="btn-3d btn-3d-warm btn-warm" bindtap="nextFromBase">无需修改，下一步</button>
+  </view>
+  <view class="base-hint">基础信息只用来匹配建议口径，不影响评测题目</view>
+</view>
+
+<!-- ============ 答题（一题一屏） ============ -->
+<view class="page test-page" wx:if="{{mode === 'test' && current}}">
+  <view class="test-top">
+    <text class="test-prev" bindtap="prevQuestion">‹ 上一题</text>
+    <view class="progress-bar">
+      <view class="progress-inner" style="width: {{progress}}%;"></view>
+    </view>
+    <text class="test-percent">{{progress}}%</text>
+  </view>
+
+  <view class="q-title">{{current.questions[qi].title}}</view>
+
+  <view class="option-list">
+    <view class="option-row {{current.questions[qi].selected === opt.index ? 'active' : ''}}"
+          wx:for="{{current.questions[qi].options}}" wx:for-item="opt" wx:key="index"
+          data-index="{{opt.index}}" bindtap="chooseOption" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="option-text">{{opt.label}}</text>
+      <view class="option-circle {{current.questions[qi].selected === opt.index ? 'active' : ''}}">
+        <text class="option-check" wx:if="{{current.questions[qi].selected === opt.index}}">✓</text>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn-3d btn-3d-warm btn-warm next-btn" loading="{{submitting}}" bindtap="nextQuestion">
+    {{qi === current.questions.length - 1 ? '提交看结果' : '下一步'}}
+  </button>
+  <view class="back-link" bindtap="backToList" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">返回评测列表</view>
+</view>
+
+<!-- ============ 结果 ============ -->
+<view class="page" wx:if="{{mode === 'result' && result}}">
+  <view class="result-head">
+    <text class="result-name">{{result.name}}</text>
+    <text class="result-sub">{{result.date}} 完成</text>
+  </view>
+
+  <!-- 雷达图 -->
+  <view class="card radar-card">
+    <view class="section-title">健康指数</view>
+    <canvas canvas-id="radarCanvas" class="radar-canvas"></canvas>
+    <view class="radar-dims">
+      <text class="dim-chip" wx:for="{{result.axes}}" wx:key="key">{{item.label}} {{item.score}}</text>
+    </view>
+  </view>
+
+  <view class="summary-box">
+    你的{{result.name}}指数为 <text class="hl">{{result.scoreText}}</text> 分，
+    总体状态<text class="hl">{{result.level}}</text>。{{result.advice}}
+  </view>
+
+  <!-- 风险评估 -->
+  <view class="card">
+    <view class="section-title">风险评估</view>
+    <view class="risk-row" wx:for="{{result.axes}}" wx:key="key">
+      <view class="risk-head">
+        <text class="risk-label {{item.levelType}}">{{item.label}}</text>
+        <text class="risk-badge badge-{{item.levelType}}">{{item.level}}</text>
+      </view>
+      <view class="risk-bar">
+        <view class="risk-fill fill-{{item.levelType}}" style="width: {{item.score}}%;"></view>
+      </view>
+      <view class="risk-scale"><text>低</text><text>{{item.score}} 分</text><text>高</text></view>
+    </view>
+  </view>
+
+  <!-- 问题分析 -->
+  <view class="card" wx:if="{{result.problems.length}}">
+    <view class="section-title">问题分析</view>
+    <view class="problem-item" wx:for="{{result.problems}}" wx:key="label">
+      <view class="problem-title">
+        <view class="problem-dot dot-{{item.levelType}}"></view>
+        <text>{{item.label}}（{{item.level}}）</text>
+      </view>
+      <text class="problem-tip">{{item.tip}}</text>
+    </view>
+  </view>
+
+  <view class="result-note">
+    以上评测及建议仅作饮食习惯参考，不替代体检和医生判断。结果已保存在你的账号里，可随时查看历史。
+  </view>
+
+  <view class="result-actions">
+    <button class="btn-3d btn-3d-light btn-ghost" bindtap="viewHistory">查看历史结果</button>
+    <button class="btn-3d btn-3d-warm btn-warm" bindtap="retest">重新评测</button>
+  </view>
+  <view class="back-link" bindtap="backToList" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">返回评测列表</view>
+</view>
+
+<!-- ============ 历史弹层 ============ -->
+<view class="modal-mask" wx:if="{{showHistory}}" bindtap="closeHistory">
+  <view class="modal-box" catchtap="noop">
+    <view class="modal-title">历史测评结果</view>
+    <scroll-view scroll-y class="history-list">
+      <view class="history-row" wx:for="{{history}}" wx:key="id">
+        <text class="history-date">{{item.date}}</text>
+        <text class="history-score">{{item.scoreText}} 分</text>
+        <text class="history-level">{{item.level}}</text>
+      </view>
+      <view class="empty" wx:if="{{history.length === 0}}"><text>还没有历史记录</text></view>
+    </scroll-view>
+    <button class="btn-3d btn-3d-warm modal-close" bindtap="closeHistory">知道了</button>
+  </view>
+</view>

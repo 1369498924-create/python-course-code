@@ -1,0 +1,348 @@
+<view class="container">
+  <!-- 今日餐费：选菜前先看预算，点进去按预算选套餐 -->
+  <view class="budget-strip" bindtap="goBudget" wx:if="{{budget && budget.ready}}" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <view class="budget-strip-left">
+      <text class="budget-strip-title">今日餐费</text>
+      <text class="budget-strip-sub">已花 ¥{{budget.spent}} · 剩余 ¥{{budget.remaining}}</text>
+    </view>
+    <view class="budget-strip-right">
+      <text>按预算选套餐</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+  <view class="budget-strip off" bindtap="goBudget" wx:elif="{{budget}}" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <text class="budget-strip-title">还没设每日餐费预算</text>
+    <text class="budget-strip-right">去设置 ›</text>
+  </view>
+
+  <!-- 今日三餐汇总：菜单里加了菜，这里立刻显示营养和价钱 -->
+  <view class="meal-summary-card">
+    <view class="meal-summary-head">
+      <text class="section-title">今天吃了什么</text>
+      <text class="meal-summary-total">合计 ¥{{mealSummary.breakfast.price + mealSummary.lunch.price + mealSummary.dinner.price}}</text>
+    </view>
+    <view class="meal-summary-hint">点早餐 / 午餐 / 晚餐，看这一餐放进去了哪些菜品 ›</view>
+    <view class="meal-summary-list">
+      <view class="meal-summary-row" data-type="breakfast" bindtap="打开餐次明细" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <view class="meal-summary-name"><text class="meal-summary-emoji">🌅</text>早餐</view>
+        <view class="meal-summary-main">
+          <text class="meal-summary-cal">{{mealSummary.breakfast.calories}}<text class="meal-summary-unit">千卡</text></text>
+          <text class="meal-summary-sub">蛋白 {{mealSummary.breakfast.protein}}g · 碳水 {{mealSummary.breakfast.carbs}}g · 脂肪 {{mealSummary.breakfast.fat}}g · 纤维 {{mealSummary.breakfast.fiber}}g</text>
+        <text class="meal-summary-sub">{{mealSummary.breakfast.count}} 份 · 已花 ¥{{mealSummary.breakfast.price}} ›</text>
+        </view>
+      </view>
+      <view class="meal-summary-row" data-type="lunch" bindtap="打开餐次明细" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <view class="meal-summary-name"><text class="meal-summary-emoji">☀️</text>午餐</view>
+        <view class="meal-summary-main">
+          <text class="meal-summary-cal">{{mealSummary.lunch.calories}}<text class="meal-summary-unit">千卡</text></text>
+          <text class="meal-summary-sub">蛋白 {{mealSummary.lunch.protein}}g · 碳水 {{mealSummary.lunch.carbs}}g · 脂肪 {{mealSummary.lunch.fat}}g · 纤维 {{mealSummary.lunch.fiber}}g</text>
+        <text class="meal-summary-sub">{{mealSummary.lunch.count}} 份 · 已花 ¥{{mealSummary.lunch.price}} ›</text>
+        </view>
+      </view>
+      <view class="meal-summary-row" data-type="dinner" bindtap="打开餐次明细" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <view class="meal-summary-name"><text class="meal-summary-emoji">🌙</text>晚餐</view>
+        <view class="meal-summary-main">
+          <text class="meal-summary-cal">{{mealSummary.dinner.calories}}<text class="meal-summary-unit">千卡</text></text>
+          <text class="meal-summary-sub">蛋白 {{mealSummary.dinner.protein}}g · 碳水 {{mealSummary.dinner.carbs}}g · 脂肪 {{mealSummary.dinner.fat}}g · 纤维 {{mealSummary.dinner.fiber}}g</text>
+        <text class="meal-summary-sub">{{mealSummary.dinner.count}} 份 · 已花 ¥{{mealSummary.dinner.price}} ›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 餐次明细：早餐点开就能看到自己放了哪些菜 -->
+  <view class="meal-detail-mask" wx:if="{{mealDetailOpen}}" catchtap="关闭餐次明细">
+    <view class="meal-detail-sheet" catchtap="餐次弹层占位">
+      <view class="meal-detail-head">
+        <view>
+          <view class="meal-detail-title">{{mealDetailTitle}}吃了什么</view>
+          <view class="meal-detail-sub">{{mealDetailList.length}} 道菜 · 合计 {{mealDetailSummary.calories}} 千卡 · ¥{{mealDetailSummary.price}}</view>
+        </view>
+        <view class="meal-detail-close" catchtap="关闭餐次明细" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">×</view>
+      </view>
+      <scroll-view class="meal-detail-scroll" scroll-y enhanced show-scrollbar="{{false}}">
+        <view class="meal-detail-item" wx:for="{{mealDetailList}}" wx:key="key">
+          <view class="meal-detail-emoji">{{item.emoji}}</view>
+          <view class="meal-detail-main">
+            <view class="meal-detail-name">{{item.name}} <text class="meal-detail-portion">{{item.portion}} 份</text></view>
+            <view class="meal-detail-nums">{{item.calories}} 千卡 · 蛋白 {{item.protein}}g · 碳水 {{item.carbs}}g · 脂肪 {{item.fat}}g · 纤维 {{item.fiber}}g · 钠 {{item.sodium}}mg</view>
+            <view class="meal-detail-note" wx:if="{{item.note}}">{{item.note}}</view>
+          </view>
+        </view>
+        <view class="meal-detail-empty" wx:if="{{!mealDetailList.length}}">
+          这一餐还没放菜品，去下面的菜单里点“加到{{mealDetailTitle}}”吧
+        </view>
+        <view class="meal-detail-foot">
+          <text>本餐合计</text>
+          <text>{{mealDetailSummary.calories}} 千卡 · 蛋白 {{mealDetailSummary.protein}}g · ¥{{mealDetailSummary.price}}</text>
+        </view>
+        <view class="meal-detail-pad"></view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 搜索框：输入时给联想词，点“搜索”才真正查 -->
+  <view class="search-wrap">
+    <view class="search-bar">
+      <input class="search-input" placeholder="搜菜名或拼音，如 ji、鸡蛋、豆腐" value="{{inputKeyword}}" bindinput="onSearchInput" bindconfirm="onSearchConfirm" confirm-type="search" />
+      <view class="search-clear" wx:if="{{inputKeyword}}" catchtap="clearSearch" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">×</view>
+      <view class="btn-3d btn-3d-green search-btn" bindtap="onSearchTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">搜索</view>
+    </view>
+    <view class="suggest-list" wx:if="{{suggestions.length}}">
+      <view class="suggest-item" wx:for="{{suggestions}}" wx:key="name" data-name="{{item.name}}" bindtap="onSuggestionTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="suggest-name">{{item.name}}</text>
+        <text class="suggest-hint">{{item.pinyin || item.reason}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 种类（照精选辅食那种圆图标分法） -->
+  <view class="cat-head">
+    <text class="section-label">种类</text>
+    <text class="reset-link" bindtap="resetFilter" wx:if="{{currentKind !== '全部' || currentTag !== '全部' || currentSpecial !== '全部' || currentPrice !== '全部' || excludeAllergens.length || keyword}}">重置</text>
+  </view>
+
+  <view class="kind-grid">
+    <view class="kind-item {{currentKind === '全部' ? 'active' : ''}}" data-kind="全部" bindtap="onKindTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <view class="kind-bubble kind-bubble-all">
+        <text class="kind-icon">全</text>
+      </view>
+      <text class="kind-name">全部</text>
+      <text class="kind-count" wx:if="{{totalAll}}">{{totalAll}} 道</text>
+    </view>
+    <view class="kind-item {{currentKind === item.key ? 'active' : ''}}" wx:for="{{kinds}}" wx:key="key" data-kind="{{item.key}}" bindtap="onKindTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <view class="kind-bubble" style="background: {{item.color}}">
+        <text class="kind-icon">{{item.icon}}</text>
+      </view>
+      <text class="kind-name">{{item.key}}</text>
+      <text class="kind-count" wx:if="{{item.count}}">{{item.count}} 道</text>
+    </view>
+  </view>
+
+  <!-- 按价格区间选：几块钱一档，点一下只看这一档 -->
+  <view class="cat-head">
+    <text class="section-label">按价格选</text>
+    <text class="filter-state" wx:if="{{currentPrice !== '全部'}}">当前：{{currentPrice}}</text>
+  </view>
+  <view class="price-grid">
+    <view class="price-pill {{currentPrice === item.label ? 'active' : ''}}" wx:for="{{priceRanges}}" wx:key="label" data-label="{{item.label}}" bindtap="onPriceTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="price-name">{{item.label}}</text>
+      <text class="price-count" wx:if="{{item.count}}">{{item.count}} 道</text>
+    </view>
+  </view>
+
+  <!-- 关键营养素 -->
+  <view class="cat-head">
+    <text class="section-label">关键营养素</text>
+    <text class="filter-state" wx:if="{{currentKind !== '全部' || currentTag !== '全部'}}">当前：{{currentKind === '全部' ? '' : currentKind}}{{currentTag === '全部' ? '' : ' · ' + currentTag}}</text>
+  </view>
+
+  <view class="tag-grid">
+    <view class="tag-pill {{currentTag === item.key ? 'active' : ''}}" wx:for="{{tags}}" wx:key="key" data-tag="{{item.key}}" bindtap="onTagTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="tag-icon">{{item.icon}}</text>
+      <text class="tag-name">{{item.key}}</text>
+      <text class="tag-count" wx:if="{{item.count}}">{{item.count}}</text>
+    </view>
+  </view>
+
+  <!-- 特殊人群标签 -->
+  <view class="cat-head">
+    <text class="section-label">特殊人群</text>
+    <text class="filter-state" wx:if="{{currentSpecial !== '全部'}}">已选：{{currentSpecial}}</text>
+  </view>
+  <view class="special-grid">
+    <view class="special-pill {{currentSpecial === item.key ? 'active' : ''}}" wx:for="{{specialTags}}" wx:key="key" data-tag="{{item.key}}" bindtap="onSpecialTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="special-icon">{{item.icon}}</text>
+      <text class="special-name">{{item.key}}</text>
+      <text class="special-count" wx:if="{{item.count}}">{{item.count}}</text>
+    </view>
+  </view>
+
+  <!-- 过敏原：点选表示避开，再点取消 -->
+  <view class="cat-head">
+    <text class="section-label">过敏原（点选避开）</text>
+    <text class="filter-state" wx:if="{{excludeAllergens.length}}">已避开 {{excludeAllergens.length}} 项</text>
+  </view>
+  <view class="allergen-grid">
+    <view class="allergen-pill {{item.selected ? 'active' : ''}}" wx:for="{{allergens}}" wx:key="key" data-key="{{item.key}}" bindtap="onAllergenTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text class="allergen-icon">{{item.icon}}</text>
+      <text class="allergen-name">{{item.selected ? '已避开 ' : '避开 '}}{{item.key}}</text>
+      <text class="allergen-count" wx:if="{{item.count}}">{{item.count}}</text>
+    </view>
+  </view>
+  <view class="filter-note">标签为自动初筛，配料以食堂窗口为准</view>
+
+  <!-- 是否按我的疾病/忌口硬屏蔽 -->
+  <view class="scope-card">
+    <view class="scope-left">
+      <text class="scope-title">按我的档案筛选</text>
+      <text class="scope-sub" wx:if="{{profileApplied}}">已按你的疾病/饮食限制屏蔽 {{hiddenCount}} 道</text>
+      <text class="scope-sub" wx:elif="{{hasRestrictions}}">当前选择“全部菜品”，未屏蔽</text>
+      <text class="scope-sub" wx:else>你还没有填疾病或忌口，全部菜品都可选</text>
+    </view>
+    <view class="scope-switch">
+      <view class="scope-option {{scope === 'safe' ? 'active' : ''}}" data-scope="safe" bindtap="onScopeTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">适合我</view>
+      <view class="scope-option {{scope === 'all' ? 'active' : ''}}" data-scope="all" bindtap="onScopeTap" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">全部</view>
+    </view>
+  </view>
+  <view class="filter-chips" wx:if="{{filters.length || keyword}}">
+    <text class="filter-chip" wx:for="{{filters}}" wx:key="*this">{{item}}</text>
+    <text class="filter-chip keyword" wx:if="{{keyword}}">搜索“{{keyword}}”</text>
+    <text class="filter-clear" bindtap="resetFilter">清空全部 ×</text>
+  </view>
+
+  <!-- 筛选结果反馈：点完价格/种类后立刻看到数量，并可一键跳到列表 -->
+  <view class="filter-result-bar" wx:if="{{!isLoading && (currentKind !== '全部' || currentTag !== '全部' || currentSpecial !== '全部' || currentPrice !== '全部' || excludeAllergens.length || keyword)}}">
+    <view class="frb-main">
+      <text class="frb-label">当前筛选</text>
+      <text class="frb-count">{{totalFiltered}}</text>
+      <text class="frb-unit">道菜</text>
+    </view>
+    <view class="frb-jump" bindtap="scrollToDishList" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">查看结果 ↓</view>
+  </view>
+
+  <!-- 菜品列表：收起先展示 5 道，展开后一页 10 道，可翻页 -->
+  <view class="dish-list" id="dishList" wx:if="{{!isLoading}}">
+    <view class="list-head">
+      <text class="section-label">菜品 · 价格从低到高</text>
+      <text class="filter-state">共 {{totalFiltered}} 道 · 每页 {{pageSize}} 道</text>
+    </view>
+    <view class="dish-card" wx:for="{{dishes}}" wx:key="id">
+      <view class="dish-main" data-id="{{item.id}}" bindtap="toggleExpand" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <image
+          wx:if="{{item.imageData || item.imageFull}}"
+          class="dish-thumb"
+          src="{{item.imageData || item.imageFull}}"
+          mode="aspectFill"
+          lazy-load
+          data-id="{{item.id}}"
+          binderror="onDishImageError"
+        />
+        <view class="dish-left">
+          <view class="dish-name">{{item.name}}</view>
+          <view class="dish-meta">
+            <text class="kind-badge">{{item.kind}}</text>
+            <text class="text-muted" style="margin-left:12rpx">{{item.tagsText}}</text>
+            <text class="tag tag-green" style="margin-left:12rpx">每100克 {{item.calories}} 千卡</text>
+          </view>
+          <view class="dish-serving">常见一份约 {{item.servingGrams}}g · {{item.servingCalories}} 千卡</view>
+          <view class="dish-portion-hint" wx:if="{{item.portionOptions.length}}">
+            <text wx:for="{{item.portionOptions}}" wx:for-item="opt" wx:for-index="oi" wx:key="label">{{opt.label}}约{{opt.grams}}g · {{opt.calories}}千卡</text>
+          </view>
+          <view class="dish-flags" wx:if="{{item.specialText || item.allergenText}}">
+            <text class="dish-flag special" wx:if="{{item.specialText}}">✅ {{item.specialText}}</text>
+            <text class="dish-flag allergen" wx:if="{{item.allergenText}}">⚠️ 含 {{item.allergenText}}</text>
+          </view>
+        </view>
+        <view class="dish-right">
+          <text class="dish-price">¥{{item.price}}</text>
+          <text class="expand-arrow">{{expandedId === item.id ? '▲' : '▼'}}</text>
+        </view>
+      </view>
+      <view class="dish-detail" wx:if="{{expandedId === item.id}}">
+        <view class="nutri-caption">以下营养均为每100克含量</view>
+        <view class="nutri-grid">
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.protein}}g</text>
+            <text class="nutri-label">蛋白质</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.carbs}}g</text>
+            <text class="nutri-label">碳水</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.fat}}g</text>
+            <text class="nutri-label">脂肪</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.fiber}}g</text>
+            <text class="nutri-label">膳食纤维</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.vitaminA}}μg</text>
+            <text class="nutri-label">维生素 A</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.vitaminC}}mg</text>
+            <text class="nutri-label">维生素 C</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.calcium}}mg</text>
+            <text class="nutri-label">钙</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.iron}}mg</text>
+            <text class="nutri-label">铁</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.sodium}}mg</text>
+            <text class="nutri-label">钠</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.cholesterol}}mg</text>
+            <text class="nutri-label">胆固醇</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.potassium}}mg</text>
+            <text class="nutri-label">钾</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.magnesium}}mg</text>
+            <text class="nutri-label">镁</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.zinc}}mg</text>
+            <text class="nutri-label">锌</text>
+          </view>
+          <view class="nutri-cell">
+            <text class="nutri-val">{{item.phosphorus}}mg</text>
+            <text class="nutri-label">磷</text>
+          </view>
+        </view>
+        <view class="nutri-note">胆固醇、钾、镁、锌、磷为按食材类型估算，具体以窗口配料为准</view>
+        <view class="dish-tags" wx:if="{{item.tags && item.tags.length}}">
+          <text class="tag tag-blue" wx:for="{{item.tags}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="dish-special" wx:if="{{item.specialTags && item.specialTags.length}}">
+          <text class="tag tag-green" wx:for="{{item.specialTags}}" wx:key="*this">✅ {{item}}</text>
+        </view>
+        <view class="allergy-note" wx:if="{{item.allergens && item.allergens.length}}">
+          ⚠️ 含过敏原：{{item.allergenText}}，过敏体质请先确认窗口配料
+        </view>
+        <view class="add-meal-block">
+          <view class="add-meal-title">把这道菜加进今天</view>
+          <view class="add-meal-row">
+            <view class="add-meal-btn breakfast" data-id="{{item.id}}" data-type="breakfast" bindtap="addDishToMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">早餐</view>
+            <view class="add-meal-btn lunch" data-id="{{item.id}}" data-type="lunch" bindtap="addDishToMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">午餐</view>
+            <view class="add-meal-btn dinner" data-id="{{item.id}}" data-type="dinner" bindtap="addDishToMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">晚餐</view>
+          </view>
+          <view class="add-meal-hint">按 1 份计算，加入后自动累加这一天该餐的营养和价格</view>
+        </view>
+      </view>
+    </view>
+    <!-- 收起状态：一条下拉线，点开先看第一页 -->
+    <view class="expand-line" wx:if="{{canExpand && !expanded}}" bindtap="expandList" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text>点击展开菜单 · 共 {{totalFiltered}} 道</text>
+      <text class="expand-caret">▼</text>
+    </view>
+
+    <!-- 展开状态：上一页 / 下一页 -->
+    <view class="pager" wx:if="{{expanded}}">
+      <view class="btn-3d btn-3d-light pager-btn {{page <= 1 ? 'disabled' : ''}}" data-dir="prev" bindtap="changePage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">上一页</view>
+      <text class="pager-info">第 {{page}} / {{totalPages}} 页</text>
+      <view class="btn-3d btn-3d-light pager-btn {{page >= totalPages ? 'disabled' : ''}}" data-dir="next" bindtap="changePage">下一页</view>
+    </view>
+
+    <view class="collapse-line" wx:if="{{expanded}}" bindtap="collapseList" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">收起菜单，只看前 {{collapsedSize}} 道 ▲</view>
+
+    <view class="empty" wx:if="{{dishes.length === 0}}">
+      <text>暂无相关菜品</text>
+      <text class="empty-sub" wx:if="{{hiddenCount}}">当前「适合我」屏蔽了 {{hiddenCount}} 道，试试切到「全部」</text>
+    </view>
+  </view>
+
+  <view class="submit-dish-entry" bindtap="goSubmitDish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <view class="submit-dish-title">没找到想吃的菜？</view>
+    <view class="submit-dish-sub">提交给管理员审核，通过后加入菜单 →</view>
+  </view>
+</view>

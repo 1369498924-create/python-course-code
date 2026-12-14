@@ -1,0 +1,324 @@
+.budget-card {
+  background: linear-gradient(135deg, #fff8e1, #ffffff 70%);
+}
+
+.budget-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.budget-title {
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+.budget-num {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: #ef6c00;
+}
+
+.budget-input-row {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 26rpx;
+}
+
+.input-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  border: 2rpx solid #ffe0b2;
+}
+
+.yuan {
+  color: #ef6c00;
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-right: 8rpx;
+}
+
+.budget-input {
+  flex: 1;
+  height: 80rpx;
+  font-size: 30rpx;
+}
+
+.save-btn {
+  margin: 0;
+  width: 160rpx;
+  height: 84rpx;
+  line-height: 84rpx;
+  border-radius: 16rpx;
+  background: #ef6c00;
+  color: #fff;
+  font-size: 28rpx;
+  padding: 0;
+}
+
+.spent-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 26rpx;
+  font-size: 24rpx;
+  color: #666;
+}
+
+.spent-num {
+  font-weight: 700;
+  color: #333;
+  margin-left: 4rpx;
+}
+
+.spent-num.green {
+  color: #2e7d32;
+}
+
+.budget-bar {
+  height: 14rpx;
+  background: #f0f0f0;
+  border-radius: 7rpx;
+  overflow: hidden;
+  margin-top: 14rpx;
+}
+
+.budget-bar-inner {
+  height: 100%;
+  background: #ffa726;
+  border-radius: 7rpx;
+}
+
+.budget-bar-inner.full {
+  background: #e53935;
+}
+
+.budget-tip {
+  margin-top: 18rpx;
+  font-size: 24rpx;
+  color: #ef6c00;
+  background: #fff3e0;
+  border-radius: 12rpx;
+  padding: 14rpx 20rpx;
+}
+
+.meal-tabs {
+  display: flex;
+  background: #fff;
+  border-radius: 40rpx;
+  padding: 8rpx;
+  margin-bottom: 18rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.05);
+}
+
+.meal-tab {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 26rpx;
+  color: #666;
+  border-radius: 32rpx;
+}
+
+.meal-tab.active {
+  background: #43a047;
+  color: #fff;
+  font-weight: 600;
+}
+
+.meal-budget-line {
+  font-size: 26rpx;
+  margin: 0 8rpx 20rpx;
+}
+
+.package-card {
+  padding-bottom: 26rpx;
+}
+
+.pkg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pkg-title {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.pkg-emoji {
+  font-size: 36rpx;
+}
+
+.pkg-name {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.pkg-over {
+  font-size: 18rpx;
+  color: #c62828;
+  background: #ffebee;
+  border-radius: 8rpx;
+  padding: 4rpx 10rpx;
+  margin-left: 6rpx;
+}
+
+.pkg-price {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #ef6c00;
+}
+
+.pkg-desc {
+  font-size: 22rpx;
+  color: #999;
+  margin: 6rpx 0 18rpx;
+}
+
+.dish-line {
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0;
+  border-bottom: 1rpx dashed #f1f1f1;
+}
+
+.dish-name {
+  flex: 1;
+  font-size: 26rpx;
+}
+
+.dish-kcal {
+  font-size: 20rpx;
+  color: #999;
+  margin-right: 16rpx;
+}
+
+.dish-price {
+  font-size: 24rpx;
+  color: #ef6c00;
+  width: 90rpx;
+  text-align: right;
+}
+
+.pkg-fit {
+  font-size: 22rpx;
+  color: #558b2f;
+  background: #f1f8e9;
+  border-radius: 10rpx;
+  padding: 10rpx 16rpx;
+  margin-top: 16rpx;
+}
+
+.pkg-btn {
+  margin-top: 20rpx;
+  border-radius: 40rpx;
+  background: #43a047;
+  color: #fff;
+  font-size: 28rpx;
+}
+
+.pkg-btn.warn {
+  background: #ff8f00;
+}
+
+.note-card {
+  font-size: 23rpx;
+  color: #777;
+  line-height: 1.7;
+}
+
+.note-title {
+  font-weight: 600;
+  color: #444;
+  margin-bottom: 8rpx;
+}
+
+.filter-line {
+  color: #666;
+}
+
+.empty-card {
+  color: #888;
+  font-size: 25rpx;
+  line-height: 1.8;
+}
+
+.link-card {
+  color: #2e7d32;
+  font-size: 26rpx;
+  text-align: center;
+}
+
+.loading {
+  padding: 120rpx 0;
+  text-align: center;
+  color: #999;
+}
+
+/* 本轮升级：总预算 + 早/午/晚三档独立输入，本餐剩余单独显示 */
+.meal-budget-inputs {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+.meal-budget-box {
+  flex: 1;
+  min-width: 0;
+  padding: 12rpx 12rpx 10rpx;
+  border-radius: 18rpx;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1rpx solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 5rpx 0 rgba(184, 202, 184, 0.5);
+}
+.meal-budget-label {
+  display: block;
+  font-size: 19rpx;
+  color: #77857a;
+  letter-spacing: 1rpx;
+}
+.meal-budget-field {
+  display: flex;
+  align-items: center;
+  gap: 2rpx;
+  margin-top: 4rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 10rpx;
+  background: #f7f8f0;
+  border: 1rpx dashed #bcc9ad;
+}
+.meal-budget-edit {
+  flex: none;
+  font-size: 20rpx;
+  color: #9aab91;
+}
+.meal-budget-yuan { font-size: 22rpx; color: #3d7a4d; font-weight: 700; }
+.meal-budget-input {
+  flex: 1;
+  min-width: 0;
+  height: 48rpx;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #284433;
+}
+.meal-budget-line { position: relative; padding-bottom: 20rpx; }
+.meal-budget-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 4rpx;
+  height: 6rpx;
+  border-radius: 6rpx;
+  background: rgba(60, 105, 67, 0.1);
+  overflow: hidden;
+}
+.meal-budget-bar-inner {
+  height: 100%;
+  border-radius: 6rpx;
+  background: linear-gradient(90deg, #7cb98a, #2f7c4b);
+  transition: width 0.3s ease;
+}

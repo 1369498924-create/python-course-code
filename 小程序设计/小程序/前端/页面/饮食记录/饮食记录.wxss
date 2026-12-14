@@ -1,0 +1,163 @@
+.date-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.date-picker {
+  font-size: 30rpx;
+  font-weight: 500;
+}
+
+.date-total {
+  text-align: right;
+}
+
+.total-cal {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #2e7d32;
+}
+
+.group-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin: 24rpx 0 16rpx 8rpx;
+}
+
+.meal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.meal-cal {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2e7d32;
+}
+
+.delete-btn {
+  font-size: 24rpx;
+  color: #c62828;
+}
+
+.meal-dishes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.meal-dish {
+  font-size: 24rpx;
+  background: #f5f5f5;
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  color: #666;
+}
+
+.meal-note {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+}
+
+.empty {
+  text-align: center;
+  padding: 100rpx 0;
+  color: #999;
+}
+
+/* 导出给医生的入口卡 */
+.export-card {
+  display: block;
+}
+.export-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #2e7d32;
+}
+.export-sub {
+  font-size: 22rpx;
+  color: #999;
+  line-height: 1.5;
+  margin-top: 6rpx;
+}
+.export-range {
+  margin-top: 24rpx;
+  padding: 18rpx 20rpx;
+  background: #f7faf8;
+  border-radius: 16rpx;
+}
+.range-label {
+  display: block;
+  font-size: 22rpx;
+  color: #7b8c84;
+  margin-bottom: 12rpx;
+}
+.range-row {
+  display: flex;
+  align-items: center;
+}
+.range-row picker {
+  flex: 1;
+  min-width: 0;
+}
+.range-pill {
+  height: 68rpx;
+  line-height: 68rpx;
+  padding: 0 16rpx;
+  border: 1rpx solid #dfe9e3;
+  border-radius: 12rpx;
+  background: #fff;
+  font-size: 24rpx;
+  color: #2d463a;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.range-sep {
+  flex: none;
+  font-size: 22rpx;
+  color: #9aa9a2;
+  padding: 0 14rpx;
+}
+.export-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+  margin-top: 16rpx;
+}
+.shortcut-chip {
+  padding: 8rpx 20rpx;
+  border-radius: 24rpx;
+  background: #eef6f1;
+  color: #2e7d32;
+  font-size: 22rpx;
+}
+.export-btn {
+  margin: 22rpx 0 0;
+  padding: 0 30rpx;
+  height: 76rpx;
+  line-height: 76rpx;
+  font-size: 28rpx;
+  color: #fff;
+  background: #2e7d32;
+  border-radius: 16rpx;
+  width: 100%;
+  box-sizing: border-box;
+}
+.export-tip {
+  font-size: 20rpx;
+  color: #a0aca6;
+  line-height: 1.5;
+  margin-top: 12rpx;
+}
+
+.meal-price {
+  font-size: 22rpx;
+  color: #ef6c00;
+  margin-left: 10rpx;
+}

@@ -1,0 +1,86 @@
+{
+  "pages": [
+    "页面/营养首页/营养首页",
+    "页面/营养社区/营养社区",
+    "页面/消息中心/消息中心",
+    "页面/同学主页/同学主页",
+    "页面/私信聊天/私信聊天",
+    "页面/选择菜品/选择菜品",
+    "页面/拍照识别/拍照识别",
+    "页面/食堂菜单/食堂菜单",
+    "页面/提交菜品/提交菜品",
+    "页面/饮食记录/饮食记录",
+    "页面/健康档案/健康档案",
+    "页面/隐私与设置/隐私与设置",
+    "页面/主页装扮/主页装扮",
+    "页面/身材识别/身材识别",
+    "页面/智能推荐/智能推荐",
+    "页面/运动消耗/运动消耗",
+    "页面/健康评测/健康评测",
+    "页面/营养问答/营养问答",
+    "页面/登录/登录",
+    "页面/营养打卡/营养打卡",
+    "页面/营养排行榜/营养排行榜",
+    "页面/饮食预算/饮食预算",
+    "页面/饮食计划/饮食计划",
+    "页面/营养报告/营养报告",
+    "页面/隐私政策/隐私政策"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#123C29",
+    "navigationBarTitleText": "校园食堂营养助手",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F6EF"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8B978D",
+    "selectedColor": "#1D5838",
+    "backgroundColor": "#FCFBF7",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "页面/营养首页/营养首页",
+        "text": "首页",
+        "iconPath": "素材/导航栏/首页.png",
+        "selectedIconPath": "素材/导航栏/首页-选中.png"
+      },
+      {
+        "pagePath": "页面/食堂菜单/食堂菜单",
+        "text": "菜单",
+        "iconPath": "素材/导航栏/菜单.png",
+        "selectedIconPath": "素材/导航栏/菜单-选中.png"
+      },
+      {
+        "pagePath": "页面/营养社区/营养社区",
+        "text": "社区",
+        "iconPath": "素材/导航栏/社区.png",
+        "selectedIconPath": "素材/导航栏/社区-选中.png"
+      },
+      {
+        "pagePath": "页面/消息中心/消息中心",
+        "text": "消息",
+        "iconPath": "素材/导航栏/消息.png",
+        "selectedIconPath": "素材/导航栏/消息-选中.png"
+      },
+      {
+        "pagePath": "页面/健康档案/健康档案",
+        "text": "我的",
+        "iconPath": "素材/导航栏/我的.png",
+        "selectedIconPath": "素材/导航栏/我的-选中.png"
+      }
+    ]
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "用于按当前位置显示天气、发送定位和查看附近地点"
+    }
+  },
+  "requiredPrivateInfos": [
+    "getLocation",
+    "chooseLocation"
+  ],
+  "sitemapLocation": "站点地图.json",
+  "style": "v2"
+}

@@ -1,0 +1,113 @@
+<template name="身体数据">
+  <view class="card">
+    <view class="body-head" bindtap="身体切换展开">
+      <view class="section-title">身体数据</view>
+      <text class="body-toggle">{{expandedBody ? '收起 ▲' : '编辑 ▼'}}</text>
+    </view>
+
+    <view class="body-summary" wx:if="{{!expandedBody}}">
+      <text wx:if="{{body.height}}">{{body.height}}cm · {{body.weight}}kg · {{body.age}}岁 · {{body.gender === 'male' ? '男' : '女'}} · {{body.goal === 'lose' ? '减脂' : (body.goal === 'gain' ? '增肌' : '维持')}}</text>
+      <text wx:else class="text-muted">还没填，点右上角「编辑」补上，目标才算得准</text>
+
+      <view class="body-tags" wx:if="{{body.dietStyle.length || body.conditions.length || currentBodyText}}">
+        <text class="body-tag" wx:for="{{body.dietStyle}}" wx:key="*this">{{item}}</text>
+        <text class="body-tag body-tag-warn" wx:for="{{body.conditions}}" wx:key="*this">{{item}}</text>
+        <text class="body-tag" wx:if="{{currentBodyText}}">{{currentBodyText}}</text>
+      </view>
+    </view>
+
+    <!-- BMR / TDEE：填完身高体重年龄就自动算 -->
+    <view class="metab-card" wx:if="{{metabolism.ready}}">
+      <view class="metab-item">
+        <text class="metab-num">{{metabolism.bmr}}</text>
+        <text class="metab-label">BMR 基础代谢</text>
+      </view>
+      <view class="metab-item">
+        <text class="metab-num">{{metabolism.tdee}}</text>
+        <text class="metab-label">TDEE 每日总消耗</text>
+      </view>
+      <view class="metab-item">
+        <text class="metab-num">{{metabolism.bmi}}</text>
+        <text class="metab-label">BMI</text>
+      </view>
+      <view class="metab-item">
+        <text class="metab-num">{{metabolism.bodyFat}}%</text>
+        <text class="metab-label">体脂率<span class="metab-sub">（{{metabolism.bodyType.label}}）</span></text>
+      </view>
+    </view>
+    <view class="metab-note" wx:if="{{metabolism.ready}}">按 Mifflin-St Jeor 公式自动算，TDEE = BMR × 活动系数 × 目标系数</view>
+    <view class="metab-note" wx:if="{{!metabolism.ready}}">身高、体重、年龄填全后自动算 BMR 和 TDEE</view>
+
+    <block wx:if="{{expandedBody}}">
+      <view class="form-row">
+        <text class="form-label">昵称</text>
+        <input class="form-input" placeholder="社区里显示的名字" value="{{body.nickname}}" data-field="nickname" bindinput="身体输入" />
+      </view>
+      <view class="form-row">
+        <text class="form-label">身高 (cm)</text>
+        <input class="form-input" type="digit" placeholder="如 170" value="{{body.height}}" data-field="height" bindinput="身体输入" />
+      </view>
+      <view class="form-row">
+        <text class="form-label">体重 (kg)</text>
+        <input class="form-input" type="digit" placeholder="如 65" value="{{body.weight}}" data-field="weight" bindinput="身体输入" />
+      </view>
+      <view class="form-row">
+        <text class="form-label">年龄</text>
+        <input class="form-input" type="number" placeholder="如 20" value="{{body.age}}" data-field="age" bindinput="身体输入" />
+      </view>
+      <view class="form-row">
+        <text class="form-label">性别</text>
+        <view class="option-row">
+          <view class="option {{body.gender === 'male' ? 'active' : ''}}" data-val="male" bindtap="身体选性别">男</view>
+          <view class="option {{body.gender === 'female' ? 'active' : ''}}" data-val="female" bindtap="身体选性别">女</view>
+        </view>
+      </view>
+
+      <view class="form-row">
+        <text class="form-label">活动水平</text>
+        <view class="option-row">
+          <view class="option {{body.activityLevel === item.value ? 'active' : ''}}" wx:for="{{activityOptions}}" wx:key="value" data-val="{{item.value}}" bindtap="身体选活动">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="form-row">
+        <text class="form-label">饮食目标</text>
+        <view class="option-row">
+          <view class="option {{body.goal === item.value ? 'active' : ''}}" wx:for="{{goalOptions}}" wx:key="value" data-val="{{item.value}}" bindtap="身体选目标">{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="form-row">
+        <text class="form-label">饮食限制</text>
+        <view class="option-row">
+          <view class="option {{body.dietStyle.indexOf(item.value) >= 0 ? 'active' : ''}}" wx:for="{{dietOptions}}" wx:key="value" data-val="{{item.value}}" bindtap="onBodyDietTap">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="form-row">
+        <text class="form-label">疾病</text>
+        <view class="option-row">
+          <view class="option {{body.conditions.indexOf(item.value) >= 0 ? 'active' : ''}}" wx:for="{{conditionOptions}}" wx:key="value" data-val="{{item.value}}" bindtap="onBodyConditionTap">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="form-tip">选了糖尿病、高血压等，推荐菜会直接排除不适合的菜（如含糖菜、高钠菜）。</view>
+
+      <view class="form-row">
+        <text class="form-label">身材</text>
+        <view class="shape-line">
+          <text class="shape-text">{{currentBodyText || '未设置'}}{{targetBodyText ? ' → ' + targetBodyText : ''}}</text>
+          <text class="shape-go" bindtap="去身材识别">识别/修改 ›</text>
+        </view>
+      </view>
+
+      <view class="form-row">
+        <text class="form-label">偏好</text>
+        <input class="form-input" placeholder="如 清淡,素食" value="{{body.dietaryPreferences}}" data-field="dietaryPreferences" bindinput="身体输入" />
+      </view>
+      <view class="form-row">
+        <text class="form-label">忌口</text>
+        <input class="form-input" placeholder="如 花生,海鲜" value="{{body.allergies}}" data-field="allergies" bindinput="身体输入" />
+      </view>
+
+      <button class="btn-primary body-save" bindtap="身体保存" disabled="{{saving}}">{{saving ? '保存中…' : '保存身体数据'}}</button>
+    </block>
+  </view>
+</template>

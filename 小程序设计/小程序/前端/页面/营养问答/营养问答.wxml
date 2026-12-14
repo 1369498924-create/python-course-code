@@ -1,0 +1,37 @@
+<view class="ai-page">
+  <view class="ai-head">
+    <view class="ai-head-row">
+      <text class="ai-title">营养问答</text>
+      <view class="ai-clear" bindtap="清空对话" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">清空</view>
+    </view>
+    <text class="ai-sub">直接问，结合你今天的饮食记录回答</text>
+  </view>
+
+  <scroll-view scroll-y class="chat-list" id="chatScroll" scroll-into-view="{{scrollInto}}" scroll-with-animation="{{false}}">
+    <view class="bubble-row {{item.role === 'me' ? 'right' : 'left'}}" wx:for="{{messages}}" wx:key="index" id="qa-{{index}}">
+      <view class="avatar {{item.role === 'me' ? 'me' : 'ai'}}">
+        <image wx:if="{{item.role !== 'me'}}" class="ai-face" src="/素材/品牌/营养助手头像.png" mode="aspectFill" />
+        <text wx:else>我</text>
+      </view>
+      <view class="bubble {{item.role === 'me' ? 'bubble-me' : 'bubble-ai'}}">
+        <text class="bubble-text">{{item.text}}</text>
+      </view>
+    </view>
+    <view class="typing" wx:if="{{sending}}">
+      <text>对方正在输入...</text>
+    </view>
+  </scroll-view>
+
+  <view class="quick-row">
+    <view class="quick-chip" wx:for="{{quick}}" wx:key="*this" data-text="{{item}}" bindtap="onQuick" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item}}</view>
+  </view>
+
+  <view class="input-bar">
+    <input class="chat-input" placeholder="{{recording ? '正在录音，松开后自动发送…' : '问点什么，比如「晚饭吃什么」'}}" value="{{input}}"
+           bindinput="onInput" confirm-type="send" bindconfirm="onSend" />
+    <view class="voice-btn {{recording ? 'voice-btn-on' : ''}}" catchtouchstart="开始语音" catchtouchend="结束语音" catchtouchcancel="结束语音">
+      {{recording ? '🔴' : '🎤'}}
+    </view>
+    <button class="btn-3d btn-3d-green send-btn" bindtap="onSend" disabled="{{sending}}">{{sending ? '回答中' : '发送'}}</button>
+  </view>
+</view>

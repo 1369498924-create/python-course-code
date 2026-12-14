@@ -1,0 +1,25 @@
+<view class="tabbar {{themeClass}} tab-style-{{tabStyle}} {{hidden ? 'is-hidden' : ''}}">
+  <view class="tabbar-shell">
+    <view class="tabbar-theme-emblem" aria-hidden="true">{{themeMark}}</view>
+    <view
+      class="tabbar-item tab-{{item.tabKey}} {{selected === index ? 'is-active' : ''}} {{bump === index ? 'is-bump' : ''}}"
+      wx:for="{{items}}"
+      wx:key="route"
+      data-index="{{index}}"
+      hover-class="tabbar-pressed"
+      hover-start-time="0"
+      hover-stay-time="90"
+      bindtap="onTap"
+    >
+      <view class="tab-icon-stage">
+        <view class="tab-icon-halo"></view>
+        <view class="tab-icon-shadow"></view>
+        <image class="tab-icon" src="{{selected === index ? item.activeIconPath : item.iconPath}}" mode="aspectFit"></image>
+        <view class="tab-spark"></view>
+      </view>
+      <text class="tab-label">{{item.text}}</text>
+      <view class="tab-active-bar"></view>
+    </view>
+  </view>
+  <view class="tabbar-safe" style="height: {{safeBottom}}px;"></view>
+</view>

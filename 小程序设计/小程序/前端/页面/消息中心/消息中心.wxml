@@ -1,0 +1,134 @@
+<view class="page">
+  <!-- 顶部：未读提示 + 发起私信 -->
+  <view class="msg-head">
+    <view class="msg-title">
+      <text>私信</text>
+      <text class="msg-unread" wx:if="{{unread > 0}}">{{unread}} 条未读</text>
+    </view>
+    <view class="start-btn" bindtap="发起私信" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">发起私信</view>
+  </view>
+
+  <!-- 互动通知：评论 / 回复 / 新粉丝 -->
+  <view class="notice-entry" wx:if="{{notices.length > 0}}" bindtap="打开通知">
+    <view class="notice-icon">🔔</view>
+    <view class="notice-body">
+      <text class="notice-title">互动通知</text>
+      <text class="notice-sub">{{notices.length}} 条 · {{noticeUnread > 0 ? noticeUnread + ' 条未读' : '全部已读'}}</text>
+    </view>
+    <view class="fans-badge" wx:if="{{noticeUnread > 0}}">{{noticeUnread}}</view>
+    <text class="notice-arrow">›</text>
+  </view>
+
+  <!-- 新粉丝提醒：别人关注你后会在这里出现 -->
+  <view class="fans-entry" wx:if="{{followers.length > 0}}" bindtap="打开粉丝">
+    <view class="fans-icon">❤️</view>
+    <view class="fans-body">
+      <text class="fans-title">关注我的</text>
+      <text class="fans-sub">{{fansSub}}</text>
+    </view>
+    <view class="fans-badge" wx:if="{{newFans > 0}}">{{newFans}}</view>
+    <text class="fans-arrow">›</text>
+  </view>
+
+  <!-- 会话列表 -->
+  <view class="conv-list" wx:if="{{conversations.length > 0}}">
+    <view class="conv" wx:for="{{conversations}}" wx:key="peerId" data-id="{{item.peerId}}" data-name="{{item.peerName}}" bindtap="打开会话" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <image class="conv-avatar conv-avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+      <view class="conv-avatar" wx:else>{{item.avatarText}}</view>
+      <view class="conv-body">
+        <view class="conv-top">
+          <text class="conv-name">{{item.peerName}}</text>
+          <text class="conv-time">{{item.lastTime}}</text>
+        </view>
+        <view class="conv-bottom">
+          <text class="conv-last">{{item.lastContent}}</text>
+          <view class="conv-badge" wx:if="{{item.unread > 0}}">{{item.unread}}</view>
+          <text class="conv-remark" catchtap="打开备注" data-id="{{item.peerId}}" data-name="{{item.peerName}}">备注</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:elif="{{!loading}}">
+    <text class="empty-icon">💬</text>
+    <text class="empty-text">还没有私信</text>
+    <text class="empty-tip">点右上角发起，或从社区帖子进入</text>
+  </view>
+
+  <view class="loading" wx:if="{{loading}}">加载中...</view>
+
+  <!-- 发起私信：选人弹层 -->
+  <view class="mask" wx:if="{{showPicker}}" bindtap="关闭选人"></view>
+  <view class="picker {{showPicker ? 'picker-show' : ''}}">
+    <view class="picker-head">
+      <text class="picker-title">发起私信</text>
+      <text class="picker-close" bindtap="关闭选人">关闭</text>
+    </view>
+    <input class="picker-search" placeholder="搜昵称或学号" value="{{keyword}}" bindinput="输入关键词" bindconfirm="搜索" confirm-type="search" />
+    <text class="picker-tip">默认显示已关注的同学；搜到账号后点「关注」就能私信</text>
+    <scroll-view class="picker-list" scroll-y>
+      <view class="picker-user" wx:for="{{userList}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="选人" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <image class="picker-avatar picker-avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+        <view class="picker-avatar" wx:else>{{item.avatarText}}</view>
+        <view class="picker-info">
+          <text class="picker-name">{{item.name}}</text>
+          <text class="picker-sub">{{item.username}}{{item.mutual ? ' · 互关' : ''}}</text>
+        </view>
+        <view class="picker-actions">
+          <view class="picker-follow" wx:if="{{!item.following}}" catchtap="关注用户" data-id="{{item.id}}" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">+ 关注</view>
+          <text class="picker-go" wx:else>私信 ▸</text>
+        </view>
+      </view>
+      <view class="empty" wx:if="{{!picking && userList.length === 0}}">
+        <text class="empty-tip">{{keyword ? '没找到这位同学' : '还没有关注的同学，先搜账号关注一个吧'}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 粉丝列表弹层 -->
+  <view class="mask" wx:if="{{showFans}}" bindtap="关闭粉丝"></view>
+  <view class="fans-sheet {{showFans ? 'fans-show' : ''}}">
+    <view class="fans-head">
+      <text class="fans-head-title">关注我的 · {{followers.length}}</text>
+      <text class="fans-close" bindtap="关闭粉丝">关闭</text>
+    </view>
+    <scroll-view class="fans-list" scroll-y>
+      <view class="fans-user" wx:for="{{followers}}" wx:key="id" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="打开粉丝主页" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <image class="fans-avatar fans-avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+        <view class="fans-avatar" wx:else>{{item.avatarText}}</view>
+        <view class="fans-info">
+          <text class="fans-name">{{item.name}}</text>
+          <text class="fans-username">{{item.username}}{{item.isNew ? ' · 新粉丝' : ''}}</text>
+        </view>
+        <text class="fans-go">私信 ›</text>
+      </view>
+      <view class="empty" wx:if="{{followers.length === 0}}">
+        <text class="empty-tip">还没有粉丝，去社区多发帖吧</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 互动通知弹层 -->
+  <view class="mask" wx:if="{{showNotices}}" bindtap="关闭通知"></view>
+  <view class="notice-sheet {{showNotices ? 'notice-show' : ''}}">
+    <view class="fans-head">
+      <text class="fans-head-title">互动通知</text>
+      <text class="fans-close" bindtap="关闭通知">关闭</text>
+    </view>
+    <scroll-view class="fans-list" scroll-y>
+      <view class="notice-item" wx:for="{{notices}}" wx:key="id">
+        <image class="fans-avatar fans-avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+        <view class="fans-avatar" wx:else>{{item.avatarText}}</view>
+        <view class="fans-info">
+          <text class="fans-name">{{item.nickname || item.username || '同学'}}</text>
+          <text class="notice-type">{{item.typeText}}</text>
+          <text class="notice-content">{{item.content}}</text>
+        </view>
+        <text class="notice-time">{{item.created_at}}</text>
+      </view>
+      <view class="empty" wx:if="{{notices.length === 0}}">
+        <text class="empty-tip">还没有互动通知</text>
+      </view>
+    </scroll-view>
+  </view>
+</view>

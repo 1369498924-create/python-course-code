@@ -1,0 +1,222 @@
+<view class="chat-page chat-bg-{{chatBgKey}}">
+  <image wx:if="{{chatBgImage}}" class="chat-bg-photo" src="{{chatBgImage}}" mode="aspectFill" />
+  <view wx:if="{{chatBgImage}}" class="chat-bg-scrim"></view>
+  <scroll-view class="chat-scroll" scroll-y scroll-into-view="{{scrollTo}}">
+    <view class="chat-top" wx:if="{{!missingPeer}}">
+      <image class="peer-avatar peer-avatar-img" wx:if="{{avatar}}" src="{{avatar}}" mode="aspectFill" />
+      <view class="peer-avatar" wx:else>{{avatarText}}</view>
+      <view class="peer-name-row">
+        <text class="peer-name" data-id="{{peerId}}" bindtap="查看主页">{{peerName}}</text>
+        <text class="peer-remark-btn" bindtap="编辑备注">{{peerRemark ? '改备注' : '设置备注'}}</text>
+      </view>
+      <text class="peer-tag" wx:if="{{mutual}}">互关</text>
+      <view class="chat-bg-entry" bindtap="打开聊天背景" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="chat-bg-entry-icon">🖼</text><text>换背景</text>
+      </view>
+    </view>
+
+    <view class="follow-banner" wx:if="{{!missingPeer && !canMessage}}">
+      <text class="follow-tip">关注 TA 后才能发私信</text>
+      <view class="follow-btn" bindtap="关注对方" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{followLoading ? '处理中…' : '关注 TA'}}</view>
+    </view>
+
+    <view class="limit-banner" wx:if="{{!missingPeer && canMessage && !mutual}}">
+      <text>已关注即可一直聊文字和语音；图片、文件、定位和菜品要互关后解锁</text>
+    </view>
+
+    <view class="bubble-row {{item.mine ? 'bubble-right' : 'bubble-left'}}" wx:for="{{messages}}" wx:key="id" id="msg-{{item.id}}">
+      <view class="bubble {{item.mine ? 'bubble-mine' : 'bubble-other'}} {{item.msgType === 'image' ? 'bubble-image-wrap' : ''}} {{item.msgType === 'dish' ? 'bubble-dish-wrap' : ''}}">
+        <view wx:if="{{item.msgType === 'image'}}" class="bubble-image-box">
+          <image
+            class="bubble-image"
+            src="{{item.imageLocal || item.imageFull}}"
+            mode="widthFix"
+            data-url="{{item.imageLocal || item.imageFull}}"
+            binderror="图片加载失败"
+            bindtap="预览图片"
+          />
+          <view class="bubble-image-save" data-url="{{item.imageLocal || item.imageFull}}" catchtap="保存聊天图片">保存</view>
+        </view>
+        <text wx:elif="{{item.msgType === 'emoji'}}" class="bubble-emoji">{{item.content}}</text>
+        <view wx:elif="{{item.msgType === 'voice'}}" class="bubble-voice" data-url="{{item.audioFull}}" bindtap="播放语音" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="bubble-voice-icon">🎤</text>
+          <text>语音消息</text>
+          <text class="bubble-voice-play">点击播放</text>
+        </view>
+        <view wx:elif="{{item.msgType === 'file'}}" class="bubble-file">
+          <view class="bubble-file-head" data-url="{{item.fileUrl}}" data-name="{{item.fileName}}" bindtap="打开文件" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+            <text class="bubble-file-icon">📄</text>
+            <view class="bubble-file-info">
+              <text class="bubble-file-name">{{item.fileName || '文件'}}</text>
+              <text class="bubble-file-sub">点击打开 · 也可以转发或复制下载链接</text>
+            </view>
+          </view>
+          <view class="bubble-file-actions">
+            <text class="file-action" data-url="{{item.fileUrl}}" data-name="{{item.fileName}}" catchtap="打开文件">打开</text>
+            <text class="file-action" data-url="{{item.fileUrl}}" data-name="{{item.fileName}}" catchtap="下载文件">转发/下载</text>
+            <text class="file-action muted" data-url="{{item.fileUrl}}" catchtap="复制文件链接">复制链接</text>
+          </view>
+        </view>
+        <view wx:elif="{{item.msgType === 'location'}}" class="bubble-location" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.locationName}}" data-address="{{item.locationAddress}}" bindtap="打开位置" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <view class="bubble-location-map-wrap">
+            <view wx:if="{{item.latitude && item.longitude}}" class="bubble-location-map bubble-location-static">
+              <view class="static-map-block block-a"></view>
+              <view class="static-map-block block-b"></view>
+              <view class="static-map-block block-c"></view>
+              <view class="static-map-road road-a"></view>
+              <view class="static-map-road road-b"></view>
+              <view class="static-map-tag">地图预览</view>
+              <view class="bubble-map-pin">
+                <view class="bubble-map-dot"></view>
+                <view class="bubble-map-pin-text">{{item.locationName || '我在这里'}}</view>
+              </view>
+            </view>
+            <view wx:else class="bubble-map-empty">地图位置加载中</view>
+          </view>
+          <view class="bubble-location-info">
+            <view class="bubble-location-main">
+              <text class="bubble-location-name">{{item.locationName || '位置'}}</text>
+              <text class="bubble-location-open">查看地图 ›</text>
+            </view>
+            <text class="bubble-location-address">{{item.locationAddress || '点击打开完整地图'}}</text>
+          </view>
+        </view>
+        <view wx:elif="{{item.msgType === 'dish'}}" class="bubble-dish" data-name="{{item.dishName}}" data-calories="{{item.dishCalories}}" data-protein="{{item.dishProtein}}" data-carbs="{{item.dishCarbs}}" data-fat="{{item.dishFat}}" data-fiber="{{item.dishFiber}}" data-sodium="{{item.dishSodium}}" data-price="{{item.dishPrice}}" data-window="{{item.dishWindow}}" bindtap="查看菜品" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <image
+            wx:if="{{item.dishImageFull || item.dishImageThumb}}"
+            class="bubble-dish-cover"
+            src="{{item.dishImageFull || item.dishImageThumb}}"
+            mode="aspectFill"
+            data-id="{{item.id}}"
+            binderror="菜品图片失败"
+          />
+          <view wx:else class="bubble-dish-cover bubble-dish-placeholder">🍽</view>
+          <view class="bubble-dish-body">
+            <view class="bubble-dish-title-row">
+              <text class="bubble-dish-name">{{item.dishName || '菜品'}}</text>
+              <text class="bubble-dish-kind" wx:if="{{item.dishKind}}">{{item.dishKind}}</text>
+            </view>
+            <view class="bubble-dish-nutrition">
+              <view class="dish-nutri-cell">
+                <text class="dish-nutri-val">{{item.dishCalories || 0}}</text>
+                <text class="dish-nutri-label">千卡/100克</text>
+              </view>
+              <view class="dish-nutri-cell">
+                <text class="dish-nutri-val">{{item.dishProtein || 0}}g</text>
+                <text class="dish-nutri-label">蛋白质</text>
+              </view>
+              <view class="dish-nutri-cell">
+                <text class="dish-nutri-val">{{item.dishCarbs || 0}}g</text>
+                <text class="dish-nutri-label">碳水</text>
+              </view>
+              <view class="dish-nutri-cell">
+                <text class="dish-nutri-val">{{item.dishFat || 0}}g</text>
+                <text class="dish-nutri-label">脂肪</text>
+              </view>
+            </view>
+            <view class="bubble-dish-extra" wx:if="{{item.dishFiber || item.dishSodium}}">
+              <text wx:if="{{item.dishFiber}}">膳食纤维 {{item.dishFiber}}g</text>
+              <text wx:if="{{item.dishSodium}}">钠 {{item.dishSodium}}mg</text>
+            </view>
+            <view class="bubble-dish-foot">
+              <text class="bubble-dish-price" wx:if="{{item.dishPrice}}">参考价 ¥{{item.dishPrice}}</text>
+              <text class="bubble-dish-price muted" wx:else>价格待定</text>
+              <text class="bubble-dish-window" wx:if="{{item.dishWindow}}">{{item.dishWindow}}</text>
+            </view>
+          </view>
+        </view>
+        <view wx:elif="{{item.msgType === 'post'}}" class="bubble-post {{item.postImageFull ? 'has-image' : ''}}" data-postid="{{item.postId}}" bindtap="打开帖子" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <image wx:if="{{item.postImageFull}}" class="bubble-post-thumb" src="{{item.postImageFull}}" mode="aspectFill" />
+          <view class="bubble-post-line">
+            <text class="bubble-post-icon">🌿</text>
+            <view class="bubble-post-info">
+              <text class="bubble-post-title">{{item.postTitle || '社区帖子'}}</text>
+              <text class="bubble-post-sub">{{item.postAuthor ? item.postAuthor + ' 分享的帖子' : '社区帖子'}} · 点击查看</text>
+            </view>
+          </view>
+        </view>
+        <text wx:else class="bubble-text" selectable>{{item.content}}</text>
+      </view>
+      <view class="bubble-meta">
+        <text class="bubble-time">{{item.timeText}}</text>
+        <text wx:if="{{item.mine}}" class="bubble-read {{item.isRead ? 'bubble-read-on' : ''}}">{{item.isRead ? '已读' : '未读'}}</text>
+      </view>
+    </view>
+
+    <view class="chat-empty" wx:if="{{!loading && missingPeer}}">
+      <text>请从消息中心或同学主页选择一位同学再聊天</text>
+    </view>
+    <view class="chat-empty" wx:elif="{{!loading && messages.length === 0}}">
+      <text>{{canMessage ? '还没聊过，打个招呼吧 👋' : '关注 TA 后，就能开始聊天'}}</text>
+    </view>
+
+    <view class="chat-loading" wx:if="{{loading}}">加载中...</view>
+  </scroll-view>
+
+  <view class="chat-panel" wx:if="{{showPanel}}">
+    <scroll-view class="emoji-scroll" scroll-y>
+      <view class="emoji-grid">
+        <view class="emoji-item" wx:for="{{emojiList}}" wx:key="*this" data-emoji="{{item}}" bindtap="发表情" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item}}</view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="chat-input-bar" wx:if="{{!missingPeer}}">
+    <view class="chat-panel-toggle {{showPanel ? 'chat-panel-toggle-on' : ''}}" bindtap="切换表情" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">☺</view>
+    <view class="chat-tool-btn chat-plus" bindtap="打开更多" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">＋</view>
+    <view class="chat-tool-btn chat-voice-text {{voiceMode && voiceAction === 'text' ? 'chat-tool-on' : ''}}" bindtap="切换语音转文字" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">转字</view>
+    <view class="chat-tool-btn chat-voice-send {{voiceMode && voiceAction === 'send' ? 'chat-tool-on' : ''}}" bindtap="切换发语音" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">语音</view>
+
+    <view wx:if="{{voiceMode}}" class="voice-hold {{recording ? 'voice-hold-recording' : ''}} {{voiceAction === 'send' ? 'voice-hold-send' : 'voice-hold-text'}}" bindtouchstart="开始录音" bindtouchend="结束录音" bindtouchcancel="结束录音">
+      <text>{{recording ? (voiceAction === 'send' ? '松开 发送语音' : '松开 转成文字') : (recognizing ? '正在转写…' : (voiceAction === 'send' ? '按住 说一句语音' : '按住 说话转文字'))}}</text>
+    </view>
+    <block wx:else>
+      <input class="chat-input" placeholder="{{canMessage ? '说点什么…' : '关注对方后才能发私信'}}" value="{{input}}" bindinput="输入" bindconfirm="发送" confirm-type="send" maxlength="500" />
+      <view class="btn-3d btn-3d-green chat-send {{input && canMessage ? 'chat-send-on' : ''}}" bindtap="发送" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{sending ? '发送中' : '发送'}}</view>
+    </block>
+  </view>
+
+  <view class="remark-mask" wx:if="{{showRemark}}" bindtap="取消备注"></view>
+  <view class="remark-box" wx:if="{{showRemark}}">
+    <text class="remark-title">设置好友备注</text>
+    <text class="remark-sub">{{peerRealName}}</text>
+    <input class="remark-input" value="{{remarkInput}}" bindinput="输入备注" bindconfirm="保存备注"
+           placeholder="例如：同班同学、食堂搭子" maxlength="50" focus="{{showRemark}}" confirm-type="done" />
+    <text class="remark-tip">备注只对你可见；留空保存会恢复对方昵称</text>
+    <view class="remark-actions">
+      <view class="remark-cancel" bindtap="取消备注" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
+      <view class="btn-3d btn-3d-green remark-save" bindtap="保存备注" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">保存</view>
+    </view>
+  </view>
+
+  <view class="bg-mask" wx:if="{{showBgPanel}}" bindtap="关闭聊天背景"></view>
+  <view class="bg-sheet" wx:if="{{showBgPanel}}">
+    <view class="bg-sheet-head">
+      <view>
+        <text class="bg-sheet-title">聊天背景</text>
+        <text class="bg-sheet-sub">当前聊天单独生效，不会影响其他同学</text>
+      </view>
+      <view class="bg-sheet-close" bindtap="关闭聊天背景" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">×</view>
+    </view>
+    <scroll-view class="bg-preset-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <view class="bg-preset-list">
+        <view wx:if="{{chatBgKey === 'custom'}}" class="bg-preset bg-preset-on" bindtap="选择自定义背景" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <image class="bg-preset-img" src="{{chatBgImage}}" mode="aspectFill" />
+          <text class="bg-preset-name">自定义</text>
+          <text class="bg-preset-check">✓</text>
+        </view>
+        <view class="bg-preset {{chatBgKey === item.key ? 'bg-preset-on' : ''}}" wx:for="{{bgPresets}}" wx:key="key" data-key="{{item.key}}" bindtap="选系统背景" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <image wx:if="{{item.image}}" class="bg-preset-img" src="{{item.image}}" mode="aspectFill" />
+          <view wx:else class="bg-preset-swatch swatch-{{item.key}}"></view>
+          <text class="bg-preset-name">{{item.name}}</text>
+          <text class="bg-preset-check" wx:if="{{chatBgKey === item.key}}">✓</text>
+        </view>
+      </view>
+    </scroll-view>
+    <view class="bg-sheet-actions">
+      <view class="bg-action-primary" bindtap="选择自定义背景" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">＋ 从相册选择</view>
+      <view class="bg-action-ghost" bindtap="恢复默认背景" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">恢复默认</view>
+    </view>
+    <text class="bg-sheet-tip">支持系统背景和自定义图片；自定义图片会保存在本机，换手机后需要重新选择。</text>
+  </view>
+</view>

@@ -1,0 +1,14 @@
+<!-- 功能模块：营养小提示（模板） -->
+<!-- 用法：页面 wxml 顶部写 <import src="../../功能实现/功能组件/营养小提示/营养小提示.wxml" /> -->
+<!--      页面里写   <template is="营养小提示" data="{{currentTip, tipExpanded}}" /> -->
+<!-- 事件 toggleTip 由页面方法处理（模板里的事件绑定到引用它的页面） -->
+<template name="营养小提示">
+  <view class="tip-bar" wx:if="{{currentTip}}">
+    <view class="tip-icon">💡</view>
+    <view class="tip-main">
+      <text class="tip-kicker">今日小提示</text>
+      <text class="tip-text">{{tipExpanded ? currentTip.full : currentTip.short}}</text>
+    </view>
+    <view class="tip-arrow" catchtap="toggleTip">{{tipExpanded ? '▲' : '▼'}}</view>
+  </view>
+</template>

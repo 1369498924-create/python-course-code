@@ -1,0 +1,275 @@
+<view class="page">
+  <!-- 顶部切换：最新 / 最热 / 排行榜 -->
+  <view class="tabs">
+    <view class="tab {{sort === 'latest' ? 'tab-active' : ''}}" data-sort="latest" bindtap="changeSort" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">最新</view>
+    <view class="tab {{sort === 'hot' ? 'tab-active' : ''}}" data-sort="hot" bindtap="changeSort" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">最热</view>
+    <view class="tab {{sort === 'rank' ? 'tab-active' : ''}}" data-sort="rank" bindtap="changeSort" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">排行榜</view>
+  </view>
+
+  <!-- 发布入口 -->
+  <view class="publish-bar" wx:if="{{sort !== 'rank'}}" bindtap="openPublish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <view class="publish-icon">✍️</view>
+    <view class="publish-input">今天吃了什么？晒图让同学点赞</view>
+    <view class="publish-btn">发布</view>
+  </view>
+
+  <!-- 帖子列表 -->
+  <block wx:if="{{sort !== 'rank'}}">
+    <view class="post {{highlightId === item.id ? 'post-highlight' : ''}}" id="post-{{item.id}}" wx:for="{{posts}}" wx:key="id">
+      <view class="post-head">
+        <image class="avatar avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" data-id="{{item.authorId}}" bindtap="goUser" />
+        <view class="avatar" wx:else data-id="{{item.authorId}}" bindtap="goUser" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.avatarText}}</view>
+        <view class="post-user" data-id="{{item.authorId}}" bindtap="goUser" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <view class="nick">{{item.author}}</view>
+          <view class="time">{{item.timeText}}</view>
+        </view>
+        <view class="follow-btn {{item.following ? 'follow-on' : ''}}" wx:if="{{!item.mine}}" data-id="{{item.authorId}}" catchtap="toggleFollow" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.following ? '取关' : '+ 关注'}}</view>
+        <view class="msg-btn" wx:if="{{!item.mine}}" data-id="{{item.authorId}}" data-name="{{item.author}}" catchtap="goMessage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">私信</view>
+        <view class="meal-tag" wx:if="{{item.mealType}}">{{item.mealType}}</view>
+      </view>
+
+      <view class="post-content">{{item.content}}</view>
+
+      <view class="post-extra" wx:if="{{item.dishName || item.calories}}">
+        <text class="extra-item" wx:if="{{item.dishName}}">🍚 {{item.dishName}}</text>
+        <text class="extra-item" wx:if="{{item.calories}}">🔥 约 {{item.calories}} 千卡</text>
+      </view>
+
+      <image
+        class="post-image"
+        wx:if="{{item.imageFull}}"
+        src="{{item.imageFull}}"
+        mode="aspectFill"
+        data-id="{{item.id}}"
+        data-url="{{item.imageFull}}"
+        binderror="社区图片失败"
+        bindtap="预览社区图片"
+      />
+
+      <view class="post-stats" wx:if="{{sort === 'hot' || item.mine}}">
+        <text class="heat-chip" wx:if="{{sort === 'hot'}}">🔥 热度 {{item.heat}}</text>
+        <text class="owner-chip" wx:if="{{item.mine}}">👁 浏览 {{item.viewCount}}</text>
+        <text class="owner-chip" wx:if="{{item.mine}}">📤 分享 {{item.shareCount}}</text>
+      </view>
+
+      <view class="post-actions">
+        <view class="action {{item.liked ? 'action-on' : ''}}" data-id="{{item.id}}" bindtap="toggleLike" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="action-icon">{{item.liked ? '❤️' : '🤍'}}</text>
+          <text>点赞 {{item.likeCount}}</text>
+        </view>
+        <view class="action" data-id="{{item.id}}" bindtap="openComments" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="action-icon">💬</text>
+          <text>评论 {{item.commentCount}}</text>
+        </view>
+        <view class="action action-share" data-id="{{item.id}}" bindtap="打开分享" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="action-icon">📤</text>
+          <text>分享给互关好友</text>
+        </view>
+        <view class="action" data-id="{{item.id}}" data-type="post" bindtap="reportPost" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="action-icon">⋯</text>
+          <text>举报</text>
+        </view>
+        <view class="action action-del" wx:if="{{item.mine}}" data-id="{{item.id}}" bindtap="deletePost" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">删除</view>
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{!loading && posts.length === 0}}">
+      <view class="empty-icon">🍽️</view>
+      <view class="empty-text">社区还没有内容，发第一条吧</view>
+    </view>
+
+    <view class="list-tip" wx:if="{{posts.length > 0}}">
+      <text wx:if="{{loading}}">加载中…</text>
+      <text wx:elif="{{hasMore}}">上拉加载更多</text>
+      <text wx:else>没有更多了</text>
+    </view>
+  </block>
+
+  <!-- 热度排行榜：今日实时 + 历史榜单 -->
+  <block wx:else>
+    <view class="rank-date-head">
+      <text class="rank-date-title">榜单日期</text>
+      <text class="rank-date-tip">历史榜单按日期归档</text>
+    </view>
+    <scroll-view class="rank-date-scroll" scroll-x="true" show-scrollbar="false">
+      <view
+        class="rank-date-chip {{selectedRankDate === rankTodayDate ? 'active' : ''}}"
+        data-date="{{rankTodayDate}}"
+        bindtap="switchRankDate"
+       hover-class="tap-press" hover-start-time="0" hover-stay-time="90">今天</view>
+      <view
+        class="rank-date-chip {{selectedRankDate === item.date ? 'active' : ''}}"
+        wx:for="{{rankHistory}}"
+        wx:key="date"
+        data-date="{{item.date}}"
+        bindtap="switchRankDate"
+       hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.shortDate}}</view>
+    </scroll-view>
+
+    <view class="rank-head">{{rankIsToday ? '🔥 热度排行榜' : '📅 历史榜单'}}</view>
+    <view class="rank-sub">
+      {{rankDateText}} · {{rankIsToday ? '每天更新' : (rankLegacy ? '旧版点赞榜归档' : '历史热度榜归档')}}
+    </view>
+    <view class="rank-loading" wx:if="{{rankLoading}}">更新中…</view>
+
+    <view class="rank-item" wx:for="{{rankList}}" wx:key="id">
+      <view class="rank-no rank-no-{{item.rank <= 3 ? item.rank : 'n'}}">{{item.rank}}</view>
+      <view class="rank-body">
+        <view class="rank-top">
+          <image class="avatar avatar-rank avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+          <view class="avatar avatar-rank" wx:else>{{item.avatarText}}</view>
+          <view class="rank-user" data-id="{{item.authorId}}" bindtap="goUser" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+            <view class="nick">{{item.author}}</view>
+            <view class="time">{{item.timeText}}{{item.mealType ? ' · ' + item.mealType : ''}}</view>
+          </view>
+          <view class="rank-like" wx:if="{{rankLegacy}}">❤️ {{item.likeCount}}</view>
+          <view class="rank-score" wx:else>🔥 {{item.heat}}</view>
+        </view>
+        <view class="rank-content">{{item.content}}</view>
+        <image
+          class="rank-image"
+          wx:if="{{item.imageFull}}"
+          src="{{item.imageFull}}"
+          mode="aspectFill"
+          data-id="{{item.id}}"
+          data-url="{{item.imageFull}}"
+          binderror="社区图片失败"
+          bindtap="预览社区图片"
+        />
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{rankList.length === 0}}">
+      <view class="empty-icon">📊</view>
+      <view class="empty-text">{{rankMissing ? '这一天的榜单还没有保存' : '还没有同学上榜，先去发一条吧'}}</view>
+    </view>
+
+    <view class="rank-history-empty" wx:if="{{rankHistory.length === 0}}">
+      历史榜单从今天开始记录，明天就能看到今天这一期
+    </view>
+  </block>
+</view>
+
+<!-- 发布弹层 -->
+<view class="mask" wx:if="{{showPublish}}" bindtap="closePublish">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-title">发布今天吃的</view>
+
+    <textarea
+      class="sheet-textarea"
+      placeholder="今天在食堂吃了什么？味道怎么样？"
+      maxlength="200"
+      value="{{publishContent}}"
+      bindinput="inputContent"
+    />
+
+    <view class="sheet-label">餐次</view>
+    <view class="chip-row">
+      <view
+        class="chip {{publishMealType === item ? 'chip-on' : ''}}"
+        wx:for="{{mealTypes}}"
+        wx:key="*this"
+        data-type="{{item}}"
+        bindtap="chooseMealType"
+       hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item}}</view>
+    </view>
+
+    <view class="sheet-label">菜名（选填）</view>
+    <input class="sheet-input" placeholder="例如 番茄炒蛋盖饭" value="{{publishDish}}" bindinput="inputDish" />
+
+    <view class="sheet-label">热量（千卡，选填）</view>
+    <input class="sheet-input" type="number" placeholder="例如 500" value="{{publishCalories}}" bindinput="inputCalories" />
+
+    <view class="sheet-label">配图（选填）</view>
+    <view class="image-area">
+      <image class="preview" wx:if="{{publishImage}}" src="{{publishImage}}" mode="aspectFill" />
+      <view class="preview-del" wx:if="{{publishImage}}" bindtap="removeImage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">✕</view>
+      <view class="pick-image" wx:if="{{!publishImage}}" bindtap="chooseImage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <view class="pick-plus">＋</view>
+        <view class="pick-text">拍照 / 相册</view>
+      </view>
+    </view>
+
+    <button class="btn-3d btn-3d-green btn-primary sheet-submit" bindtap="submitPost">发布</button>
+    <view class="sheet-cancel" bindtap="closePublish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
+  </view>
+</view>
+
+<!-- 评论弹层 -->
+<view class="mask" wx:if="{{showComments}}" bindtap="closeComments">
+  <view class="sheet sheet-comment" catchtap="noop">
+    <view class="sheet-title">评论</view>
+
+    <scroll-view class="comment-list" scroll-y>
+      <view class="comment" wx:for="{{comments}}" wx:key="id">
+        <image class="avatar avatar-sm avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
+        <view class="avatar avatar-sm" wx:else>{{item.avatarText}}</view>
+        <view class="comment-body">
+          <view class="comment-head">
+            <text class="nick">{{item.author}}</text>
+            <text class="time">{{item.timeText}}</text>
+            <text class="comment-reply" data-id="{{item.id}}" data-name="{{item.author}}" bindtap="startReply">回复</text>
+          </view>
+          <view class="comment-text">{{item.content}}</view>
+          <image wx:if="{{item.imageFull}}" class="comment-image" src="{{item.imageFull}}" mode="widthFix" data-src="{{item.imageFull}}" bindtap="预览评论图片" />
+        </view>
+      </view>
+      <view class="comment-empty" wx:if="{{comments.length === 0}}">还没有评论，抢个沙发</view>
+    </scroll-view>
+
+    <view class="comment-image-chip" wx:if="{{commentImageLocal}}">
+      <image class="comment-image-chip-img" src="{{commentImageLocal}}" mode="aspectFill" />
+      <text class="comment-image-chip-text">{{commentUploadingImage ? '图片上传中…' : '图片已就绪'}}</text>
+      <text class="comment-image-chip-remove" bindtap="移除评论图片">×</text>
+    </view>
+
+    <view class="comment-input-row">
+      <view class="reply-chip" wx:if="{{replyTo}}">
+        <text>回复 {{replyTo.name}}</text>
+        <text class="reply-cancel" bindtap="cancelReply">×</text>
+      </view>
+      <view class="comment-voice-btn {{commentRecording ? 'is-recording' : ''}} {{commentTranscribing ? 'is-busy' : ''}}" bindtap="切换评论录音" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        {{commentRecording ? '■ 结束' : (commentTranscribing ? '转写中…' : '🎙️')}}
+      </view>
+      <view class="comment-emoji-btn" bindtap="选择评论图片" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">🖼️</view>
+      <input class="comment-input" placeholder="{{replyTo ? '回复 ' + replyTo.name + '…' : '说点什么…'}}" value="{{commentInput}}" bindinput="inputComment" bindfocus="评论输入聚焦" confirm-type="send" bindconfirm="sendComment" cursor-spacing="16" />
+      <view class="comment-emoji-btn {{showCommentEmoji ? 'is-on' : ''}}" bindtap="切换评论表情" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">☺</view>
+      <view class="btn-3d btn-3d-green comment-send" bindtap="sendComment" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">发送</view>
+    </view>
+    <view class="comment-emoji-panel" wx:if="{{showCommentEmoji}}">
+      <text class="comment-emoji" wx:for="{{commentEmojis}}" wx:key="*this" data-emoji="{{item}}" bindtap="选择评论表情" hover-class="tap-press">{{item}}</text>
+    </view>
+  </view>
+</view>
+
+<!-- 分享给互关好友 -->
+<view class="mask" wx:if="{{showShare}}" bindtap="关闭分享">
+  <view class="sheet share-sheet" catchtap="noop">
+    <view class="sheet-title">分享给互关好友</view>
+    <view class="share-post-preview {{sharePostImage ? 'has-image' : ''}}">
+      <image wx:if="{{sharePostImage}}" class="share-post-image" src="{{sharePostImage}}" mode="aspectFill" />
+      <text class="share-post-title">{{sharePostTitle}}</text>
+    </view>
+
+    <button class="share-wechat-btn" open-type="share" data-id="{{sharePostId}}" hover-class="tap-press">
+      <text class="share-wechat-icon">↗</text> 转发到微信（带帖子图片）
+    </button>
+
+    <scroll-view class="share-friend-list" scroll-y>
+      <view class="share-loading" wx:if="{{shareLoading}}">正在加载互关好友…</view>
+      <view class="share-friend" wx:for="{{shareFriends}}" wx:key="id" data-id="{{item.id}}" bindtap="分享给好友" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <view class="share-friend-avatar">{{item.avatarText}}</view>
+        <view class="share-friend-main">
+          <text class="share-friend-name">{{item.name}}</text>
+          <text class="share-friend-sub">互相关注 · 点击发给 TA</text>
+        </view>
+        <text class="share-friend-send">{{shareSendingId === item.id ? '发送中…' : '发送'}}</text>
+      </view>
+      <view class="share-empty" wx:if="{{!shareLoading && shareFriends.length === 0}}">
+        还没有互关好友。先去社区关注对方，等对方回关后就能分享。
+      </view>
+    </scroll-view>
+
+    <view class="sheet-cancel" bindtap="关闭分享" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
+  </view>
+</view>

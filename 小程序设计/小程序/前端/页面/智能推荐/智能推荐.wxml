@@ -1,0 +1,90 @@
+<view class="container rec-page" wx:if="{{!isLoading}}">
+  <!-- 三餐切换 -->
+  <view class="meal-tabs-3d">
+    <view class="meal-tab-3d {{mealType === item.key ? 'active' : ''}}" wx:for="{{mealTabs}}" wx:key="key"
+          data-key="{{item.key}}" bindtap="switchMeal" hover-class="meal-tab-press" hover-stay-time="60">
+      <text class="meal-tab-emoji">{{item.emoji}}</text>
+      <text class="meal-tab-name">{{item.label}}</text>
+      <text class="meal-tab-hint">{{item.hint}}</text>
+    </view>
+  </view>
+
+  <!-- 这一餐吃没吃 -->
+  <view class="card skip-card {{skipFlags[mealType] ? 'skipped' : ''}}">
+    <view class="skip-info">
+      <view class="skip-title">{{mealData.mealTypeText}}吃了吗？</view>
+      <view class="skip-sub" wx:if="{{!skipFlags[mealType]}}">没吃就滑到“否”，这一餐的营养会顺延到下一餐</view>
+      <view class="skip-sub warn" wx:else>已标记没吃，营养正在顺延</view>
+    </view>
+    <switch class="skip-switch" checked="{{!skipFlags[mealType]}}" color="#2f7c4b" bindchange="toggleSkip" />
+  </view>
+
+  <!-- 本餐目标 / 已吃 -->
+  <view class="card meal-target-card" wx:if="{{mealData.mealTargets}}">
+    <view class="target-head">
+      <view class="target-title">{{mealData.mealTypeText}}目标</view>
+      <view class="target-left">还能吃约 <text class="target-num">{{mealData.mealRemaining.calories}}</text> 千卡</view>
+    </view>
+    <view class="target-nums">
+      <view class="target-item"><text class="target-big">{{mealData.mealTargets.calories}}</text><text class="target-unit">千卡</text></view>
+      <view class="target-item"><text class="target-big">{{mealData.mealTargets.protein}}</text><text class="target-unit">g 蛋白</text></view>
+      <view class="target-item"><text class="target-big">{{mealData.mealIntake.calories}}</text><text class="target-unit">已吃千卡</text></view>
+    </view>
+    <view class="progress-line"><view class="progress-fill" style="width: {{calPercent}}%;"></view></view>
+    <view class="progress-tip">热量 {{calPercent}}% · 蛋白 {{proteinPercent}}%</view>
+  </view>
+
+  <!-- 顺延提示 -->
+  <view class="card carry-card" wx:if="{{mealData.carryText}}">
+    <text class="carry-icon">↪</text>
+    <view class="carry-text">{{mealData.carryText}}</view>
+  </view>
+
+  <!-- AI 建议 -->
+  <view class="card ai-card">
+    <view class="section-title">✨ {{mealData.mealTypeText}}建议</view>
+    <view class="ai-text">{{mealData.recommendation || '根据你的健康数据和今日摄入情况，建议均衡搭配蛋白质、蔬菜和主食，控制油脂摄入。'}}</view>
+    <view class="profile-tip" wx:if="{{needsProfile}}" bindtap="goProfile" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">先去「我的」补全身高、体重和年龄，推荐才准 ›</view>
+  </view>
+
+  <!-- 按目标和疾病过滤 -->
+  <view class="card filter-card" wx:if="{{mealData.filters && mealData.filters.length}}">
+    <view class="filter-head">
+      <text class="filter-title">按你的目标与身体状况筛选</text>
+      <text class="filter-count" wx:if="{{mealData.excludedCount}}">排除 {{mealData.excludedCount}} 道</text>
+    </view>
+    <view class="filter-tags">
+      <text class="filter-tag warn" wx:for="{{mealData.filters}}" wx:key="*this">{{item}}</text>
+    </view>
+  </view>
+
+  <!-- 推荐菜品 -->
+  <view class="section-title">这一餐推荐 · 点“加进这餐”直接算营养和钱</view>
+  <view class="dish-card dish-card-3d" wx:for="{{dishes}}" wx:key="id">
+    <view class="dish-rank">{{item.rank}}</view>
+    <view class="dish-info">
+      <view class="dish-name">{{item.name}}</view>
+      <view class="dish-meta">
+        <text class="tag tag-green">每100克 {{item.calories}} 千卡</text>
+        <text class="tag tag-green">一份约{{item.servingGrams}}g · {{item.servingCalories}}千卡</text>
+        <text class="tag tag-green" wx:for="{{item.portionOptions}}" wx:for-item="opt" wx:for-index="oi" wx:key="label">{{opt.label}}约{{opt.grams}}g · {{opt.calories}}千卡</text>
+        <text class="tag tag-orange">蛋白 {{item.proteinText}}g/100g</text>
+        <text class="tag tag-blue">¥{{item.priceText}}</text>
+      </view>
+      <view class="dish-flags" wx:if="{{item.specialTags && item.specialTags.length}}">
+        <text class="dish-flag" wx:for="{{item.specialTags}}" wx:key="*this">✅ {{item}}</text>
+      </view>
+      <view class="dish-allergy" wx:if="{{item.allergenText}}">⚠️ 含 {{item.allergenText}}，过敏体质慎选</view>
+      <view class="dish-reason" wx:if="{{item.reasons.length}}">{{item.reasons[0]}}</view>
+      <view class="score-bar"><view class="score-bar-inner score-{{item.level}}" style="width: {{item.scorePercent}}%;"></view></view>
+      <button class="btn-3d btn-3d-green add-meal-btn" data-id="{{item.id}}" bindtap="addDish"
+              hover-class="btn-press" hover-stay-time="60" disabled="{{adding}}">＋ 加进这餐</button>
+    </view>
+    <view class="dish-score"><text class="score-num">{{item.scoreText}}</text><text class="score-unit">分</text></view>
+  </view>
+
+  <button class="btn-3d btn-3d-light btn-primary" style="margin-top:32rpx" bindtap="goCanteen"
+          hover-class="btn-press" hover-stay-time="60">查看全部菜单</button>
+</view>
+
+<view class="loading" wx:if="{{isLoading}}"><text>正在按这一餐的目标分析...</text></view>

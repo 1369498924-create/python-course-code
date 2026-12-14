@@ -1,0 +1,502 @@
+<!-- 引入独立功能模块：营养小提示（功能实现/功能组件/营养小提示） -->
+<import src="../../功能实现/功能组件/营养小提示/营养小提示.wxml" />
+
+<!-- 昨日营养结余弹窗：第二天打开时弹，用户自己选「加进今天 / 不用」，底部确认 -->
+<view class="comp-mask" wx:if="{{compensation}}">
+  <view class="comp-modal {{compensation.size === 'lg' ? 'comp-lg' : (compensation.size === 'md' ? 'comp-md' : 'comp-sm')}}">
+    <view class="comp-emoji">{{compensation.emoji}}</view>
+    <view class="comp-title">{{compensation.title}}</view>
+    <view class="comp-sub">{{compensation.subtitle}}</view>
+    <view class="comp-msg">{{compensation.message}}</view>
+
+    <view class="comp-list" wx:if="{{compensation.items && compensation.items.length}}">
+      <view class="comp-item" wx:for="{{compensation.items}}" wx:key="key">
+        <text class="comp-dir {{item.direction === '不足' ? 'dir-up' : 'dir-down'}}">{{item.direction}}</text>
+        <text class="comp-text">{{item.text}}</text>
+      </view>
+    </view>
+
+    <view class="comp-choices" wx:if="{{compensation.kind === 'compensate'}}">
+      <view class="comp-choice {{compensationChoice ? 'active' : ''}}" data-value="yes" bindtap="切换补偿选择" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">加进今天</view>
+      <view class="comp-choice {{!compensationChoice ? 'active' : ''}}" data-value="no" bindtap="切换补偿选择" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">今天不补</view>
+    </view>
+
+    <button class="btn-3d btn-3d-green comp-btn" bindtap="确认补偿" loading="{{compensationSubmitting}}">确认</button>
+    <view class="comp-hint" wx:if="{{compensation.kind === 'compensate'}}">按 ±10% 放宽估算，不用太精确</view>
+  </view>
+</view>
+
+<view class="home-page {{homeThemeClass}} season-{{seasonKey}} widget-style-{{widgetStyle}}" wx:if="{{!isLoading}}">
+  <image wx:if="{{homeBg}}" class="home-bg" src="{{homeBg}}" mode="aspectFill" />
+  <view class="home-bg-veil"></view>
+  <view class="home-ambient" wx:if="{{homeTheme !== 'custom'}}">
+    <view class="ambient-orb orb-a"></view>
+    <view class="ambient-orb orb-b"></view>
+    <view class="ambient-orb orb-c"></view>
+    <view class="ambient-ring ring-a"></view>
+    <view class="ambient-ring ring-b"></view>
+  </view>
+
+  <!-- 每套壁纸自己的“场景道具”：不是只换背景图，松林有雾、云海有云、暮光有落日、深色有星、最简有纸框 -->
+  <view class="theme-deco deco-{{homeTheme}}" wx:if="{{homeTheme !== 'custom'}}">
+    <block wx:if="{{homeTheme === 'forest'}}">
+      <view class="deco-pine pine-a"></view>
+      <view class="deco-pine pine-b"></view>
+      <view class="deco-pine pine-c"></view>
+      <view class="deco-mist mist-a"></view>
+      <view class="deco-mist mist-b"></view>
+      <view class="deco-firefly firefly-a"></view>
+      <view class="deco-firefly firefly-b"></view>
+      <view class="deco-firefly firefly-c"></view>
+    </block>
+    <block wx:elif="{{homeTheme === 'cloud'}}">
+      <view class="deco-cloud-bubble bubble-a"></view>
+      <view class="deco-cloud-bubble bubble-b"></view>
+      <view class="deco-cloud-bubble bubble-c"></view>
+      <view class="deco-cloud-ring ring-a"></view>
+    </block>
+    <block wx:elif="{{homeTheme === 'dusk'}}">
+      <view class="deco-dusk-sun"></view>
+      <view class="deco-dusk-haze"></view>
+      <view class="deco-bird bird-a">⌄</view>
+      <view class="deco-bird bird-b">⌄</view>
+    </block>
+    <block wx:elif="{{homeTheme === 'dark'}}">
+      <view class="deco-star star-a"></view>
+      <view class="deco-star star-b"></view>
+      <view class="deco-star star-c"></view>
+      <view class="deco-star star-d"></view>
+      <view class="deco-dark-glow"></view>
+    </block>
+    <block wx:elif="{{homeTheme === 'minimal'}}">
+      <view class="deco-paper-line line-a"></view>
+      <view class="deco-paper-line line-b"></view>
+      <view class="deco-paper-seal">食</view>
+    </block>
+  </view>
+
+  <!-- 自定义照片直接当整页壁纸；裁剪在「主页装扮」里完成，不再用顶部小相框裁掉人脸 -->
+  <view class="container">
+
+  <!-- 营养小提示：放在首页最顶上，进页面第一眼就能看到 -->
+  <template is="营养小提示" data="{{currentTip, tipExpanded}}" />
+
+  <!-- 天气舞台：日期、星期、暖心话与动态天气 -->
+  <view class="weather-hero weather-{{weather.iconKey}} {{weather.isDay ? 'is-day' : 'is-night'}} season-{{seasonKey}}">
+    <view class="weather-scene">
+      <view class="scene-stars" wx:if="{{weatherScene.showStars}}">
+        <view class="star star-a"></view>
+        <view class="star star-b"></view>
+        <view class="star star-c"></view>
+        <view class="star star-d"></view>
+        <view class="star star-e"></view>
+        <view class="star star-f"></view>
+      </view>
+      <view class="scene-sun" wx:if="{{weatherScene.showSun}}">
+        <view class="sun-aura"></view>
+        <view class="sun-corona sun-corona-a"></view>
+        <view class="sun-corona sun-corona-b"></view>
+        <view class="sun-flare"></view>
+        <view class="sun-rays sun-rays-a"></view>
+        <view class="sun-rays sun-rays-b"></view>
+        <view class="sun-drift drift-a"></view>
+        <view class="sun-drift drift-b"></view>
+        <view class="sun-drift drift-c"></view>
+        <view class="sun-core">
+          <view class="sun-core-glow"></view>
+          <view class="sun-core-highlight"></view>
+        </view>
+      </view>
+      <view class="scene-moon" wx:if="{{weatherScene.showMoon}}">
+        <view class="moon-halo"></view>
+        <view class="moon-core"></view>
+      </view>
+      <block wx:if="{{weatherScene.showCloud}}">
+        <view class="scene-cloud cloud-back">
+          <view class="cloud-core"></view>
+          <view class="cloud-puff puff-a"></view>
+          <view class="cloud-puff puff-b"></view>
+          <view class="cloud-puff puff-c"></view>
+        </view>
+        <view class="scene-cloud cloud-mid" wx:if="{{weatherScene.cloudMid}}">
+          <view class="cloud-core"></view>
+          <view class="cloud-puff puff-a"></view>
+          <view class="cloud-puff puff-b"></view>
+          <view class="cloud-puff puff-c"></view>
+        </view>
+        <view class="scene-cloud cloud-front">
+          <view class="cloud-core"></view>
+          <view class="cloud-puff puff-a"></view>
+          <view class="cloud-puff puff-b"></view>
+          <view class="cloud-puff puff-c"></view>
+        </view>
+      </block>
+    </view>
+
+    <view class="rain-layer" wx:if="{{weatherScene.showRain}}">
+      <view class="rain-drop {{weatherScene.heavyRain ? 'rain-heavy' : ''}}" wx:for="{{rainDrops}}" wx:key="id"
+        style="left: {{item.left}}%; animation-delay: {{item.delay}}s; animation-duration: {{item.duration}}s;"></view>
+    </view>
+    <view class="snow-layer" wx:if="{{weatherScene.showSnow}}">
+      <text class="snow-flake" wx:for="{{snowFlakes}}" wx:key="id"
+        style="left: {{item.left}}%; animation-delay: {{item.delay}}s; animation-duration: {{item.duration}}s; font-size: {{item.size}}rpx;">✦</text>
+    </view>
+    <view class="fog-layer" wx:if="{{weatherScene.showFog}}">
+      <view class="fog-band fog-a"></view>
+      <view class="fog-band fog-b"></view>
+      <view class="fog-band fog-c"></view>
+    </view>
+    <view class="lightning-flash" wx:if="{{weatherScene.showLightning}}"></view>
+    <view class="hero-shade"></view>
+
+    <view class="hero-copy">
+      <view class="hero-date-row">
+        <text class="hero-date">{{todayLabel}}</text>
+        <text class="hero-week">{{weekdayLabel}}</text>
+        <text class="hero-season">{{seasonEmoji}} {{seasonName}}</text>
+      </view>
+      <view class="hero-greeting">{{greeting}}</view>
+      <view class="hero-warm-line">
+        <text class="hero-warm">{{warmMessage}}</text>
+      </view>
+      <view class="hero-weather-row">
+        <view class="weather-chip main">
+          <text class="weather-emoji">{{weather.emoji}}</text>
+          <text class="weather-cond">{{weather.condition}}</text>
+          <text class="weather-temp">{{weather.temperature}}{{weather.temperature === '--' ? '' : '°'}}</text>
+        </view>
+        <view class="weather-chip" wx:if="{{weather.humidity}}">湿度 {{weather.humidity}}%</view>
+        <view class="weather-chip weather-city-chip">
+          <text class="weather-city-pin">📍</text>
+          <text class="weather-city-name">{{weatherRegionLabel || weather.city || '定位中'}}</text>
+          <picker class="weather-region-picker" mode="region" value="{{weatherRegion}}" bindchange="选择天气地区">
+            <view class="weather-mini-btn">选城市</view>
+          </picker>
+          <view class="weather-mini-btn weather-locate-btn" bindtap="重新定位" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">定位</view>
+        </view>
+      </view>
+      <view class="hero-theme-pill" hover-class="hero-theme-pill-pressed" hover-start-time="0" hover-stay-time="120" bindtap="打开主题">
+        <view class="hero-theme-icon-wrap">
+          <image class="hero-theme-icon" src="/素材/图标/装扮.png" mode="aspectFit" />
+        </view>
+        <text>主题 · {{homeThemeName}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 营养打卡：放到小食堂上面 -->
+  <view class="card checkin-card" wx:if="{{checkin}}" bindtap="goCheckin" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+    <view class="checkin-head">
+      <view>
+        <view class="checkin-title">营养打卡</view>
+        <view class="checkin-streak">
+          已连续 <text class="checkin-num">{{checkin.streak}}</text> 天
+          <text class="text-muted"> · 累计 {{checkin.total}} 天</text>
+        </view>
+      </view>
+      <button class="btn-3d btn-3d-green btn-3d-small checkin-mini {{checkin.todayDone ? 'done' : ''}}" catchtap="打卡" loading="{{checkingIn}}">
+        {{checkin.todayDone ? '已打卡 ✓' : '打卡'}}
+      </button>
+    </view>
+    <view class="checkin-badges">
+      <view class="mini-badge {{item.earned ? 'earned' : ''}}" wx:for="{{checkin.badgePreview}}" wx:key="key">
+        <text class="mini-badge-icon">{{item.icon}}</text>
+        <text class="mini-badge-name">{{item.name}}</text>
+      </view>
+      <view class="checkin-more">全部徽章 ›</view>
+    </view>
+    <view class="checkin-next" wx:if="{{checkin.nextBadge}}">
+      下一枚 {{checkin.nextBadge.icon}} {{checkin.nextBadge.name}}，还差 {{checkin.nextBadge.remaining}} 天
+    </view>
+  </view>
+
+  <!-- 季节推荐：按当下季节、天气和温度挑菜 -->
+  <view class="season-card season-{{seasonKey}}" wx:if="{{seasonalItems.length}}">
+    <view class="season-head" bindtap="showSeasonMenu" hover-class="season-head-pressed" hover-start-time="0" hover-stay-time="100">
+      <view class="season-head-copy">
+        <view class="season-eyebrow">{{seasonEmoji}} {{seasonName}} · {{weather.condition}}</view>
+        <view class="season-title">{{seasonalTitle}}</view>
+        <view class="season-tap-hint">点这里看整份菜单与每道菜的营养 ›</view>
+      </view>
+      <view class="season-stamp">{{weather.emoji}}</view>
+    </view>
+    <scroll-view class="season-scroll" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="season-dish" wx:for="{{seasonalItems}}" wx:key="id" data-id="{{item.id}}" bindtap="showSeasonDish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <image wx:if="{{item.imageDisplay || item.imageFull}}" class="season-art-photo" src="{{item.imageDisplay || item.imageFull}}" mode="aspectFill" lazy-load="{{true}}" />
+        <view wx:else class="season-art">{{item.emoji}}</view>
+        <view class="season-dish-name">{{item.name}}</view>
+        <view class="season-dish-meta">每100克 {{item.calories}} 千卡 · {{item.price}} 元</view>
+        <view class="season-dish-reason">{{item.reason}}</view>
+      </view>
+    </scroll-view>
+    <view class="season-foot">
+      <text class="season-advice">{{seasonalAdvice}}</text>
+      <view class="season-foot-actions">
+        <text class="season-menu-btn" bindtap="showSeasonMenu">整份菜单</text>
+        <text class="season-swap" bindtap="refreshSeason">换一批 ↻</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 今日饮水：可自定义毫升，也可按瓶装水快捷记录 -->
+  <view class="card water-card">
+    <view class="water-head">
+      <view class="water-title-wrap">
+        <view class="section-title water-title">今日饮水</view>
+        <view class="water-sub">{{waterMl}} / {{waterTarget}} ml</view>
+      </view>
+      <button class="water-add {{waterDone ? 'is-done' : ''}}" bindtap="加一杯水">
+        {{waterDone ? '再喝一杯 +250' : '+ 250ml'}}
+      </button>
+    </view>
+
+    <view class="water-track">
+      <view class="water-track-fill" style="width: {{waterPercent}}%;"></view>
+    </view>
+
+    <view class="water-grid">
+      <view class="water-cup {{item.filled ? 'is-filled' : ''}}" wx:for="{{waterCups}}" wx:key="id"
+        data-index="{{index}}" bindtap="toggleWater" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+        <text class="water-cup-drop">{{item.filled ? '💧' : '○'}}</text>
+        <text class="water-cup-no">{{index + 1}}</text>
+      </view>
+    </view>
+
+    <view class="water-actions">
+      <view class="water-action" bindtap="自定义饮水量">✏️ 自定义毫升</view>
+      <view class="water-action {{waterBottleOpen ? 'active' : ''}}" bindtap="打开瓶装水">🍶 按瓶记录</view>
+    </view>
+
+    <view class="water-bottle-panel" wx:if="{{waterBottleOpen}}">
+      <view class="water-bottle-title">选一瓶常喝的水，直接记进去</view>
+      <view class="water-bottle-list">
+        <view class="water-bottle-item" wx:for="{{waterBottleOptions}}" wx:key="ml"
+          data-ml="{{item.ml}}" data-label="{{item.label}} {{item.note}}" bindtap="选瓶装水"
+          hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="water-bottle-icon">{{item.icon}}</text>
+          <text class="water-bottle-name">{{item.label}}</text>
+          <text class="water-bottle-note">{{item.note}}</text>
+        </view>
+      </view>
+    </view>
+
+    <scroll-view class="water-records" wx:if="{{waterRecords.length}}" scroll-x="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="water-record" wx:for="{{waterRecords}}" wx:key="index">
+        <text class="water-record-main">{{item.label}} · {{item.ml}}ml</text>
+        <text class="water-record-time">{{item.time}}</text>
+        <text class="water-record-del" data-index="{{index}}" catchtap="撤销饮水记录">撤销</text>
+      </view>
+    </scroll-view>
+
+    <view class="water-hint">{{waterDone ? '今天的水喝够了，剩下的是加分项。' : '每杯 250 ml，也可以自定义毫升或按瓶装水记录。'}}</view>
+  </view>
+
+  <!-- 卡路里环形进度 -->
+  <view class="card ring-card">
+    <view class="ring" style="background: conic-gradient(#d8b56a {{caloriePercent}}%, rgba(255,255,255,0.14) {{caloriePercent}}%);">
+      <view class="ring-inner">
+        <view class="ring-calorie">{{daily.intake.calories}}</view>
+        <view class="ring-unit">/ {{daily.targets.calories}} 千卡</view>
+        <view class="ring-percent text-primary">{{caloriePercent}}%</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 今日营养摄入：默认只显示三大营养素，点「展开全部营养」看完整 9 项 -->
+  <view class="card">
+    <view class="section-title">今日营养摄入</view>
+
+    <block wx:for="{{nutrients}}" wx:key="key">
+      <view class="nutri-item" wx:if="{{nutritionExpanded || index < 3}}">
+        <view class="nutri-label">
+          <text>{{item.label}}</text>
+          <text class="text-muted">{{item.value}}{{item.unit}} / {{item.target}}{{item.unit}}</text>
+        </view>
+        <view class="nutri-bar">
+          <view class="nutri-bar-inner" style="width: {{item.percent}}%; background: {{item.color}};"></view>
+        </view>
+      </view>
+    </block>
+
+    <view class="nutri-toggle" bindtap="toggle营养" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+      <text>{{nutritionExpanded ? '收起 ▲' : '展开全部 9 项营养 ▼'}}</text>
+    </view>
+
+    <view class="nutri-tip" wx:if="{{nutritionExpanded && sodiumTip}}">{{sodiumTip}}</view>
+  </view>
+
+  <!-- 快捷操作 -->
+  <view class="card">
+    <view class="section-title">快捷操作</view>
+    <view class="quick-grid">
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goRecognize">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/拍照识别.png" mode="aspectFit"></image></view>
+        <text>拍照识别</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goRecommend">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/智能推荐.png" mode="aspectFit"></image></view>
+        <text>智能推荐</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goExercise">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/运动消耗.png" mode="aspectFit"></image></view>
+        <text>运动消耗</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goRecords">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/饮食记录.png" mode="aspectFit"></image></view>
+        <text>饮食记录</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goAssessment">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/健康评测.png" mode="aspectFit"></image></view>
+        <text>健康评测</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goAi">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/营养问答.png" mode="aspectFit"></image></view>
+        <text>营养问答</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goCheckin">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/营养打卡.png" mode="aspectFit"></image></view>
+        <text>营养打卡</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goBudget">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/饮食预算.png" mode="aspectFit"></image></view>
+        <text>饮食预算</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goPlan">
+        <view class="quick-icon"><image class="quick-img" src="/素材/导航栏/菜单.png" mode="aspectFit"></image></view>
+        <text>饮食计划</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goReport">
+        <view class="quick-icon"><image class="quick-img" src="/素材/导航栏/我的.png" mode="aspectFit"></image></view>
+        <text>营养报告</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="goRank">
+        <view class="quick-icon"><image class="quick-img" src="{{quickBase}}/营养排行.png" mode="aspectFit"></image></view>
+        <text>营养排行</text>
+      </view>
+      <view class="quick-item" hover-class="quick-item-pressed" hover-start-time="0" hover-stay-time="120" bindtap="scrollToWater">
+        <view class="quick-icon"><text class="quick-emoji">💧</text></view>
+        <text>饮水记录</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 本周趋势 -->
+  <view class="card" wx:if="{{weekly.length > 0}}">
+    <view class="section-title">本周热量趋势</view>
+    <view class="chart">
+      <view class="chart-bar" wx:for="{{weekly}}" wx:key="date">
+        <view class="bar-fill" style="height: {{item.percent}}%;"></view>
+        <text class="bar-value">{{item.calories}}</text>
+        <text class="bar-label">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+  </view>
+</view>
+
+<!-- 季节小食堂：点菜卡弹层，菜品数据 + 直接加入某一餐 -->
+<view class="dish-sheet-mask" wx:if="{{seasonSheetOpen}}" catchtouchmove="noop" catchtap="closeSeasonSheet">
+  <view class="dish-sheet" catchtap="noop">
+    <view class="dish-sheet-grabber"></view>
+    <scroll-view class="dish-sheet-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="dish-sheet-head">
+        <view class="dish-sheet-art dish-sheet-photo-wrap">
+          <image wx:if="{{seasonDish.imageDisplay || seasonDish.imageFull}}" class="dish-sheet-photo" src="{{seasonDish.imageDisplay || seasonDish.imageFull}}" mode="aspectFill" />
+          <text wx:else class="dish-sheet-emoji">{{seasonDish.emoji || '🍽️'}}</text>
+        </view>
+        <view class="dish-sheet-copy">
+          <view class="dish-sheet-kicker">{{seasonEmoji}} {{seasonName}} · 当季推荐</view>
+          <view class="dish-sheet-name">{{seasonDish.name}}</view>
+          <view class="dish-sheet-reason">{{seasonDish.reason || '当季食材，今天吃正合适'}}</view>
+        </view>
+        <view class="dish-sheet-close" catchtap="closeSeasonSheet" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">×</view>
+      </view>
+
+      <view class="dish-sheet-caption" wx:if="{{seasonDish.servingGrams}}">以下营养均为每100克 · 常见一份约 {{seasonDish.servingGrams}}g（{{seasonDish.servingCalories}}千卡）</view>
+      <view class="dish-fact-grid">
+        <view class="dish-fact {{item.tone}}" wx:for="{{seasonFacts}}" wx:key="key">
+          <text class="dish-fact-value">{{item.value}}</text>
+          <text class="dish-fact-unit">{{item.unit}}</text>
+          <text class="dish-fact-label">{{item.label}}</text>
+        </view>
+      </view>
+
+      <view class="dish-sheet-title">加进今天的哪一餐？</view>
+      <view class="dish-meal-row">
+        <view class="dish-meal-btn" data-type="breakfast" catchtap="addSeasonToMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="dish-meal-emoji">🌅</text>
+          <text class="dish-meal-name">早餐</text>
+          <text class="dish-meal-sub">清淡好消化</text>
+        </view>
+        <view class="dish-meal-btn" data-type="lunch" catchtap="addSeasonToMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="dish-meal-emoji">☀️</text>
+          <text class="dish-meal-name">午餐</text>
+          <text class="dish-meal-sub">主力能量</text>
+        </view>
+        <view class="dish-meal-btn" data-type="dinner" catchtap="addSeasonToMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <text class="dish-meal-emoji">🌙</text>
+          <text class="dish-meal-name">晚餐</text>
+          <text class="dish-meal-sub">少油收尾</text>
+        </view>
+      </view>
+      <view class="dish-sheet-note">加入后会自动计算这一餐的热量、蛋白和花费，也会计入今日预算。</view>
+      <view class="dish-sheet-added" wx:if="{{seasonAddedMeal}}">✓ 已加入{{seasonAddedMeal}}，可以继续加另一餐</view>
+    </scroll-view>
+    <view class="dish-sheet-footer">
+      <button class="btn-3d btn-3d-green dish-sheet-later" catchtap="closeSeasonSheet">
+        {{seasonAddedMeal ? '完成，去看今日营养' : '先看看，等会儿吃'}}
+      </button>
+    </view>
+  </view>
+</view>
+
+<!-- 整份季节菜单：标题点开就是全部菜，每道菜的营养和价钱都摊开 -->
+<view class="season-menu-mask" wx:if="{{seasonMenuOpen}}" catchtouchmove="noop" catchtap="closeSeasonMenu">
+  <view class="season-menu-sheet" catchtap="noop">
+    <view class="dish-sheet-grabber"></view>
+    <view class="season-menu-head">
+      <view>
+        <view class="season-menu-kicker">{{seasonEmoji}} {{seasonName}} · {{weather.condition}}</view>
+        <view class="season-menu-title">{{seasonalTitle}}</view>
+        <view class="season-menu-sub">共 {{seasonalItems.length}} 道 · 点菜名看单道详情，点下面餐次直接加</view>
+      </view>
+      <view class="dish-sheet-close" catchtap="closeSeasonMenu" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">×</view>
+    </view>
+
+    <scroll-view class="season-menu-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+      <view class="season-menu-item" wx:for="{{seasonalItems}}" wx:key="id">
+        <view class="season-menu-top" data-id="{{item.id}}" catchtap="showSeasonDish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
+          <view class="season-menu-art">
+            <image wx:if="{{item.imageDisplay || item.imageFull}}" class="season-menu-photo" src="{{item.imageDisplay || item.imageFull}}" mode="aspectFill" />
+            <text wx:else class="season-menu-emoji">{{item.emoji}}</text>
+          </view>
+          <view class="season-menu-copy">
+            <view class="season-menu-name">{{item.name}}</view>
+            <view class="season-menu-reason">{{item.reason || '当季食材，今天吃正合适'}}</view>
+          </view>
+          <view class="season-menu-price">¥{{item.price}}</view>
+        </view>
+        <view class="season-menu-serving" wx:if="{{item.servingGrams}}">常见一份约 {{item.servingGrams}}g · {{item.servingCalories}} 千卡</view>
+        <view class="season-menu-facts">
+          <view class="season-menu-fact"><text class="f">{{item.calories}}</text><text class="u">千卡/100克</text></view>
+          <view class="season-menu-fact"><text class="f">{{item.protein}}</text><text class="u">g 蛋白/100g</text></view>
+          <view class="season-menu-fact"><text class="f">{{item.carbs}}</text><text class="u">g 碳水/100g</text></view>
+          <view class="season-menu-fact"><text class="f">{{item.fat}}</text><text class="u">g 脂肪/100g</text></view>
+          <view class="season-menu-fact"><text class="f">{{item.fiber}}</text><text class="u">g 纤维/100g</text></view>
+          <view class="season-menu-fact"><text class="f">{{item.vitaminC}}</text><text class="u">mg 维C</text></view>
+          <view class="season-menu-fact"><text class="f">{{item.sodium}}</text><text class="u">mg 钠</text></view>
+        </view>
+        <view class="season-menu-add">
+          <view class="season-add-chip breakfast" data-id="{{item.id}}" data-type="breakfast" catchtap="addSeasonMenuDish" hover-class="tap-press">🌅 早餐</view>
+          <view class="season-add-chip lunch" data-id="{{item.id}}" data-type="lunch" catchtap="addSeasonMenuDish" hover-class="tap-press">☀️ 午餐</view>
+          <view class="season-add-chip dinner" data-id="{{item.id}}" data-type="dinner" catchtap="addSeasonMenuDish" hover-class="tap-press">🌙 晚餐</view>
+        </view>
+      </view>
+      <view class="season-menu-foot">加入后自动计算这一餐的热量、蛋白、碳水、脂肪、纤维和花费。</view>
+    </scroll-view>
+  </view>
+</view>
+
+<view class="loading" wx:if="{{isLoading}}">
+  <text>加载中...</text>
+</view>

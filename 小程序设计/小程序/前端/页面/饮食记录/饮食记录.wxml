@@ -1,0 +1,69 @@
+<view class="container">
+  <!-- 日期选择 -->
+  <view class="date-bar card">
+    <picker mode="date" value="{{currentDate}}" bindchange="onDateChange">
+      <view class="date-picker">
+        📅 {{currentDate}} <text class="text-muted">选择日期</text>
+      </view>
+    </picker>
+    <view class="date-total">
+      <text class="text-muted">今日摄入</text>
+      <text class="total-cal">{{totalCalories}} 千卡</text>
+    </view>
+  </view>
+
+  <!-- 导出给医生：自由选择起止日期，生成 Excel（每日汇总 / 明细 / 档案） -->
+  <view class="card export-card">
+    <view class="export-title">导出给医生</view>
+    <view class="export-sub">先选择要导出的起止日期，再生成 Excel；打开后点右上角「…」即可转发</view>
+
+    <view class="export-range">
+      <text class="range-label">日期范围</text>
+      <view class="range-row">
+        <picker mode="date" value="{{exportStart}}" end="{{exportEnd}}" bindchange="onExportStartChange">
+          <view class="range-pill">📅 {{exportStart}}</view>
+        </picker>
+        <text class="range-sep">至</text>
+        <picker mode="date" value="{{exportEnd}}" start="{{exportStart}}" end="{{today}}" bindchange="onExportEndChange">
+          <view class="range-pill">📅 {{exportEnd}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="export-shortcuts">
+      <text class="shortcut-chip" bindtap="选最近7天">最近 7 天</text>
+      <text class="shortcut-chip" bindtap="选最近30天">最近 30 天</text>
+      <text class="shortcut-chip" bindtap="选本月">本月</text>
+    </view>
+
+    <button class="btn-3d btn-3d-light export-btn export-btn-wide" bindtap="导出Excel" loading="{{exporting}}" disabled="{{exporting}}">
+      导出所选日期
+    </button>
+    <view class="export-tip">示例：开始选本月 1 日，结束选今天，就会导出这段时间的全部记录</view>
+  </view>
+
+  <!-- 记录列表 -->
+  <block wx:if="{{!isLoading}}">
+    <view class="meal-group" wx:for="{{['breakfast','lunch','dinner','snack']}}" wx:key="*this" wx:for-item="type">
+      <view class="group-title" wx:if="{{groupedMeals[type].length > 0}}">
+        {{type === 'breakfast' ? '🌅 早餐' : type === 'lunch' ? '☀️ 午餐' : type === 'dinner' ? '🌙 晚餐' : '🍪 加餐'}}
+      </view>
+      <view class="card meal-item" wx:for="{{groupedMeals[type]}}" wx:key="id" wx:for-item="meal">
+        <view class="meal-header">
+          <text class="meal-cal">{{meal.totalCalories}} 千卡</text>
+          <text class="meal-price" wx:if="{{meal.totalPrice > 0}}">¥{{meal.totalPrice}}</text>
+          <text class="delete-btn" data-id="{{meal.id}}" bindtap="deleteMeal">删除</text>
+        </view>
+        <view class="meal-dishes" wx:if="{{meal.items && meal.items.length}}">
+          <text class="meal-dish" wx:for="{{meal.items}}" wx:key="dishName">{{item.dishName}} ×{{item.portion}}</text>
+        </view>
+        <view class="meal-note text-muted" wx:if="{{meal.note}}">{{meal.note}}</view>
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{meals.length === 0}}">
+      <text>今天还没有饮食记录</text>
+      <button class="btn-3d btn-3d-green btn-primary" style="margin-top:32rpx" bindtap="goRecognize">去拍照记录</button>
+    </view>
+  </block>
+</view>

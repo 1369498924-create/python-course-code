@@ -1,0 +1,97 @@
+<view class="container" wx:if="{{!isLoading}}">
+  <!-- 预算设置 -->
+  <view class="card budget-card">
+    <view class="budget-head">
+      <view>
+        <view class="budget-title">一天餐费 + 每餐上限</view>
+        <view class="text-muted">总预算和早/午/晚可以分开设，互不打架</view>
+      </view>
+      <view class="budget-num">¥{{summary.budget}}</view>
+    </view>
+
+    <view class="budget-input-row">
+      <view class="input-wrap total">
+        <text class="yuan">¥</text>
+        <input class="budget-input" type="digit" placeholder="一天总预算 例如 30" value="{{budgetInput}}"
+               bindinput="onBudgetInput" />
+      </view>
+      <button class="btn-3d btn-3d-green save-btn" bindtap="saveBudget" loading="{{saving}}">保存</button>
+    </view>
+
+    <view class="meal-budget-inputs">
+      <view class="meal-budget-box" wx:for="{{mealTypes}}" wx:for-item="meal" wx:key="key" wx:if="{{meal.key !== 'snack'}}">
+        <text class="meal-budget-label">{{meal.label}}</text>
+        <view class="meal-budget-field">
+          <text class="meal-budget-yuan">¥</text>
+          <input class="meal-budget-input" type="digit" placeholder="不限" data-key="{{meal.key}}"
+                 value="{{meal.key === 'breakfast' ? breakfastInput : (meal.key === 'lunch' ? lunchInput : dinnerInput)}}"
+                 bindinput="onMealBudgetInput" />
+          <text class="meal-budget-edit">✎</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="spent-row" wx:if="{{summary.ready}}">
+      <view class="spent-item">已花 <text class="spent-num">¥{{summary.spent}}</text></view>
+      <view class="spent-item">剩余 <text class="spent-num green">¥{{summary.remaining}}</text></view>
+      <view class="spent-item">今日 <text class="spent-num">{{summary.percent}}%</text></view>
+    </view>
+    <view class="budget-bar" wx:if="{{summary.ready}}">
+      <view class="budget-bar-inner {{summary.percent >= 100 ? 'full' : ''}}" style="width: {{summary.percent}}%;"></view>
+    </view>
+    <view class="budget-tip" wx:if="{{!summary.ready}}">{{summary.message}}</view>
+  </view>
+
+  <!-- 餐次 -->
+  <view class="meal-tabs">
+    <view class="meal-tab {{mealType === item.key ? 'active' : ''}}" wx:for="{{mealTypes}}" wx:key="key"
+          data-key="{{item.key}}" bindtap="switchMeal" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item.label}}</view>
+  </view>
+
+  <view class="meal-budget-line" wx:if="{{summary.ready}}">
+    {{summary.mealTypeText}}上限 <text class="text-primary text-bold">¥{{summary.mealBudget}}</text>
+    <text class="text-muted"> · 已花 ¥{{summary.mealSpent}} / 本餐还剩 ¥{{summary.mealRemaining}}</text>
+    <view class="meal-budget-bar"><view class="meal-budget-bar-inner" style="width: {{summary.mealPercent}}%;"></view></view>
+  </view>
+
+  <!-- 套餐 -->
+  <block wx:if="{{summary.ready}}">
+    <view class="card package-card" wx:for="{{packages}}" wx:key="style">
+      <view class="pkg-head">
+        <view class="pkg-title">
+          <text class="pkg-emoji">{{item.emoji}}</text>
+          <text class="pkg-name">{{item.styleName}}</text>
+          <text class="pkg-over" wx:if="{{item.overBudget}}">超本餐预算</text>
+        </view>
+        <view class="pkg-price">¥{{item.price}}</view>
+      </view>
+      <view class="pkg-desc">{{item.desc}}</view>
+
+      <view class="dish-line" wx:for="{{item.dishes}}" wx:for-item="dish" wx:key="id">
+        <text class="dish-name">{{dish.name}}</text>
+        <text class="dish-kcal">每100克 {{dish.calories}} 千卡 · 一份约{{dish.servingGrams}}g（{{dish.servingCalories}}千卡） · 蛋白 {{dish.protein}}g/100g</text>
+        <text class="dish-price">¥{{dish.price}}</text>
+      </view>
+
+      <view class="pkg-fit">{{item.fitText}}</view>
+      <button class="btn-3d btn-3d-light pkg-btn {{item.overBudget ? 'warn' : ''}}" data-style="{{item.style}}"
+              bindtap="choosePackage" loading="{{applying}}">
+        {{item.overBudget ? '超出本餐建议，仍要选' : '选这个套餐'}}
+      </button>
+    </view>
+
+    <view class="card note-card" wx:if="{{filters.length > 0}}">
+      <view class="note-title">已按你的目标/疾病过滤</view>
+      <view class="filter-line" wx:for="{{filters}}" wx:key="*this">· {{item}}</view>
+    </view>
+    <view class="card note-card">{{note}}</view>
+  </block>
+
+  <view class="card empty-card" wx:else>
+    还没有预算。先填一天总预算，或者把早/午/晚分别填上，系统按每餐上限生成套餐。
+  </view>
+
+  <view class="card link-card" bindtap="goRecords" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">查看今天的饮食记录 →</view>
+</view>
+
+<view class="loading" wx:if="{{isLoading}}">加载中...</view>
