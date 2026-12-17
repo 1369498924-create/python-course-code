@@ -1,92 +1,34 @@
-# ---------- Python 虚拟环境 ----------
-.venv/
-venv/
-env/
-ENV/
-
-# ---------- Python 缓存 ----------
+# ---- Python ----
 __pycache__/
 *.py[cod]
-*$py.class
 *.egg-info/
-.pytest_cache/
-.ipynb_checkpoints/
+.venv/
+venv/
 
-# ---------- IDE / 编辑器 ----------
-.idea/
-.vscode/
-*.iml
-
-# ---------- 敏感配置 ----------
+# ---- 敏感配置 ----
 .env
 .env.*
-*.bak
-*.key
-*.pem
+!.env.example
 
-# ---------- 模型权重（GitHub 单文件上限 100MB，一律不入库） ----------
+# ---- 模型与数据（体积大，按 README 第五节自行准备）----
 后端/模型/
-models/
-*.pth
-*.pt
-*.ckpt
-*.h5
-*.bin
+后端/食物图片/
+后端/上传文件/
+*.gguf
 *.safetensors
+*.bin
+*.h5
 *.msgpack
-*.onnx
-*.pkl
-*.joblib
-*.npy
-*.npz
-
-# ---------- 数据集与样本数据 ----------
-dataset/
-data/
-智科数据集/
-食物图片/
-上传文件/
-*.csv
-*.xlsx
-*.xls
-*.gz
 *.zip
 
-# ---------- 训练 / 推理产物 ----------
-runs/
-_runs/
-outputs/
-outputs_*/
-结果输出/
-实验五输出/
-exp*_output/
-logs/
-wandb/
-*.png
-*.jpg
-*.jpeg
-
-# ---------- 与本项目无关的杂项 ----------
-红楼梦.txt
-琅琊榜.txt
-聊斋志异.txt
-庆余年.txt
-西游记.txt
-甄嬛传.txt
-
-# ---------- 日志与临时文件 ----------
+# ---- 运行时产物 ----
 *.log
-*日志*.txt
-*.tmp
-*.swp
+*.err
+后端/应用/公开资源/messages/files/
+
+# ---- 编辑器与系统 ----
+.idea/
+.vscode/
 .DS_Store
 Thumbs.db
-
-# ---------- 运行时上传数据（用户私信语音、采集图等，含隐私，不入库） ----------
-后端/应用/公开资源/
-
-# ---------- 临时备份文件 ----------
-*.bak_*
-后端/应用/管理控制台/*升级前.html
-# ---------- 小程序素材需要入库（覆盖上面的 *.png / *.jpg 排除） ----------
-!小程序设计/小程序/前端/素材/**
+project.private.config.json
