@@ -59,6 +59,7 @@ INTENSITY_FIELDS = intensity_fields()
 # ---------------- 强度 → MET ----------------
 def run_met(pace_min_per_km: float) -> float:
     """跑步配速转 MET：先把配速换算成时速，再按 ACSM 跑步代谢当量分段表（8.3~14.0）取对应强度。"""
+    # 方法：配速转 MET：先把配速换算成时速，再查 ACSM 跑步代谢当量分段表（8.3~14.0）。
     speed = 60 / max(pace_min_per_km, 0.1)
     if speed <= 8:
         return 8.3
@@ -85,16 +86,19 @@ MET_RULES = {
 
 def kcal_per_min(met: float, weight: float) -> float:
     """每分钟消耗 = MET × 3.5 × 体重(kg) ÷ 200，运动能量消耗的经典换算公式。"""
+    # 方法：每分钟消耗 = MET × 3.5 × 体重(kg) ÷ 200，运动能量消耗的经典换算公式。
     return met * 3.5 * weight / 200
 
 
 def kcal_per_rep(t: dict, weight: float) -> float:
     """自重动作单次消耗：以 65kg 为标准体重归一后的系数乘以实际体重比例。"""
+    # 方法：按个数计的运动：单次消耗 = 每分钟消耗 ÷ 每分钟次数。
     return float(t.get("kcalPerRep") or 0) * (weight / 65)
 
 
 def kcal_per_set(load_kg: float, reps: float, coef: float) -> float:
     """负重动作单组消耗 = 系数 × 负重(kg) × 次数，系数缺省 0.06。"""
+    # 方法：按组计的运动：单组消耗 = 每分钟消耗 × 每组分钟数。
     return (coef or 0.06) * load_kg * reps
 
 
@@ -141,6 +145,7 @@ def save_settings(user_id: int, payload: dict) -> dict:
 # ---------------- 单个运动的换算 ----------------
 def build_plan(t: dict, weight: float, settings: dict) -> dict:
     """按运动类型和强度算出可执行计划：组数、每组次数、总时长和预计消耗，前端运动页直接照着练。"""
+    # 方法：方案生成：按“按时长/按个数/按组”三种模式，用缺口除以单位消耗反推需要做多少。
     plan = {
         "key": t["key"], "name": t["name"], "icon": t.get("icon", ""),
         "group": t.get("group", ""), "mode": t["mode"], "inputUnit": t.get("inputUnit", ""),
@@ -198,6 +203,7 @@ def build_plan(t: dict, weight: float, settings: dict) -> dict:
 
 def compute_needed(plan: dict, surplus: float) -> dict:
     """按今日热量盈余反推要练多少：算出还需要消耗多少千卡，再折算成该运动要练多久或做多少组。"""
+    # 方法：缺口换算：今日净摄入盈余 ÷ 某项运动单位消耗 = 需要完成的量。
     if surplus <= 0 or plan["kcalPerUnit"] <= 0:
         plan["unitsNeeded"] = 0
         return plan
@@ -210,6 +216,7 @@ def compute_needed(plan: dict, surplus: float) -> dict:
 # ---------------- 总览 ----------------
 def build_overview(user_id: int) -> dict:
     """运动总览：今日消耗、本周消耗、饮食摄入、净摄入（吃进去减运动）、最近记录列表和今日计划进度。"""
+    # 方法：总览口径：摄入（用餐记录）− 消耗（运动记录）= 净摄入，再与目标比出盈余或额度。
     today = today_str()
     weight = get_weight(user_id)
     settings = get_settings(user_id)

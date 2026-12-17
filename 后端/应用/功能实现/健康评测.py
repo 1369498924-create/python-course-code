@@ -11,6 +11,7 @@ ASSESSMENT_MAP = {a["key"]: a for a in ASSESSMENTS}
 
 def level_of(score: float) -> dict:
     """分数转等级：按 60/75/85/95 等分档给出等级名、颜色和一句评价，前端结果页的进度条配色用它。"""
+    # 方法：分数分档：按 60/75/85/95 阈值给等级名与配色。
     if score >= 85:
         return {"level": "优秀", "type": "great"}
     if score >= 70:
@@ -38,6 +39,7 @@ def advice_of(assessment: dict, score: float) -> str:
 
 def compute_axes(assessment: dict, answers: dict) -> list[dict]:
     """按每道题的分值算五个维度，得到 0~100 分和风险等级"""
+    # 方法：五维得分：同一维度的题目得分取均值归一化到 0~100，画雷达图用。
     axes = []
     for axis in assessment["radar"]:
         total = 0.0
@@ -57,6 +59,7 @@ def compute_axes(assessment: dict, answers: dict) -> list[dict]:
 
 def grade(assessment: dict, answers: dict) -> dict:
     """提交答卷：校验完整性 → 总分 → 等级 → 建议 → 雷达 → 问题清单"""
+    # 方法：总分评级：各维度加权求总分后套等级表。
     questions = assessment["questions"]
     for i, q in enumerate(questions):
         idx = answers.get(q["id"])

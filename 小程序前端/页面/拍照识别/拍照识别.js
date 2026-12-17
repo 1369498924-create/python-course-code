@@ -23,6 +23,7 @@ function 取份克(dish) {
 }
 
 // 按“份数 × 一份克重”重算这道菜的实际克重和全部营养：菜品库营养按每 100 克存，先换算克重再乘系数；点了“半只/一只”这类固定克重时用指定克重，普通加减份数则始终跟着份数走。
+// 方法：每 100 克折算：克重 × 营养/100 × 份数，整禽类允许按“半只 500g / 一只 1000g”固定克重，普通菜始终跟份数走。
 function recalcDish(dish) {
   const portion = Math.max(0.5, Math.min(10, Number(dish.portion) || 1));
   dish.portion = Math.round(portion * 10) / 10;
@@ -55,6 +56,7 @@ function recalcDish(dish) {
 }
 
 // 汇总这一餐：总热量、蛋白、碳水、脂肪、纤维、钠，以及“营养靠估算的菜数”“库里没有的新菜数”。
+// 方法：整餐汇总：九项营养素累加，同时统计“估算菜数”和“库里没有的新菜数”，给用户提示可信度。
 function summarize(dishes) {
   return {
     totalCalories: Math.round(dishes.reduce((sum, d) => sum + (Number(d.totalCalories) || 0), 0)),
@@ -240,6 +242,7 @@ Page({
   },
 
   // 选一张照片识别：超过 2MB 先压到质量 72 再上传，避免弱网上传超时和后端内存吃紧；压缩失败就用原图。
+  // 方法：压缩上传：超过 2MB 先用 canvas 压到质量 72，弱网下减少上传超时与后端内存压力，压缩失败退回原图。
   chooseImage() {
     wx.chooseMedia({
       count: 1,
@@ -272,6 +275,7 @@ Page({
   },
 
   // 调识别接口：把返回的菜品逐条重算营养，并显示“AI 识别 · 耗时 · 平均置信度”，让用户看到模型真的跑过；没识别出菜品时提示换角度重拍。
+  // 方法：识别结果重算：后端只给每 100 克基准，前端按份量重算实际营养，并展示耗时与平均置信度。
   doRecognize(filePath) {
     this.setData({ recognizing: true, recognized: false, dishes: [] });
     wx.showLoading({ title: '正在识别营养…', mask: true });

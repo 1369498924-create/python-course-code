@@ -43,6 +43,7 @@ def 添加唯一索引(表: str, 索引: str, 字段: str) -> None:
 def 记录用户动态(user_id: int, action: str, target: str = "", detail: str = "",
                 path: str = "", method: str = "", ip: str = "") -> None:
     """记录一条用户行为；日志失败绝不能影响业务请求。"""
+    # 方法：动态流水：把关键操作写进用户动态表（谁、什么时候、做了什么），供后台审计与访客统计。
     if not user_id:
         return
     try:

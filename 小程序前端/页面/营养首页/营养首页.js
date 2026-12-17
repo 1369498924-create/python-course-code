@@ -219,6 +219,7 @@ function 生成问候(hour) {
 }
 
 // 拼一句“季节句 + 天气句”：季节句按季节取，天气句按雨雪、温度、雾霾、昼夜、晴天挑选池子；种子带日期和小时，避免每天同一句。
+// 方法：种子轮换法：日期×31 + 日×3 + 小时×11 + 分钟 + 偏移×7 算出种子，对文案池取模，保证同一时段稳定、隔天换句。
 function 生成暖心话(seasonKey, iconKey, temperature, isDay, month, day, offset) {
   const lines = 季节句子[seasonKey] || 季节句子.autumn;
   const hour = new Date().getHours();
@@ -451,6 +452,7 @@ Page({
   },
 
   // 天气：先读 30 分钟缓存，再定位；拒绝定位就按学校所在城市重庆取天气
+  // 方法：三级取数：先复用进行中的请求（onLoad/onShow 会连点），再看 10 分钟内存缓存，最后看 30 分钟本地缓存——缓存还要核对地区，换城市不复用。
   loadSeasonWeather(force) {
     // onLoad 和 onShow 会连续触发，复用同一个请求，避免天气与季节推荐各打两遍
     if (this._weatherPromise) return this._weatherPromise;
@@ -684,6 +686,7 @@ Page({
   },
 
   // 按季节 + 天气 + 温度拉当季推荐：先摆 4 道，再补 base64 小图（真机可能因 http 域名校验看不到图），全部菜品留在池子里供“换一批”。
+  // 方法：两段取图：先给网络图片地址，再批量取 base64 小图覆盖显示，绕过真机 http 域名校验导致的空白。
   loadSeasonal(weather) {
     const params = {
       season: this.data.seasonKey,
@@ -844,6 +847,7 @@ Page({
   },
 
   // 把后端数据 + 配置表拼成可以直接渲染的数组
+  // 方法：进度算法：摄入 ÷ 目标算百分比并封顶 100%，钠按“不超过”单独标记超标。
   buildNutrients(intake, targets) {
     return NUTRIENT_DEFS.map(def => {
       const value = Number(intake[def.key]) || 0;
@@ -893,6 +897,7 @@ Page({
   },
 
   // 刷新饮水状态：8 杯刻度、毫升数（0–6000 安全区间）、完成百分比、是否达标、最近 6 条记录，并写回本地；同时按情况提示“达标/已撤销/已记录”。
+  // 方法：本地按天存储：毫升数限幅 0–6000，写进 water_log（日期 + 毫升 + 记录），换天自动重置。
   刷新饮水(ml, 提示, records) {
     const 安全毫升 = Math.max(0, Math.min(6000, Math.round(Number(ml) || 0)));
     const cups = Array.from({ length: 8 }, (_, i) => ({ id: i, filled: 安全毫升 >= (i + 1) * 250 }));
@@ -998,6 +1003,7 @@ Page({
   },
 
   // 首页打卡：今天已打过就跳去打卡页看徽章；成功后刷新打卡数据（含徽章预览，避免徽章条突然变空）。
+  // 方法：状态机：已打卡直接跳打卡页，正在请求时忽略连点，成功后整包替换打卡数据（含徽章预览）。
   打卡() {
     if (this.data.checkingIn || (this.data.checkin && this.data.checkin.todayDone)) {
       if (this.data.checkin && this.data.checkin.todayDone) {
@@ -1065,6 +1071,7 @@ Page({
   },
 
   // 拉今日和本周数据：并行请求但用 8 秒兜底（穿透抖动或后端未响应时首页也不能一直白屏）；拼出 9 项营养进度、热量完成度和钠提示，取不到就用一套默认目标兜底。
+  // 方法：并行 + 兜底：Promise.all 同时拉今日与本周，外套 Promise.race 加 8 秒超时，接口抖动时首页也不会一直白屏。
   loadData() {
     // 兜底：接口再慢（穿透抖动、后端未响应）也不能让首页一直白屏，8 秒后先放行
     return Promise.race([

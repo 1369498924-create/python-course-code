@@ -104,6 +104,7 @@ def unread_count(user_id: int) -> int:
 
 def conversations(user_id: int, limit: int = 50) -> dict:
     """会话列表：每个聊天对象只取最后一条，附带未读数"""
+    # 方法：会话列表：按对方聚合最后一条消息与未读数，SQL 分组后取每人的最新一条。
     data = rows(
         """
         SELECT m.*, u.nickname, u.username, u.avatar_url, cf.remark
@@ -149,6 +150,7 @@ def conversations(user_id: int, limit: int = 50) -> dict:
 
 def chat_with(user_id: int, peer_id: int) -> dict:
     """某人和我的聊天记录（进入对话时把对方发来的消息标为已读）"""
+    # 方法：会话读取：按时间倒序取近 N 条再翻转，进入即把对方发来的未读标为已读。
     peer = one(
         "SELECT u.id, u.nickname, u.username, u.avatar_url, "
         "       (SELECT cf.remark FROM `社区关注` cf "
@@ -220,6 +222,7 @@ def send_message(user_id: int, peer_id: int, content: str, message_type: str = "
     """发一条私信：text / emoji / image / voice / file / location / dish / post
     图片、语音、文件先走上传接口拿地址；定位、菜品和帖子分享用 JSON 存展示信息。
     """
+    # 方法：发送校验链：先判关注/互关（图片、文件、定位、菜品需互关），再判账号限制与频次配额，最后按消息类型落库。
     kind = (message_type or "text").strip().lower()
     if kind not in 消息类型:
         raise ValueError("不支持这种消息类型")

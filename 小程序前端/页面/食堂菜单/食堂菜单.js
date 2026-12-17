@@ -192,6 +192,7 @@ Page({
   餐次弹层占位() {},
 
   // 菜单里直接加一道菜到早/午/晚，后端按份量累加营养与价格
+  // 方法：单飞锁：seasonAdding 置位期间拒绝重复点击，防止一次点击写进两条用餐记录。
   addDishToMeal(e) {
     const id = String(e.currentTarget.dataset.id || '');
     const type = e.currentTarget.dataset.type || '';
@@ -278,6 +279,7 @@ Page({
   },
 
   // 按当前全部筛选条件拉菜品：带上范围、排序、分页、价格区间、种类、营养标签、特殊人群、排除过敏原、搜索词；用请求序号丢弃过期响应，并把返回的分面计数（各筛选项还剩多少道）刷到界面上；收起时 5 道、展开后每页 10 道。
+  // 方法：防串页：每次请求自增序号，回来时序号不是最新的就丢弃；筛选条件拼成一个请求，后端顺带返回各筛选项的剩余数量（facet 计数）。
   loadDishes() {
     this.setData({ isLoading: true });
     const size = this.data.expanded ? PAGE_SIZE : COLLAPSED_SIZE;
@@ -369,6 +371,7 @@ Page({
 
   // 手机端对 http 图片有域名校验，可能整张图不显示；这里向后端拿 180px 小图的数据，
   // 只取当前页面 5~10 道，既绕开域名限制，也不会一次传 878 张大图。
+  // 方法：base64 兜底：只给当前页 5–10 道菜取 180px 数据流小图，既避开域名校验，也不会一次拉 800 多张图。
   加载缩略图() {
     const ids = (this.data.dishes || []).map(d => Number(d.id)).filter(Boolean);
     if (!ids.length) return;
@@ -455,6 +458,7 @@ Page({
   },
 
   // 输入时只请求联想词，不立刻搜索
+  // 方法：防抖联想：输入 280ms 后才请求联想词，删空时同步清掉已生效关键词并刷新列表，避免停在旧结果。
   onSearchInput(e) {
     const value = e.detail.value;
     const q = (value || '').trim();

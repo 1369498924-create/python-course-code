@@ -62,6 +62,7 @@ from typing import Any
 
 def 标准份克(name: str = "", kind: str = "") -> int:
     """返回一道菜常见一份的克重估算。"""
+    # 方法：份量查表：先按菜名精确覆盖，再按菜品大类取默认克重（汤 300g、面食 100g 等）。
     name = (name or "").strip()
     if name in 名称份量:
         return 名称份量[name]
@@ -96,6 +97,7 @@ def 份量选项(name: str = "", kind: str = "", calories: float = 0) -> list[di
 
 def 换算(per100: float, grams: float) -> float:
     """把每 100 克营养值换算到指定克重。"""
+    # 方法：份数→克重：份数 × 一份克重；整禽类支持“半只/一只”固定克重，普通菜始终跟份数走。
     try:
         return round(float(per100) * float(grams) / 100.0, 1)
     except (TypeError, ValueError):
@@ -104,6 +106,7 @@ def 换算(per100: float, grams: float) -> float:
 
 def 一份营养(d: dict[str, Any]) -> dict[str, Any]:
     """给菜品对象补齐每 100 克/一份的展示字段。"""
+    # 方法：营养折算：菜品库按每 100 克记录，实际营养 = 每 100 克值 × 克重 ÷ 100。
     name = str(d.get("name") or "")
     kind = str(d.get("kind") or "")
     grams = 标准份克(name, kind)

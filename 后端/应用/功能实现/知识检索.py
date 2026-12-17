@@ -39,6 +39,7 @@ def info() -> dict:
 
 def search(query: str, top_k: int = 2, min_score: float = 0.18) -> list[dict]:
     """按问题检索最相关的知识片段，按相似度阈值过滤后取 top-k，供问答拼上下文。"""
+    # 方法：TF-IDF 检索：sklearn 把问题与知识库都向量化，余弦相似度排序取 top-k。
     b = _load()
     if not b or not query:
         return []
@@ -58,6 +59,7 @@ def search(query: str, top_k: int = 2, min_score: float = 0.18) -> list[dict]:
 
 def context(query: str, top_k: int = 2) -> str:
     """把检索到的片段拼成一段可直接塞进提示词的上下文，带上来源标题。"""
+    # 方法：上下文拼装：把 top-k 知识条目拼成一段事实文本，交给大模型做依据。
     hits = search(query, top_k=top_k)
     if not hits:
         return ""

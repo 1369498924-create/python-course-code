@@ -144,6 +144,7 @@ def _城市坐标(province: str, city: str, district: str = "") -> tuple[float, 
 
 def _图标(text: str) -> tuple[str, str]:
     """没有天气代码时，按中文或英文的描述文字猜图标和场景：优先级从雷、雪、暴雨、雨、雾霾、阴、多云、沙尘到晴。"""
+    # 方法：天气码映射：把各源不同的天气码统一成本地图标键（clear/rain/snow/fog…），前端据此渲染天气舞台。
     low = (text or "").lower()
     if "雷" in text or "thunder" in low:
         return "thunder", "⛈️"
@@ -325,6 +326,7 @@ def current_weather(
     district: str | None = Query(None, max_length=30),
 ):
     """有定位就用定位反查城市；手选城市时按城市/区县取天气；都没有默认重庆。"""
+    # 方法：多源降级取天气：腾讯天气 → open-meteo → wttr.in，任一成功即返回，并缓存 30 分钟；有经纬度时反查区县名。
     use_manual = bool((city or "").strip())
     use_gps = (not use_manual) and lat is not None and lon is not None
     if use_manual:

@@ -73,6 +73,7 @@ def register(body: LoginBody):
 @router.post("/login")
 def login(body: LoginBody):
     """账号密码登录：按账号名查 用户账号，用 安全.verify_password 校验散列密码；若 account_status 不是 active 则按运营/管理员停用处理并带出停用原因，成功则更新登录时间并签发 token。"""
+    # 方法：账号登录：PBKDF2 + 盐校验密码，成功后签发 token 并记一次登录日志。
     username = (body.username or "").strip()
     password = body.password or ""
     user = one("SELECT * FROM `用户账号` WHERE username = :u", {"u": username})
@@ -172,6 +173,7 @@ def _记录登录(user_id: int, action: str = "登录", detail: str = "账号密
 @router.post("/wechat-login")
 def wechat_login(body: WeChatBody):
     """小程序 wx.login 拿到 code 后换 openid；没有 openid 自动建号。"""
+    # 方法：微信登录：code 换 openid，老用户直接登录、新用户自动建号，返回同一套 token 结构。
     session = _微信会话(body.code)
     openid, unionid = session["openid"], session.get("unionid") or ""
     user = one("SELECT * FROM `用户账号` WHERE wechat_openid=:openid", {"openid": openid})
@@ -263,6 +265,7 @@ def reset_password(body: ResetBody):
 @router.post("/change-password")
 def change_password(body: ChangePasswordBody, user_id: int = Depends(current_user_id)):
     """已登录状态下修改密码：必须先校验原密码，再按同一套密码规则校验新密码。"""
+    # 方法：改密码：先校验原密码，再按新盐重算 PBKDF2 摘要写库。
     user = one("SELECT password FROM `用户账号` WHERE id=:uid", {"uid": user_id})
     if not user or not verify_password(body.oldPassword or "", user["password"]):
         raise HTTPException(400, "原密码不正确")
@@ -275,6 +278,7 @@ def change_password(body: ChangePasswordBody, user_id: int = Depends(current_use
 @router.delete("/account")
 def delete_account(body: DeleteAccountBody, user_id: int = Depends(current_user_id)):
     """注销账号：必须再次输入密码，删除该账号的关联数据。"""
+    # 方法：注销：校验密码后按用户 id 级联清理相关数据并把账号置为已注销。
     user = one("SELECT password FROM `用户账号` WHERE id=:uid", {"uid": user_id})
     if not user or not verify_password(body.password or "", user["password"]):
         raise HTTPException(400, "密码不正确，无法注销账号")

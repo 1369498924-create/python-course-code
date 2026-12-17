@@ -21,6 +21,7 @@ class LogBody(BaseModel):
 @router.get("/overview")
 def overview(user_id: int = Depends(current_user_id)):
     """运动总览：今日消耗、本周消耗、净摄入（吃进去减运动消耗）、最近记录列表，计算在 功能实现/运动消耗.build_overview。"""
+    # 方法：运动总览：调运动消耗的 build_overview，用摄入减消耗算净摄入，并按缺口给出每种运动的完成量。
     return {"data": build_overview(user_id)}
 
 

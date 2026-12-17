@@ -192,6 +192,7 @@ def 确保字段() -> None:
 
 def _热度(row: dict) -> float:
     """帖子热度：互动权重 + 时间衰减，返回保留 1 位小数的分数"""
+    # 方法：热度公式：(点赞×3 + 评论×2 + 分享×4 + 浏览人数×0.5) ÷ (发布小时数 + 2)^0.8，时间衰减让新帖有机会。
     created = row.get("created_at")
     if isinstance(created, str):
         try:
@@ -291,6 +292,7 @@ JOIN `用户账号` u ON u.id = p.user_id
 
 def _记录浏览(data: list[dict], viewer_id: int) -> None:
     """一条帖子每个登录用户只记一次浏览；作者看自己的帖子不计浏览"""
+    # 方法：浏览去重：一个用户对一个帖子只记一次，热度里的浏览数按去重人数算，防止反复刷新刷热度。
     if not data:
         return
     with transaction() as conn:
@@ -521,6 +523,7 @@ def _点赞总数(owner_id: int) -> int:
 
 def list_posts(user_id: int, page: int = 1, size: int = 10, sort: str = "latest") -> dict:
     """帖子列表：sort=latest 最新，sort=hot 按互动热度排序"""
+    # 方法：列表查询：按最新/最热排序 + 分页（LIMIT/OFFSET），并批量补作者信息与我的点赞/关注状态。
     page = max(1, page)
     size = max(1, min(size, 30))
     offset = (page - 1) * size
@@ -563,6 +566,7 @@ def create_post(user_id: int, content: str, meal_type: str = "", dish_name: str 
 
 def toggle_like(user_id: int, post_id: int) -> dict:
     """点赞 / 取消点赞，返回最新状态"""
+    # 方法：点赞切换：唯一索引保证一人一帖一条，用 INSERT/ DELETE 影响行数判断是点亮还是取消。
     post = one("SELECT id, user_id FROM `社区帖子` WHERE id = :pid", {"pid": post_id})
     if not post:
         raise LookupError("这条分享已经不在了")
@@ -774,6 +778,7 @@ def _榜单数据(limit: int = 10, metric: str = "heat") -> list[dict]:
 
 def _保存榜单快照(d: date, items: list[dict], metric: str = "heat") -> None:
     """保存某天的榜单；同一天多次刷新只覆盖为最新版本，历史日期不动"""
+    # 方法：榜单快照：每日把热度前 N 归档进 community_rank_history，历史榜可回看。
     execute(
         """
         INSERT INTO `榜单历史` (rank_date, metric, items)
@@ -925,6 +930,7 @@ def my_posts(user_id: int, page: int = 1, size: int = 10) -> dict:
 
 def user_profile(viewer_id: int, target_id: int, page: int = 1, size: int = 10) -> dict:
     """别人主页：公开资料、社交数据、关注关系、TA 发布的帖子"""
+    # 方法：主页聚合：资料 + 关系 + 统计 + 帖子一次返回，按对方隐私开关裁剪可见字段。
     target = one(
         "SELECT id, nickname, username, avatar_url, worn_badge, created_at, "
         "profile_incognito, show_likes, show_following, show_followers, allow_profile_view, "

@@ -125,6 +125,7 @@ def _达标备注(每日: dict, targets: dict) -> str:
 
 def 导出(user_id: int, start: str | None = None, end: str | None = None):
     """返回 (xlsx字节, 文件名, 餐次条数, 明细条数)"""
+    # 方法：Excel 生成：openpyxl 写三张表（每日汇总、饮食明细、档案与说明），表头样式与列宽统一设置，附达标粗标与免责声明。
     起, 止 = _日期范围(start, end)
 
     record_rows = rows(

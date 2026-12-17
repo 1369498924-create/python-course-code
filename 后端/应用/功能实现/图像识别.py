@@ -266,6 +266,7 @@ def _load_classifier() -> bool:
 
 def _trained_predict(image_bytes: bytes, top_k: int = 3) -> tuple[list[dict], list[dict], bool] | None:
     """本地训练模型优先：分类头概率 + 图片特征库最近邻互相校验"""
+    # 方法：双通道一致性校验：本地微调分类头 softmax 概率 + CLIP 特征 KNN 最近邻相似度，两路指向同一道菜且都过阈值才判定可信（高置信时走快速通道跳过后续链路）。
     if not _load_classifier():
         return None
     import torch
@@ -508,6 +509,7 @@ def _dish_payload(d: dict, confidence: float, reason: str) -> dict:
 
 def _clip_predict(image_bytes: bytes, top_k: int) -> tuple[list[dict], list[dict]]:
     """CLIP 零样本预测：把菜品名拼成中文提示词做成文本特征，和图片特征算相似度取 top-k；配合菜品池指纹做缓存。"""
+    # 方法：中文 CLIP 零样本：图像特征与预编码的菜名文本特征做点积 × logit_scale，softmax 得各类概率后取 top-k。
     import torch
     from PIL import Image
 
@@ -545,6 +547,7 @@ def _clip_predict(image_bytes: bytes, top_k: int) -> tuple[list[dict], list[dict
 
 def _mobilenet_predict(image_bytes: bytes, top_k: int = 5) -> list[tuple[str, float]]:
     """MobileNet 直接分类取 top-k（ImageNet 类别名），只作为识别不出具体菜时的兜底线索。"""
+    # 方法：MobileNetV3 前向推理 + softmax 取 top-k（ImageNet 1000 类）。
     import torch
     from PIL import Image
 
@@ -560,6 +563,7 @@ def _mobilenet_predict(image_bytes: bytes, top_k: int = 5) -> list[tuple[str, fl
 
 def _mobilenet_fallback(image_bytes: bytes) -> tuple[list[dict], list[dict]]:
     """把 MobileNet 的 ImageNet 类别按关键词映射到本地菜品（如 rice → 米饭），再走 _dish_payload 组装结果。"""
+    # 方法：ImageNet 类别关键词映射：把 rice/noodle 这类英文类别按词表映射到本地菜品，再查库组装营养。
     predictions = _mobilenet_predict(image_bytes)
     dishes = _dish_rows()
     hits: dict[int, dict] = {}
@@ -595,6 +599,7 @@ _识别缓存秒 = 600
 
 def recognize(image_bytes: bytes) -> dict:
     """同一张图 10 分钟内直接复用结果：反复拍照/重试同一张图时不再等模型。"""
+    # 方法：缓存加速：图片内容哈希 + 菜品池指纹组成缓存键，同一张图、同一个菜品库直接命中。
     digest = hashlib.sha1(image_bytes).hexdigest()
     cached = _识别缓存.get(digest)
     if cached and time.time() - cached[0] < _识别缓存秒:
@@ -609,6 +614,7 @@ def recognize(image_bytes: bytes) -> dict:
 
 def _recognize_uncached(image_bytes: bytes) -> dict:
     """不带缓存的主识别链路：本地训练模型 → CLIP 零样本 → 本地视觉大模型 → MobileNet 兜底，任一级给出可信结果就返回，都没有则返回空结果并说明原因。"""
+    # 方法：四级级联识别：本地训练模型 → CLIP 零样本 → 本地视觉大模型（Qwen2.5-VL）→ MobileNet 兜底，任一级可信即返回。
     started = time.time()
 
     if VISION_BACKEND == "off":

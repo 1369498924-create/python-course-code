@@ -20,6 +20,7 @@ _登录失败: dict[str, list[float]] = defaultdict(list)
 
 def admin_auth(request: Request) -> dict:
     """管理端支持两种凭证：网页登录得到的 Bearer token，或脚本使用的强密钥。"""
+    # 方法：管理员鉴权：独立的管理员 token 依赖注入，普通用户 token 不能进后台。
     auth = request.headers.get("authorization", "")
     if auth.startswith("Bearer "):
         return decode_admin_token(auth[7:].strip())
@@ -282,6 +283,7 @@ def list_user_activities(user_id: int = 0, days: int = 0, keyword: str = "",
 def overview():
 
     """管理台首页总览：一次查出用户数、用餐记录数、菜品数、待审核提交、被限制账号数，外加每个用户的用餐数/总热量/活跃度/最近动作、菜品分类分布、热量区间分布和点单次数 Top10，前端图表直接用。"""
+    # 方法：后台总览：用户数、菜品数、记录数、问答量用聚合 SQL 一次查全。
     stat = {
         "users": one("SELECT COUNT(*) AS c FROM `用户账号`")["c"],
         "meals": one("SELECT COUNT(*) AS c FROM `三餐记录`")["c"],
@@ -407,6 +409,7 @@ async def clear_user_meals_body(request: Request):
 @router.post("/clear-user-meals/{user_id}")
 def clear_user_meals(user_id: int):
     """按路径参数清空某个用户的用餐记录。"""
+    # 方法：危险操作：清空指定用户用餐记录，先校验目标用户再按用户 id 删除，保留账号本身。
     return _clear_user_meals(user_id)
 
 
@@ -697,6 +700,7 @@ class 审核通过请求(BaseModel):
 @router.post("/dish-submissions/{submission_id}/approve")
 def approve_dish_submission(submission_id: int, overrides: 审核通过请求 | None = None):
     """审核通过：可带管理员修正后的字段入库，再标记这条提交已通过"""
+    # 方法：投稿审核：通过时把投稿内容写进菜品库并标记已审，驳回只改状态与理由。
     from .菜品查询接口 import 确保提交表, _提交标签
     确保提交表()
     item = one("SELECT * FROM `菜品提交` WHERE id = :id", {"id": submission_id})

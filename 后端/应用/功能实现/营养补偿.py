@@ -93,6 +93,7 @@ def _昨日摄入(user_id: int, 日期: str) -> dict:
 
 def 评估(user_id: int) -> dict:
     """算昨天的完成度、差额清单。返回给提示弹窗直接用"""
+    # 方法：结余评估：昨日摄入与目标逐项比较，阈值放宽 ±10%，分出“吃少了/吃多了”。
     昨日 = (date.today() - timedelta(days=1)).isoformat()
 
     档案 = one("SELECT height, weight, age FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
@@ -174,6 +175,7 @@ def 今日记录(user_id: int) -> dict | None:
 
 def 提示(user_id: int) -> dict:
     """小程序第二天打开时调；只该弹一次"""
+    # 方法：提示分级：完成度 ≥80 分只弹鼓励，低于则让用户选择是否补偿。
     if 今日记录(user_id):
         return {"show": False, "reason": "今天已经选过了"}
 
@@ -223,6 +225,7 @@ def 提示(user_id: int) -> dict:
 
 def 决定(user_id: int, 接受: bool) -> dict:
     """用户点「加进今天」或「不用」；两种都落一条，保证当天不再弹"""
+    # 方法：补偿落库：写一条 nutrition_plans，今天的每日目标与推荐据此叠加差额（蛋白最多补 40%、纤维最多 8g）。
     ev = 评估(user_id)
     items = ev.get("items", []) if (接受 and ev.get("ready")) else []
     今日 = date.today().isoformat()

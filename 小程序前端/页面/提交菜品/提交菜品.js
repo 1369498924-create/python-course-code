@@ -161,6 +161,7 @@ Page({
   },
 
   // 上传图片拿回服务器地址写进表单；预览用本地临时路径，避免 http 图片域名被拦时看起来像没上传成功。
+  // 方法：上传回填：拿服务器地址写进表单，预览仍用本地临时路径，避免刚上传却因域名限制看不到图。
   uploadImage(filePath) {
     this.setData({ uploading: true });
     api.uploadCommunityImage(filePath).then(res => {
@@ -245,6 +246,7 @@ Page({
   },
 
   // 提交菜品：先校验是否登录、图片是否传完、菜名是否为空、图片是否真上传成功、16 个数值字段是否都是非负数字，再统一转成数字提交；成功后清空表单、重置勾选并刷新“我的提交”。
+  // 方法：前置校验链：登录 → 图片上传完成 → 菜名非空 → 16 个数值字段均为非负数字，全部通过才转数字提交。
   submit() {
     if (!app.globalData.token) {
       wx.showToast({ title: '请先登录', icon: 'none' });

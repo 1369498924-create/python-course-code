@@ -61,6 +61,7 @@ Page({
   },
 
   // 账号密码提交：先校验同意隐私、账号密码非空、注册时两次密码一致，再按当前模式调登录或注册接口；失败把后端中文提示直接 toast。
+  // 方法：校验链：同意隐私 → 账号密码非空 → 注册时两次密码一致 → 再按模式调登录或注册，后端中文提示直接 toast。
   submit() {
     if (this.data.submitting || !this.requireAgreement()) return;
     const { username, password, confirmPassword, isRegister } = this.data;
@@ -99,6 +100,7 @@ Page({
   },
 
   // 微信一键登录：先校验隐私同意和微信是否可用（不可用时弹窗说明要配 AppID/Secret），再 wx.login 拿 code 换后端登录态。
+  // 方法：一键登录：先查后端微信配置是否可用，再 wx.login 拿 code 换登录态，避免按钮点了没反应。
   wechatLogin() {
     if (!this.requireAgreement()) return;
     if (!this.data.wechatEnabled) {

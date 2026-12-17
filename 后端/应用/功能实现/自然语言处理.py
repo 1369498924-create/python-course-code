@@ -59,6 +59,7 @@ _残句 = r"[，。,.！!？?、\s]|多少|几卡|热量|千卡|卡路里|营养
 
 def _猜菜名(text: str) -> str:
     """从「想吃红烧肉」里取出「红烧肉」；取不到返回空串"""
+    # 方法：菜名识别：菜品库名称做包含匹配与最大公共子串匹配，取最长的命中项。
     for verb in _菜动词:
         i = text.find(verb)
         if i < 0:
@@ -92,6 +93,7 @@ def 是非食物(name: str) -> bool:
 
 def dish_names() -> list[str]:
     """菜品名列表（带缓存），近菜匹配和猜菜名都从这份清单里找。"""
+    # 方法：菜名词表：从菜品库读出全部菜名，供实体抽取与近菜匹配使用。
     global _dish_names
     if _dish_names is None:
         _dish_names = [r["name"] for r in rows("SELECT name FROM `菜品` ORDER BY LENGTH(name) DESC")]
@@ -100,6 +102,7 @@ def dish_names() -> list[str]:
 
 def parse(text: str) -> dict:
     """把一句自然语言解析成结构：意图（问热量 / 记录饮食 / 查营养 / 闲聊）、菜名、餐次、数量、克重，识别不了就返回空结构交给上层兜底。"""
+    # 方法：意图识别：jieba 分词后按关键词规则表匹配（先具体后宽泛），同时抽出菜名实体与数量。
     text = (text or "").strip()
     tokens = [t for t in jieba.lcut(text) if t.strip()]
 

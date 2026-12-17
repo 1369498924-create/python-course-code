@@ -150,6 +150,7 @@ Page({
   },
 
   // 拉帖子列表（每页 10 条，重置时从第 1 页开始）：补图片地址、算还有没有更多，加载完顺便去定位要跳转的目标帖子。
+  // 方法：分页拉取：每页 10 条，重置时从第 1 页开始，补全图片地址后算 hasMore，并顺带定位分享进来的目标帖子。
   loadPosts(reset) {
     const page = reset ? 1 : this.data.page + 1;
     this.setData({ loading: true });
@@ -222,6 +223,7 @@ Page({
   },
 
   // 把榜单结果铺开：列表补图、记日期文案、是否今天、是否老库/缺数据标记。
+  // 方法：榜单渲染：补图、标日期文案、标“今天”、标老库/缺数据，保证日期切换和榜单内容一致。
   applyRank(res) {
     const d = res || {};
     this.setData({
@@ -251,6 +253,7 @@ Page({
 
   // 手机端 <image> 直接加载局域网 HTTP 图片偶尔会被域名/网络策略拦掉；
   // 失败时用 wx.request 把原图下载到本地临时目录，再换成本地路径显示。
+  // 方法：下载重试：http 图片被域名策略拦掉时，用 request 下到本地临时文件再显示，同一张图只重试一次。
   社区图片失败(e) {
     const id = Number(e.currentTarget.dataset.id) || 0;
     const url = String(e.currentTarget.dataset.url || '');

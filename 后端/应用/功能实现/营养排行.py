@@ -62,6 +62,7 @@ def _有记录日期(limit: int = 30):
 
 def _日榜(day: str, user_id: int, limit: int = 10):
     """日榜打分：每人按热量、蛋白、碳水、脂肪、纤维与目标值的接近程度算达成率，加权总分后排名，返回前 N 名和当前用户名次。"""
+    # 方法：日榜打分：热量缺口 + 蛋白质达标率（封顶 100%）+ 其他营养素达成度加权求和后排序。
     day = _日期(day)
     按人: dict[int, dict] = {}
     targets_cache: dict[int, dict | None] = {}
@@ -136,6 +137,7 @@ def _日榜(day: str, user_id: int, limit: int = 10):
 
 def _总榜(days: int, user_id: int):
     """总榜打分：把最近 N 天每天的达成分累加平均，记录天数不足的按实际天数折算，衡量长期习惯。"""
+    # 方法：总榜口径：先取每个有记录日期的日榜前 10，再按累计分排序取前 10，避免只算一天。
     dates = _有记录日期(days)
     if not dates:
         empty = {"userId": user_id, "rank": 0, "nickname": "", "avatar": "", "days": 0,
@@ -221,4 +223,5 @@ def 总榜(days: int, user_id: int) -> dict:
 
 def 汇总(user_id: int) -> dict:
     """兼容旧调用：默认返回今天的日榜。"""
+    # 方法：汇总视图：日榜 + 我的名次 + 与前一名差距一起返回，前端一次渲染。
     return 日榜(None, user_id)

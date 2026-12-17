@@ -94,6 +94,7 @@ def _image_data_url(image_bytes: bytes) -> str:
 
 def recognize_dishes(image_bytes: bytes, candidates: list[str] | None = None) -> dict | None:
     """让本地视觉模型识别画面里的菜名和份量，返回 JSON（不在这里估算营养）"""
+    # 方法：视觉大模型识别：图片转 data URL 发给本地 Qwen2.5-VL-3B，提示词约束输出 JSON，再正则抽取菜品与置信度。
     if not available():
         return None
     prompt = """你是校园食堂的餐盘识别助手。只识别照片里真实可见的食物，不要臆造。
@@ -131,6 +132,7 @@ JSON 格式：
 def estimate_nutrition(name: str, portion: float = 1.0, grams: float = 0.0,
                        scene: str = "") -> dict | None:
     """让本地视觉模型（纯文本模式）估算一道新菜的营养"""
+    # 方法：营养估算：同一模型按菜名与份量输出营养 JSON，作为菜品库查不到时的兜底。
     if not available():
         return None
     prompt = f"""请估算一道食堂菜“这一盘”的总营养，不是每 100 克。

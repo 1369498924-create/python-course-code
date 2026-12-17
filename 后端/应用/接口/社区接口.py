@@ -54,12 +54,14 @@ def _文案转错误(exc: Exception) -> HTTPException:
 @router.get("/posts")
 def get_posts(page: int = 1, size: int = 10, sort: str = "latest", user_id: int = Depends(current_user_id)):
     """帖子列表：sort=latest 最新 / sort=hot 最热"""
+    # 方法：帖子列表：分页 + 最新/最热排序，批量补作者名与我的点赞/关注状态，按作者隐私裁剪显示名。
     return 社区功能.list_posts(user_id, page=page, size=size, sort=sort)
 
 
 @router.post("/posts")
 def post_create(body: 发布内容, user_id: int = Depends(current_user_id)):
     """发布今天吃了什么"""
+    # 方法：发帖：先断言账号未被禁言（社区发言限制），再校验字数与图片地址后落库。
     try:
         return 社区功能.create_post(
             user_id,
@@ -82,6 +84,7 @@ def get_comments(post_id: int, user_id: int = Depends(current_user_id)):
 @router.post("/posts/{post_id}/comments")
 def post_comment(post_id: int, body: 评论内容, user_id: int = Depends(current_user_id)):
     """发表评论或回复：先写 社区评论，再分别给楼主发“评论”通知、给被回复的人发“回复”通知；通知整段用 try 包住，通知失败不能让评论本身失败。"""
+    # 方法：评论：断言可发言 + 内容非空 + 长度限制，写评论表并把帖子评论数 +1。
     try:
         result = 社区功能.add_comment(user_id, post_id, body.content, body.parentId, body.imageUrl)
         content_text = body.content or ('[图片]' if body.imageUrl else '')

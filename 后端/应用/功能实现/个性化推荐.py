@@ -190,6 +190,7 @@ def _健康判断(dish: dict, tags: list[str], rules: dict) -> tuple[float, list
 
 def _gap_vector(intake: dict, targets: dict) -> np.ndarray:
     """每个营养素还差多少（0~1，按目标归一化）"""
+    # 方法：缺口向量法：目标减已摄入，负值截 0 后整体归一化，得到“今天还缺什么”的方向。
     v = []
     for key in FEATURES:
         gap = 1 - num(intake.get(key)) / max(targets[key], 1)
@@ -199,12 +200,14 @@ def _gap_vector(intake: dict, targets: dict) -> np.ndarray:
 
 def _dish_vector(dish: dict, targets: dict) -> np.ndarray:
     """菜品能满足多少（按目标归一化，超过目标按 1 记，避免一份菜把整个缺口填满）"""
+    # 方法：营养特征向量：每 100 克营养 × 份量克重 ÷ 100，再归一化，让不同克重的菜可比。
     v = [min(num(dish[FIELD_MAP[key]]) / max(targets[key], 1), 1.0) for key in FEATURES]
     return np.array(v, dtype=float)
 
 
 def _cosine(a: np.ndarray, b: np.ndarray) -> float:
     """两个营养向量的夹角余弦：把「今日还缺什么」和「这道菜能补什么」都归一成向量后比贴合程度，结果 0~1，越接近 1 越对症。"""
+    # 方法：余弦相似度：numpy 点积 ÷ 两个向量模长，取值 0~1，越接近 1 越贴合营养缺口。
     na, nb = np.linalg.norm(a), np.linalg.norm(b)
     if na == 0 or nb == 0:
         return 0.0
@@ -213,6 +216,7 @@ def _cosine(a: np.ndarray, b: np.ndarray) -> float:
 
 def _co_occurrence() -> dict[int, dict[int, int]]:
     """菜品共现：同一顿饭里一起出现的次数（跨账号统计，用来做协同过滤）"""
+    # 方法：协同过滤：SQL 按“同一餐次”自连接统计菜品共现次数（跨账号），常一起点的菜互相加分。
     items = rows("SELECT meal_record_id, dish_name FROM `餐次明细`")
     by_record: dict[int, set[str]] = {}
     for r in items:
@@ -250,6 +254,7 @@ def _搭配均衡(scored: list[dict]) -> list[dict]:
     """头几道推荐要能配成一顿：主食最多一道，同类菜（两道面食）不挤在最前面。
     只调整顺序，不改分数，保证页面第一屏就是「主食 + 荤 + 素」这种能直接照着打的搭配。
     """
+    # 方法：搭配均衡规则：按荤菜/素菜/主食三类计数，一餐全是主食或全是荤时用后面候选替换。
     if len(scored) <= 1:
         return scored
 
@@ -280,6 +285,7 @@ def _搭配均衡(scored: list[dict]) -> list[dict]:
 
 def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool: bool = False) -> dict:
     """全天推荐主流程：读健康档案和忌口规则 → 菜品池按健康限制打分并剔除不能吃的 → 用今日已摄入算营养缺口向量 → 每道菜综合余弦贴合度、协同过滤（常一起点的菜互相加分）和静态推荐度打分 → 按早午晚名额分配并去重 → 最后做搭配均衡，避免一餐全荤或全是主食。with_pool 为真时把候选池一起返回，便于调试和答辩演示。"""
+    # 方法：加权综合打分：余弦贴合度 + 共现协同 + 静态推荐度 + 偏好加分 − 忌口/疾病扣分，先硬过滤再排序。
     profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not profile or not profile.get("height"):
         return {
@@ -624,6 +630,7 @@ def recommend_meal(user_id: int, meal_type: str = "lunch",
                    extra_allergies: list[str] | None = None,
                    skip_meals: str = "") -> dict:
     """三餐推荐：早餐不推米饭，午餐主力，晚餐清淡；漏餐顺延到下一餐。"""
+    # 方法：分餐次名额分配：按早/午/晚名额取 TopN，跨餐去重并避免与最近几天重复。
     from datetime import datetime
 
     meal_type = meal_type if meal_type in 餐次中文 else "lunch"

@@ -87,6 +87,7 @@ def 归一化(term: str, kind: str) -> dict | None:
     例：输入“1型糖尿病”必须落到 1型糖尿病，不能因为字典里“糖尿病”排在前面
     就归一到普通糖尿病；输入“我有高血压肾病”则优先落到高血压肾病而不是高血压。
     """
+    # 方法：别名归一化：用户自定义输入（如“血糖高”）按别名/关键词映射到标准疾病或限制项，映射不到也保留原文。
     s = (term or "").strip()
     if not s:
         return None
@@ -197,6 +198,7 @@ def _规则表(kind: str, keys: list[str]) -> list[dict]:
 
 def 规则(profile: dict) -> dict:
     """返回可直接用于菜单/推荐的规则上下文"""
+    # 方法：规则表：疾病/饮食限制/特殊人群/过敏原到可执行过滤条件的字典，硬过滤只用于明确禁忌，避免把菜单筛空。
     labels = 归一化标签(profile)
     rules: list[dict] = []
     seen: set[str] = set()
@@ -256,6 +258,7 @@ def 评估菜(d: dict, ctx: dict) -> tuple[bool, float, list[str], str]:
 
     排除原因是空字符串时表示保留；非空时前端/推荐直接屏蔽。
     """
+    # 方法：菜品评估：菜品标签与名称命中规则表 → 分为硬过滤（过敏原、明确禁忌）与扣分（钠脂偏高）两档。
     name = d.get("name") or ""
     tags = _标签集合(d)
     allergens = set(parse_tags(d.get("allergens")))

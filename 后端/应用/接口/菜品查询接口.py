@@ -60,6 +60,7 @@ class 缩略图请求(BaseModel):
 @router.post("/thumbs")
 def dish_thumbs(body: 缩略图请求):
     """批量返回菜单缩略图 data URI，只给当前页的少量菜品，避免整表返回过大"""
+    # 方法：缩略图批量生成：Pillow 缩放成 180px 后转 base64 数据流，内存缓存按 (图片, 宽度) 命中，绕过真机 http 图片域名限制。
     ids = [int(x) for x in (body.ids or [])][:20]
     return {"data": {str(i): _菜品缩略图(i) for i in ids}}
 
@@ -217,6 +218,7 @@ TAG_DEFS = META["TAG_DEFS"]
 
 def parse_nutri_tags(value) -> list[str]:
     """把库里逗号串形式的营养标签解析成列表，同时兼容中文逗号和顿号。"""
+    # 方法：营养标签推断：按热量、蛋白、脂肪、钠的阈值自动打“低脂/高蛋白/低钠”等标签。
     if not value:
         return []
     return [x for x in str(value).replace("，", ",").replace("、", ",").split(",") if x]
@@ -475,6 +477,7 @@ def 初始化菜品数据() -> None:
 
 def to_item(d: dict) -> dict:
     """把 菜品 表的一行转成前端结构：下划线字段改驼峰、标签拆成数组、数值统一成数字，再把 份量估算.一份营养 的结果（一份大概多少克、多少千卡）叠上去。"""
+    # 方法：行转前端对象：营养按份量折算、标签串解析成数组、价格与热量补齐默认值。
     base = {
         "id": d["id"], "name": d["name"], "category": d["category"], "kind": d.get("kind") or "",
         "nutriTags": parse_nutri_tags(d.get("nutri_tags")),
@@ -530,6 +533,7 @@ def meta(user_id: int = Depends(current_user_id)):
 def suggest(q: str = Query("", min_length=1, max_length=30), limit: int = Query(8, ge=1, le=20),
             user_id: int = Depends(current_user_id)):
     """搜索联想：中文包含 + 全拼/首字母前缀，如 ji → 鸡蛋灌饼、鲫鱼豆腐汤、家常豆腐"""
+    # 方法：搜索联想：菜名包含匹配 + 拼音全拼/首字母匹配，按热度与长度排序取前若干条。
     keyword = q.strip().lower()
     if not keyword:
         return {"data": []}
@@ -579,6 +583,7 @@ def list_dishes(
     user_id: int = Depends(current_user_id),
 ):
     """菜单主接口：先用 SQL 按分类和关键词取基础池，再在 Python 里做健康档案硬过滤（safe 模式下列出不能吃的菜并计数）、种类/营养标签/特殊人群/过敏原筛选；每个筛选按钮的数量都按“除自己以外”的条件重算，保证点任意按钮后的数字都真实；最后按价格区间统计分布、按价格或推荐分排序、可选分页返回。"""
+    # 方法：多条件筛选：种类/营养标签/特殊人群/价格区间/排除过敏原/关键词拼成 SQL 条件，分页取数，并额外算每个筛选项的剩余菜品数（facet 计数）。
     sql = "SELECT * FROM `菜品` WHERE 1 = 1"
     params: dict = {}
 
@@ -773,6 +778,7 @@ def to_submission(row: dict) -> dict:
 @router.post("/submissions")
 def submit_dish(body: 菜品提交请求, user_id: int = Depends(current_user_id)):
     """普通用户提交未收录菜品，进入待审核；管理员通过后才写入 dishes"""
+    # 方法：投稿校验：字段类型与范围校验，营养留空时调本地估算模型补，写进投稿表等后台审核。
     确保提交表()
     name = (body.name or "").strip()
     if not name:

@@ -98,6 +98,7 @@ def info() -> dict:
 
 def _call(user_text: str, temperature: float, system: str | None = None) -> str | None:
     """统一的大模型调用入口：按 OpenAI 兼容协议发请求，超时、HTTP 错误、返回空都返回 None 交给上层兜底，绝不把异常抛到接口层。"""
+    # 方法：本地推理调用：走 llama.cpp 的 OpenAI 兼容 /v1/chat/completions 接口，本机 7B 模型，不访问云端。
     url = LLM_BASE_URL.rstrip("/") + "/chat/completions"
     payload = {
         "model": LLM_MODEL,
@@ -166,6 +167,7 @@ def 点评(dish: str, facts: str = "") -> str | None:
 
 def chat(message: str, facts: str, required: list[list[str]] | None = None) -> str | None:
     """调用大模型；回答漏关键事实时用更低温度重试一次，仍漏才返回 None 走模板。"""
+    # 方法：问答主链路：知识检索取事实 → 拼真实数据注入提示词 → 本地模型生成 → 失败退回模板化回答。
     if not available():
         return None
 

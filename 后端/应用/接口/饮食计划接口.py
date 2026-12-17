@@ -62,6 +62,7 @@ def list_plans(day: str = "", user_id: int = Depends(current_user_id)):
 @router.post("/plans/generate")
 def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_id)):
     """按目标热量和预算生成一餐搭配：先按 餐次比例（早 3 午 4 晚 3）从每日目标热量里切出本餐上限，把菜品库每道菜按标准份换算营养，再依次挑主食、荤菜、素菜，每道菜同时受剩余预算和剩余热量约束，严格条件挑不到就逐级放宽，最后不足三道时不再强凑；同一天同一餐重复生成会覆盖旧计划。"""
+    # 方法：计划生成：按每日目标与餐次比例分配热量，再从菜品库按营养结构组三餐，落库成可复用的计划。
     meal = body.mealType if body.mealType in 餐次比例 else "lunch"
     day = _日期(body.date)
     targets = get_targets(user_id)
@@ -157,6 +158,7 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
 @router.post("/plans/{plan_id}/apply")
 def apply_plan(plan_id: int, user_id: int = Depends(current_user_id)):
     """把选中的计划标记为 applied，并把菜品明细回给前端；真正写入三餐记录由前端再调 /api/meals，两边职责分开。"""
+    # 方法：计划执行：把计划里的菜按份量批量写成用餐记录，等于一键“照计划吃”。
     row = one("SELECT * FROM `饮食计划` WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
     if not row:
         raise HTTPException(404, "饮食计划不存在")

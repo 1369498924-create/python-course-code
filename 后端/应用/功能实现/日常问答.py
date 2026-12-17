@@ -53,6 +53,7 @@ def _最近天气() -> dict | None:
 
 def 回答(message: str) -> str | None:
     """日常问题规则回答：日期、星期、时间、今天天气、吃什么这类不需要模型的固定问题，命中就直接给话术；没命中返回 None，交给大模型回答。"""
+    # 方法：规则直答：日期/星期/时间读系统时钟、天气读缓存，命中即返回，不进模型也不进模板，毫秒级响应。
     text = (message or "").strip()
     if not text or len(text) > _最长:
         return None

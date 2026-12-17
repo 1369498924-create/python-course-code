@@ -75,6 +75,7 @@ def 状态(user_id: int) -> dict:
 
 def 断言可发言(user_id: int) -> None:
     """社区发帖 / 评论 / 分享前调用，被限制就抛 PermissionError（接口层转 403）"""
+    # 方法：发言拦截：禁言到期时间与数据库 NOW() 比较，未到期直接抛错。
     try:
         info = 状态(user_id)
     except LookupError:
@@ -88,6 +89,7 @@ def 断言可发言(user_id: int) -> None:
 
 def 断言可私信(user_id: int) -> None:
     """发送私信前调用"""
+    # 方法：私信拦截：私信封禁到期时间同样交给数据库比较，历史会话不受影响。
     try:
         info = 状态(user_id)
     except LookupError:

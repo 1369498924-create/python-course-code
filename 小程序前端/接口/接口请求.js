@@ -37,6 +37,7 @@ function 等待后端地址() {
 
 // 所有接口的统一出口：先等后端地址探测完成，再带上 token 发请求；
 // 文件里下面那 90 多个 API 全部转调这里，所以超时、鉴权头、错误格式只需在这维护一份。
+// 方法：统一出口：先等后端地址探测完成，拼 baseUrl 与 Bearer token，60 秒超时，错误统一成中文提示，90 多个 API 都走这一处。
 function request(options) {
   return 等待后端地址().then(() => new Promise((resolve, reject) => {
     const current = getApp();

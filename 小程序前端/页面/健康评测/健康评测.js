@@ -195,6 +195,7 @@ Page({
 
   /* ---------- 雷达图（五维） ---------- */
   // 在 canvas 上画五维雷达图：4 圈网格 + 轴线 + 数据多边形 + 顶点圆点 + 维度名 + 中心总分。
+  // 方法：canvas 雷达图：5 条轴线均分 360°，4 圈网格，按各维得分比例算顶点坐标连成多边形，再画顶点圆点与维度名。
   drawRadar(axes) {
     if (!axes || !axes.length) return;
     const ctx = wx.createCanvasContext('radarCanvas', this);

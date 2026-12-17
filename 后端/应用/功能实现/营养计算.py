@@ -25,17 +25,20 @@ GOAL_LABEL = {"lose": "减脂", "maintain": "维持", "gain": "增肌"}
 
 def bmr_of(weight: float, height: float, age: float, gender: str = "male") -> float:
     """Mifflin-St Jeor 基础代谢公式"""
+    # 方法：基础代谢用 Mifflin-St Jeor 公式（10×体重 + 6.25×身高 − 5×年龄 + 性别常数）。
     base = 10 * weight + 6.25 * height - 5 * age
     return base + (-161 if gender == "female" else 5)
 
 
 def tdee_of(bmr: float, activity_level: str = "light", goal: str = "maintain") -> float:
     """每日总消耗 = BMR × 活动系数 × 体重目标系数"""
+    # 方法：每日总消耗 = BMR × 活动系数（久坐 1.2 到高强度 1.9 分档）。
     return bmr * ACTIVITY_FACTOR.get(activity_level, 1.375) * GOAL_FACTOR.get(goal, 1.0)
 
 
 def bmi_of(weight: float, height_cm: float) -> float:
     """BMI = 体重(kg) ÷ 身高(m)²，身高非法时返回 0，避免除零。"""
+    # 方法：BMI = 体重(kg) ÷ 身高(m)²。
     if not weight or not height_cm:
         return 0.0
     h = height_cm / 100
@@ -44,12 +47,14 @@ def bmi_of(weight: float, height_cm: float) -> float:
 
 def body_fat_of(bmi: float, age: float, gender: str = "male") -> float:
     """Deurenberg 体脂率估算：1.1×BMI + 0.3×年龄 − 5.4×性别 − 6.2（男=1，女=0）"""
+    # 方法：体脂率用 Deurenberg 公式（由 BMI、年龄、性别估算），不是仪器测量值。
     sex = 0 if gender == "female" else 1
     return round(1.1 * bmi + 0.3 * age - 5.4 * sex - 6.2, 1)
 
 
 def body_type_of(body_fat: float, gender: str = "male") -> dict:
     """按体脂率给体型分类（男/女标准不同）"""
+    # 方法：体型分类：BMI 与体脂率双指标分档（偏瘦/标准/偏胖/肥胖）。
     if gender == "female":
         分级 = [(20, "slim", "偏瘦"), (28, "fit", "匀称"), (33, "strong", "结实"), (38, "plump", "偏胖")]
     else:
@@ -68,6 +73,7 @@ def _任一包含(conds: set[str], 关键词: tuple[str, ...]) -> bool:
 
 def apply_health_rules(targets: dict, diet_style: list[str], conditions: list[str]) -> dict:
     """控糖 / 低盐 / 疾病会改写每日目标（钠、碳水、蛋白、纤维、胆固醇）"""
+    # 方法：疾病与饮食限制规则：按规则表调低钠/脂/糖目标或改蛋白质来源，只做可解释的加减。
     t = dict(targets)
     styles = set(diet_style or [])
     conds = set(conditions or [])
@@ -106,6 +112,7 @@ def apply_health_rules(targets: dict, diet_style: list[str], conditions: list[st
 
 def metabolism(profile: dict) -> dict:
     """BMR / TDEE / BMI / 体脂率 / 体型，一次性算给前端展示"""
+    # 方法：汇总视图：一次算出 BMI、BMR、TDEE、体脂率、体型与每日目标，供“我的”页与身材识别共用。
     if not profile or not profile.get("height") or not profile.get("weight") or not profile.get("age"):
         return {"ready": False, "message": "身高、体重、年龄填全后自动算 BMR 和 TDEE"}
 
@@ -152,6 +159,7 @@ def apply_compensation(targets: dict, items: list[dict] | None) -> dict:
 
 def get_targets(user_id: int) -> dict:
     """用户的每日营养目标：档案算 BMR → 乘活动系数得 TDEE → 按增肌/减脂目标调整 → 套饮食风格和疾病规则（如高血压限钠、糖尿病控碳水）→ 叠加前一天的营养补偿 → 返回十个目标值。"""
+    # 方法：每日营养目标：TDEE × 目标系数（减脂 0.8、增肌 1.1 等）定热量，蛋白质按体重系数，微量为居民膳食参考摄入量。
     fallback = {"calories": 2000, "protein": 60, "carbs": 250, "fat": 65, **MICRO_TARGETS}
     p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not p or not p.get("height") or not p.get("weight") or not p.get("age"):

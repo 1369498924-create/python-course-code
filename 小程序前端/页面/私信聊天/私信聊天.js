@@ -240,6 +240,7 @@ Page({
   },
 
   // 每 5 秒拉一次，能收到对方新发的消息
+  // 方法：轮询拉新：5 秒一轮拉会话，页面隐藏或卸载立即停表，兼顾实时性与流量。
   startPoll() {
     this.stopPoll();
     this.timer = setInterval(() => this.load(true), 5000);
@@ -254,6 +255,7 @@ Page({
   },
 
   // 加载会话：解析每条消息的附件与各种完整地址；消息没变化时不做整批 setData（地图气泡会跟着重绘来回跳）；顺便刷新对方备注/昵称、是否可发消息、已发条数与各类发送配额。
+  // 方法：差异更新：先比对消息条数与最后一条 id，内容没变就不 setData，避免地图/语音气泡反复重绘跳动；附件是 JSON 字符串，逐条解析成展示字段。
   load(silent) {
     if (!this.data.peerId) {
       this.setData({ loading: false, missingPeer: true });
@@ -562,6 +564,7 @@ Page({
   },
 
   // 录音结束：先上传音频发语音消息，再把识别出的文字填进输入框供用户修改
+  // 方法：双模式分流：转文字模式只回填输入框，发语音模式上传音频后直接发语音消息。
   处理语音(tempFilePath, text) {
     if (this._识别兜底) { clearTimeout(this._识别兜底); this._识别兜底 = null; }
     const 识别文字 = (text || '').trim();
@@ -1220,6 +1223,7 @@ Page({
   },
 
   // 把加载失败的远程图片用 request 拉成二进制写到本地临时文件，再换成本地路径显示；同一张图不重复下载。
+  // 方法：本地落盘兜底：远程图片加载失败时用 wx.request 拉二进制写进本地临时文件，再换成本地路径显示，同一张图只重试一次。
   缓存聊天图片(url) {
     if (!url || url.indexOf('http') !== 0) return;
     this.图片本地缓存 = this.图片本地缓存 || {};

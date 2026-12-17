@@ -136,6 +136,7 @@ Page({
   },
 
   // 保存单个开关：乐观更新界面，失败整体回滚成保存前的状态并提示，成功显示“已保存到云端”并在 1.8 秒后自动回到常规提示。
+  // 方法：乐观更新：先改界面再请求，失败整体回滚成保存前状态并提示，避免开关看起来点了却没生效。
   saveOne(key, value) {
     const previous = { ...this.data.settings };
     const next = { ...this.data.settings, [key]: value };
@@ -317,6 +318,7 @@ Page({
   },
 
   // 开关某个订阅消息：后端未启用就弹窗说明要先在公众平台建模板；启用则调 wx.requestSubscribeMessage 拿用户授权结果，再把“要/不要”存到后端。
+  // 方法：订阅授权：调 wx.requestSubscribeMessage 拿用户逐项“允许/拒绝”，再把结果存到后端，推送只发给同意的人。
   toggleNotify(e) {
     const scene = e.currentTarget.dataset.scene;
     const templateId = e.currentTarget.dataset.id;

@@ -57,6 +57,7 @@ def _请求(url: str, data: dict | None = None, timeout: int = 12) -> dict:
 
 def 获取访问令牌(force: bool = False) -> str:
     """取小程序全局 access_token：进程内缓存到过期前 5 分钟，force 为真时强制刷新；多线程下加锁避免并发重复申请。"""
+    # 方法：access_token 缓存：内存缓存并在过期前提前刷新，避免每次请求都打微信接口。
     if not WECHAT_APPID or not WECHAT_SECRET:
         raise RuntimeError("未配置 WECHAT_APPID / WECHAT_SECRET")
     now = time.time()
@@ -78,6 +79,7 @@ def 获取访问令牌(force: bool = False) -> str:
 
 def code换openid(code: str) -> dict:
     """用 wx.login 拿到的一次性 code 换 openid、unionid 和 session_key，是一键登录的唯一服务端入口。"""
+    # 方法：登录凭证校验：调 jscode2session 用 code 换 openid / session_key。
     if not WECHAT_APPID or not WECHAT_SECRET:
         raise RuntimeError("后端还没有配置微信 AppID / AppSecret")
     if not code:
@@ -96,6 +98,7 @@ def code换openid(code: str) -> dict:
 
 def 发送订阅消息(openid: str, template_id: str, data: dict, page: str = "页面/消息中心/消息中心") -> dict:
     """按模板给指定 openid 发订阅消息：模板未配置或用户没授权时直接返回失败原因，不抛异常，调用方按返回值提示。"""
+    # 方法：订阅消息：按模板 ID + 用户 openid 调 subscribeMessage/send，模板未配置时静默跳过。
     if not openid:
         raise RuntimeError("用户没有绑定微信 openid")
     if not template_id:

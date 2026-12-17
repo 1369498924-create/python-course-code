@@ -59,6 +59,7 @@ def recognition_history(limit: int = 20, user_id: int = Depends(current_user_id)
 @router.put("/recognition/{history_id}/correct")
 def correct_recognition(history_id: int, body: 纠错请求, user_id: int = Depends(current_user_id)):
     """纠正识别结果：把用户填的正确菜名写进 corrected_name，人工修正的营养以 corrected 字段合进 nutrition_json 保留原始识别结果；saveFavorite 为真时顺带写入常用菜。"""
+    # 方法：识别纠错：把用户改后的菜名与营养写回记录，同时沉淀成纠正样本供后续训练与常用菜。
     name = (body.name or "").strip()[:100]
     if not name:
         raise HTTPException(400, "请填写正确的菜名")
@@ -150,6 +151,7 @@ def _归一化条码营养(p: dict) -> dict:
 @router.get("/barcode/{code}")
 def barcode(code: str, user_id: int = Depends(current_user_id)):
     """条形码查包装食品：先查 条码食品 本地缓存，命中直接返回；未命中回源 OpenFoodFacts，取到产品后写入缓存供下次秒回；国内商品覆盖有限，查不到时明确返回 404 让用户手动输入。"""
+    # 方法：条码营养归一化：把包装食品营养成分表换算成每 100g 口径，再按实际克重折算。
     code = "".join(ch for ch in code if ch.isdigit())[:40]
     if len(code) < 8:
         raise HTTPException(400, "条形码格式不正确")

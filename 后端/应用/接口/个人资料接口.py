@@ -165,6 +165,7 @@ def 壁纸数据(url: str) -> str:
 @router.get("")
 def get_profile(user_id: int = Depends(current_user_id)):
     """读 用户账号 和 健康档案 拼成资料页结构：基础信息、身体数据、饮食偏好、疾病与特殊人群、当前与目标身材、每日餐费预算，外加 BMR/TDEE 等代谢结果；头像额外给一份 base64（avatarData），绕开小程序对 http 图片域名的限制。"""
+    # 方法：聚合读取：档案 + 头像 + 目标 + 徽章/访客统计一次查全，图片走数据流返回避免小程序域名校验。
     user = one(
         "SELECT nickname, username, avatar_url, profile_incognito FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
@@ -230,6 +231,7 @@ def get_profile_raw(user_id: int = Depends(current_user_id)):
 def save_profile(body: ProfileBody, user_id: int = Depends(current_user_id)):
     # 边界校验：避免 0/负数/离谱数值把 BMR、TDEE、每日目标算成负数或 NaN
     """保存身体数据：先做边界校验（身高 50~250cm、体重 10~300kg、年龄 1~120 岁、预算 0~10000 元），再把中文写法（女/男、久坐、减脂…）归一成英文枚举，最后一条 upsert 写 健康档案；mealBudget 传 null 表示这次不改预算，传了昵称才顺带改昵称。"""
+    # 方法：字段白名单：只取允许改的字段，疾病与饮食限制先做别名归一化，保存后立刻重算每日目标。
     if body.height is not None and not (50 <= body.height <= 250):
         raise HTTPException(400, "身高请填 50–250 cm 之间的数值")
     if body.weight is not None and not (10 <= body.weight <= 300):
@@ -359,6 +361,7 @@ def get_settings(user_id: int = Depends(current_user_id)):
 @router.put("/settings")
 def update_settings(body: PrivacySettingsBody, user_id: int = Depends(current_user_id)):
     """一次保存设置页的全部隐私开关"""
+    # 方法：隐私开关：逐项校验布尔值后写库（主页可访问、是否显示点赞/关注/粉丝/用户名、允许关注），换设备登录同样生效。
     result = 社区功能.set_privacy_settings(user_id, body.model_dump())
     return {"data": result, "message": "隐私设置已保存"}
 
@@ -401,6 +404,7 @@ def clear_profile_wallpaper(user_id: int = Depends(current_user_id)):
 @router.get("/metabolism")
 def get_metabolism(user_id: int = Depends(current_user_id)):
     """单独取 BMR / TDEE / 体脂率 / 体型（「我的」页和身材识别都用）"""
+    # 方法：代谢视图：复用营养计算的 BMR/TDEE/体脂/体型公式，返回给“我的”页与身材识别页。
     p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     return {"data": metabolism(p)}
 
@@ -428,6 +432,7 @@ def get_home_theme(user_id: int = Depends(current_user_id)):
 @router.put("/theme")
 def update_home_theme(body: HomeThemeBody, user_id: int = Depends(current_user_id)):
     """保存首页装扮：预设主题换整套视觉；custom 只换壁纸"""
+    # 方法：主题保存：主题 key 走白名单校验，自定义壁纸只接受已上传的图片地址。
     主题 = (body.theme or "forest").strip()
     当前 = one(
         "SELECT home_theme_image FROM `用户账号` WHERE id = :uid", {"uid": user_id}
@@ -498,6 +503,7 @@ async def upload_home_theme_image(
 @router.post("/avatar")
 async def upload_avatar(image: UploadFile = File(...), user_id: int = Depends(current_user_id)):
     """换头像：存到 应用/公开资源/avatars，返回可直接访问的地址"""
+    # 方法：头像上传：校验大小与图片格式，按用户 id 存进公开资源目录，回写地址并返回可预览的数据流。
     头像目录.mkdir(parents=True, exist_ok=True)
     后缀 = Path(image.filename or "").suffix.lower()
     if 后缀 not in 允许后缀:

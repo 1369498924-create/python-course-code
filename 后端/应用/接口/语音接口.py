@@ -81,6 +81,7 @@ def _解码(audio_bytes: bytes, suffix: str):
 @router.post("/transcribe")
 async def transcribe(audio: UploadFile = File(...)):
     """语音转文字主入口：先校验有没有文件、是否为空、是否超过 12MB，再解码成波形；波形太短直接返回空文本，否则交给 Vosk 识别并去掉分词空格，返回纯中文文本。"""
+    # 方法：语音识别：本地 Vosk 中文小模型离线识别，音频解码成 16k 单声道 PCM 后逐段出文字，不调用云端。
     if not audio.filename:
         raise HTTPException(400, "没有收到录音文件")
     data = await audio.read()

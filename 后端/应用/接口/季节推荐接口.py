@@ -180,6 +180,7 @@ def seasonal_recommendations(
     user_id: Optional[int] = Depends(optional_user_id),
 ):
     """季节推荐主入口：先定季节（前端传的合法值优先，否则按当前月份），有健康档案限制时先过滤掉不能吃的菜并计数，再对每道菜打分排序，按分类最多 2 道、按理由最多 2 道保证搭配多样性，不足 limit 时用剩余候选补齐，最后按天气/温度/季节生成清单标题。"""
+    # 方法：季节推荐打分：季节适配 + 天气适配 + 温度适配 + 营养标签加权，排序取前 N 条并给推荐理由。
     now = datetime.now()
     current_season = 季节信息(now.month)["season"]
     season = season if season in ("spring", "summer", "autumn", "winter") else current_season

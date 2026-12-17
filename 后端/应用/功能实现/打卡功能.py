@@ -165,6 +165,7 @@ def _场景进度(user_id: int) -> dict[str, int]:
 
 def _同步徽章(user_id: int, 最长连续: int, 累计: int, 场景: dict[str, int] | None = None) -> None:
     """把已经达成的徽章永久记下来；连续断了也不收回"""
+    # 方法：徽章解锁：连续天数与累计天数两类门槛分别比对，跨过门槛即发徽章并记录解锁时间。
     for key, 名, 图标, 条件, 阈值, 类型 in 徽章定义:
         当前 = 最长连续 if 类型 == "streak" else (累计 if 类型 == "total" else (场景 or {}).get(key, 0))
         if 当前 >= 阈值:
@@ -222,6 +223,7 @@ def _打卡日(user_id: int) -> list[str]:
 
 def _连续(days: list[str], start: date) -> int:
     """从指定日期往回数连续打卡天数，中间断一天就停。"""
+    # 方法：连续天数：从今天往前逐日回看饮食/打卡记录，遇到断点即停。
     集合 = set(days)
     n = 0
     日 = start
@@ -248,6 +250,7 @@ def _最长连续(days: list[str]) -> int:
 
 def 汇总(user_id: int) -> dict:
     """打卡页总览：今天是否已打、当前连续、历史最长、累计天数、已获得与未获得徽章、当前佩戴徽章、待展示的新徽章。"""
+    # 方法：打卡汇总：连续天数、累计天数、已获得徽章、下一枚徽章进度一次算全。
     days = _打卡日(user_id)
     今天 = date.today()
     今天已打卡 = 今天.isoformat() in set(days)
@@ -336,6 +339,7 @@ def 汇总(user_id: int) -> dict:
 
 def 打卡(user_id: int) -> dict:
     """写一条今日打卡记录（唯一索引保证一天一条），然后按新的连续天数和累计天数结算徽章，返回最新汇总。"""
+    # 方法：打卡判定：当天有饮食记录或手动打卡都算打卡日，重复打卡幂等不重复计数。
     try:
         execute("""INSERT INTO `打卡记录` (user_id, check_date) VALUES (:uid, :d)
                    ON DUPLICATE KEY UPDATE check_date = VALUES(check_date)""",

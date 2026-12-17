@@ -34,6 +34,7 @@ Page({
   },
 
   // 给推荐结果补展示字段：排名、分数和百分比、推荐等级（90 分以上强烈推荐、75 以下只是可选）、蛋白和价格保留一位小数、过敏原拼成一行。
+  // 方法：分数分级：匹配分转百分比，≥90 标强烈推荐、<75 标可选，蛋白与价格保留一位小数。
   decorate(dish, index) {
     const score = Math.round(Number(dish.score) || 80);
     let level = 'good';
@@ -59,6 +60,7 @@ Page({
   },
 
   // 加载某一餐的推荐：先切餐次高亮再读缓存（否则命中缓存时高亮还停在上餐）；跳过标记、忌口一起作为参数；请求结果按餐次+跳过组合缓存，来回切不用重复请求。
+  // 方法：组合缓存：缓存键 = 餐次 + 跳过标记，来回切餐不重复请求；命中缓存时也要先切高亮，避免高亮和内容错位。
   loadMeal(mealType, force) {
     const skipMeals = Object.keys(this.data.skipFlags).join(',');
     const cache = this.data.mealCache || {};

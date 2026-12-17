@@ -21,6 +21,7 @@ def checkin_summary(user_id: int = Depends(current_user_id)):
 @router.post("")
 def checkin(user_id: int = Depends(current_user_id)):
     """一键打卡：写一条今日 打卡记录 并结算当日徽章；今天已经打过则直接返回既有结果，不会重复计天数。"""
+    # 方法：打卡编排：调打卡功能的打卡判定与徽章同步，返回连续天数、累计天数和新解锁徽章。
     return 打卡功能.打卡(user_id)
 
 

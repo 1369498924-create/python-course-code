@@ -52,6 +52,7 @@ def chat_with(peer_id: int, user_id: int = Depends(current_user_id)):
 @router.post("")
 def send(body: MessageBody, user_id: int = Depends(current_user_id)):
     """发私信：文字 / 表情 / 图片 / 语音 / 文件 / 定位 / 菜品 / 社区帖子（只能发给已关注的人）"""
+    # 方法：发消息：断言可私信（封禁/频次）+ 关注与互关规则 + 消息类型校验，通过后落私信表。
     try:
         return 私信功能.send_message(user_id, body.to, body.content, body.msgType)
     except Exception as exc:
@@ -61,6 +62,7 @@ def send(body: MessageBody, user_id: int = Depends(current_user_id)):
 @router.post("/upload-voice")
 async def upload_voice(image: UploadFile = File(...), user_id: int = Depends(current_user_id)):
     """上传私信语音，返回 /static/messages/... 地址；图片上传仍走 /community/upload"""
+    # 方法：语音上传：校验格式与时长上限，存进公开资源的 messages 目录并返回可播放地址。
     if not image.filename:
         raise HTTPException(400, "语音文件缺少文件名")
 

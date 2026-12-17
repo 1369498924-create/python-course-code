@@ -89,24 +89,28 @@ def _汇总(user_id: int, days: int) -> dict:
 @router.get("/daily")
 def daily(user_id: int = Depends(current_user_id)):
     """日报：统计区间为 1 天。"""
+    # 方法：日报聚合：当日摄入按九项营养素与目标比对，算完成度与建议文案。
     return {"data": _汇总(user_id, 1)}
 
 
 @router.get("/weekly")
 def weekly(user_id: int = Depends(current_user_id)):
     """周报：统计区间为 7 天。"""
+    # 方法：周报聚合：按日 GROUP BY 汇总后再算均值与趋势。
     return {"data": _汇总(user_id, 7)}
 
 
 @router.get("/monthly")
 def monthly(user_id: int = Depends(current_user_id)):
     """月报：统计区间为 30 天。"""
+    # 方法：月报聚合：同周报口径放大到自然月，附达成天数。
     return {"data": _汇总(user_id, 30)}
 
 
 @router.get("/share-text")
 def share_text(period: str = "weekly", user_id: int = Depends(current_user_id)):
     """生成可分享的一句话文案：按 period（daily/weekly/monthly）取对应区间，把记录天数、日均热量、蛋白和健康分拼成一段中文，前端直接拿去发社区或复制。"""
+    # 方法：分享文案：按报告结论拼一段可转发的文字，不落库。
     days = 30 if period == "monthly" else (1 if period == "daily" else 7)
     data = _汇总(user_id, days)
     label = "月" if days == 30 else ("日" if days == 1 else "周")

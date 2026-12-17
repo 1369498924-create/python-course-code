@@ -72,6 +72,7 @@ def _预算详情(user_id: int) -> dict:
 
 def _预算(user_id: int) -> float:
     """取总预算金额，取不到返回 0。"""
+    # 方法：预算分配：每日餐费按早/午/晚比例（约 3:4:3）拆成本餐额度。
     return _预算详情(user_id)["total"]
 
 
@@ -203,6 +204,7 @@ def _菜单池(user_id: int):
 
 def _挑(pool: list[dict], 打分) -> dict | None:
     """按打分函数从池子里挑当前最优且本套餐还没用过的菜，挑不到返回 None 让上层放宽条件。"""
+    # 方法：预算内组菜：在额度内按价格与营养做贪心挑选，凑够主食 + 蛋白 + 蔬菜。
     最优, 最高 = None, None
     for d in pool:
         s = 打分(d)
@@ -248,6 +250,7 @@ def _套餐行(style: str, 名: str, 图标: str, 说明: str, 菜: list[dict], 
 
 def 套餐(user_id: int, meal_type: str = "lunch") -> dict:
     """生成多种风格的套餐候选（如均衡、高蛋白、低脂、省钱），每种风格按不同打分偏好从池子里挑菜，返回给前端横向对比。"""
+    # 方法：四类套餐生成：经济/均衡/高蛋白/清淡各一套，按营养结构筛选后组单。
     概 = 概况(user_id, meal_type)
     if not 概["ready"]:
         return {**概, "packages": [], "filters": []}
@@ -308,6 +311,7 @@ def 套餐(user_id: int, meal_type: str = "lunch") -> dict:
                     sum(c["_份钠"] for c in 组合), sum(c["_价格"] for c in 组合))
 
         def 组合分(组合):
+            # 方法：组合打分：蛋白质占比、荤素结构、价格贴近度加权，用于在同一类套餐里选更优的一组。
             cal, pro, fat, fiber, na, price = 营养合计(组合)
             if style == "economic":
                 return cal / max(price, 0.1) * 4 - price * 3

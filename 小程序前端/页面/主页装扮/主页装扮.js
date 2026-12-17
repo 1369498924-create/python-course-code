@@ -310,6 +310,7 @@ Page({
   },
 
   // 裁剪手势移动：双指缩放（1–4 倍）以锚点为中心，单指拖动位移；统一走 updateCrop 做边界夹取。
+  // 方法：双指缩放：以两指中点为锚点、按两指距离比例缩放（1–4 倍），缩放后统一夹住边界不露白。
   cropTouchMove(e) {
     const g = this._手势;
     if (!g) return;
@@ -353,6 +354,7 @@ Page({
   },
 
   // 生成裁剪预览：用 canvas 按裁剪框对应的原图区域绘制到 720×1280 输出，成功进预览步骤。
+  // 方法：canvas 裁剪：按裁剪框换算成原图上的区域，绘制到 720×1280 的输出画布，再上传这张图。
   previewCrop() {
     if (!this.data.cropSrc || !this.data.cropBaseW) return;
     wx.showLoading({ title: '生成预览' });

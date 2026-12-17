@@ -61,6 +61,7 @@ def _登录间隔文案(gap: int, 首次: bool) -> str:
 @router.get("/warm-message")
 def warm_message(user_id: Optional[int] = Depends(optional_user_id)):
     """后台自动换：当天登录过按这次登录换；没登录也至少每天换一次，用户不能手动点。"""
+    # 方法：暖心话：按距离上次登录的间隔挑一句（同一次登录内稳定），文案在服务端统一维护。
     now = datetime.now()
 
     if not user_id:

@@ -54,6 +54,7 @@ def _today_intake(user_id: int, day: str | None = None) -> dict:
 def _facts(user_id: int, parsed: dict, intake: dict, targets: dict, reco: dict | None,
            day_label: str = "今天", day: str | None = None) -> str:
     """按问题类型裁剪数据：问单菜/推荐时不再塞今日总量和超标，避免模型顺带说“钠超标”。"""
+    # 方法：事实拼装：把今日摄入、目标、超标项拼成一段结构化事实文本，作为提示词依据，避免模型凭空编数字。
     intent = parsed.get("primaryIntent") or "other"
     lines: list[str] = []
     今日总量意图 = intent in {"over_limit", "intake", "gap", "exercise"}
@@ -330,6 +331,7 @@ def _记问答(user_id: int, question: str, data: dict, elapsed_ms: int) -> None
 @router.post("/chat")
 def chat(body: ChatBody, user_id: int = Depends(current_user_id)):
     """问答入口：把问题交给 _chat_impl 得到回复，同时记录耗时并把这次问答写入 问答记录 表，方便后台查看谁问了什么、用哪套引擎答的。"""
+    # 方法：问答编排：规则直答（日期天气等，毫秒级）→ 意图识别 → 知识检索取事实 + 今日摄入数据注入 → 本地 7B 生成 → 模板兜底，最后记问答日志。
     t0 = time.monotonic()
     data = _chat_impl((body.message or "").strip(), user_id)
     _记问答(user_id, body.message or "", data, int((time.monotonic() - t0) * 1000))
@@ -340,6 +342,7 @@ def chat(body: ChatBody, user_id: int = Depends(current_user_id)):
 def history(limit: int = 60, after: str = "", user_id: int = Depends(current_user_id)):
     """用户端问答页拉自己的历史记录，和后台看到的是同一张表。
     after 传 'YYYY-MM-DD HH:MM:SS'，只取这个时间之后的（用户点了清空就用它划一条线）。"""
+    # 方法：问答历史：按时间倒序分页返回，附时间与意图标签。
     条数 = max(1, min(int(limit or 60), 200))
     sql = ("SELECT id, question, answer, source, intent, created_at "
            "FROM `问答记录` WHERE user_id = :uid")

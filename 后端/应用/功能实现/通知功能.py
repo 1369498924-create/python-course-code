@@ -24,6 +24,7 @@ from . import 微信服务
 def 创建通知(user_id: int, type_: str, actor_id: int | None = None, post_id: int | None = None,
              comment_id: int | None = None, content: str = "") -> None:
     """往 社区通知 写一条：类型、触发人、关联帖子、文案，通知失败不能影响主业务。"""
+    # 方法：通知落库：站内通知写库并记录类型、目标、是否已读。
     if not user_id or (actor_id and int(actor_id) == int(user_id)):
         return
     execute("""
@@ -85,6 +86,7 @@ def 记录订阅(user_id: int, template_id: str, scene: str, accepted: bool) -> 
 
 def 尝试推送(user_id: int, scene: str, data: dict, page: str = "页面/消息中心/消息中心") -> dict:
     """订阅消息是可选能力：没配置或用户没订阅时静默跳过，不能影响主流程"""
+    # 方法：推送降级：有 openid 且模板可用才发微信订阅消息，失败只记日志，不影响站内通知。
     try:
         scene = scene if scene in 场景模板 else "checkin"
         tid = 场景模板[scene]()

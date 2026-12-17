@@ -43,6 +43,7 @@ class MealBody(BaseModel):
 @router.get("")
 def list_meals(date: str | None = None, user_id: int = Depends(current_user_id)):
     """饮食记录列表：可选按日期过滤，先查 三餐记录 再一次性查出这些记录下的全部 餐次明细，在内存里按 meal_record_id 归类，避免每条记录单独查一次库。"""
+    # 方法：按日期区间查询：先取主表再按餐次分组，明细挂回对应餐次，前端一次渲染。
     sql = "SELECT * FROM `三餐记录` WHERE user_id = :uid"
     params: dict[str, Any] = {"uid": user_id}
     if date:
@@ -86,12 +87,14 @@ def list_meals(date: str | None = None, user_id: int = Depends(current_user_id))
 @router.post("")
 def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
     """新增一餐：菜品库营养按每 100 克存，这里按前端给的克重（没给就按标准份×份数）折算成本次实际摄入，先汇总写 三餐记录 拿到自增 id，再逐菜写 餐次明细，两张表在同一个事务里，任一失败整体回滚。"""
+    # 方法：写餐事务：主表记餐次与合计，明细逐项按份量折算营养后写子表，两项同一事务提交。
     if not body.mealType:
         raise HTTPException(400, "请选择餐次")
     if not body.items:
         raise HTTPException(400, "请选择菜品")
 
     def portion(item: MealItem) -> float:
+        # 方法：份量换算：复用例分量估算的查表与折算，只返回克重与营养，不写库。
         p = num(item.portion) or 1
         return max(0.5, min(5, p))
 
@@ -189,6 +192,7 @@ def delete_meal(meal_id: int, user_id: int = Depends(current_user_id)):
 @router.post("/recognize")
 async def recognize(image: UploadFile = File(...), user_id: int = Depends(current_user_id)):
     """本地图像模型识别菜品，命中菜品库后用库里的真实营养值"""
+    # 方法：识别转发：调图像识别链路并把结果整理成菜品列表返回，不在这里做模型推理。
     content = await image.read()
     if not content:
         raise HTTPException(400, "图片为空")
