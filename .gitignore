@@ -10,20 +10,23 @@ venv/
 .env.*
 !.env.example
 
-# ---- 模型与数据（体积大，按 README 第五节自行准备）----
-后端/模型/
-后端/食物图片/
-后端/上传文件/
+# ---- 超限模型与冗余副本 ----
+# whisper-small 单文件 922 MB，超过 GitHub 单文件限制，且已被 Vosk 替换
+后端/模型/whisper-small/
+# 与 后端/模型/vosk-cn 内容重复，只留一份
+后端/模型/vosk-model-small-cn-0.22/
+后端/模型/*.zip
 *.gguf
 *.safetensors
-*.bin
 *.h5
 *.msgpack
-*.zip
+
+# 已入库：后端/模型/vosk-cn（65 MB 语音模型）、后端/食物图片（80 MB / 880 张）
 
 # ---- 运行时产物 ----
 *.log
 *.err
+后端/上传文件/
 后端/应用/公开资源/messages/files/
 
 # ---- 编辑器与系统 ----
