@@ -26,8 +26,13 @@ def 模板列表() -> list[dict]:
 
 def 配置状态() -> dict:
     templates = [x for x in 模板列表() if x["templateId"]]
+    login_ok = bool(WECHAT_APPID and WECHAT_SECRET)
+    notify_ok = bool(login_ok and templates)
     return {
-        "enabled": bool(WECHAT_APPID and WECHAT_SECRET and templates),
+        # enabled 沿用旧语义（订阅消息是否可用），避免影响通知页判断
+        "enabled": notify_ok,
+        "loginEnabled": login_ok,
+        "notifyEnabled": notify_ok,
         "hasAppId": bool(WECHAT_APPID),
         "hasSecret": bool(WECHAT_SECRET),
         "templates": templates,

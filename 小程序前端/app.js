@@ -31,9 +31,9 @@ App({
     token: '',
     // 底部导航改由 custom-tab-bar 渲染，主题切换不再调用原生 setTabBarItem
     customTabBar: true,
-    // 接入层（Flask 骨架，8080）统一对外；8080 不通时自动回退到模型服务 8000
-    baseUrl: 'https://673883fd.r24.cpolar.top/api',
-    // 公网地址由 cpolar 隧道提供，重启客户端后会变，需要在 探测后端地址 里同步
+    // 后端统一在 FastAPI 的 8000 端口；公网走 cpolar 隧道，重启 cpolar 后地址会变
+    baseUrl: 'https://42f7f6e7.r20.vip.cpolar.cn/api',
+    // 公网地址由「启动穿透并同步地址」自动写入 app.js，换隧道后重新跑一次即可
     openid: ''
   },
 
@@ -66,15 +66,12 @@ App({
   },
 
   // 模拟器、手机同一 WiFi、手机热点三种地址都试一遍，谁先通就用谁
-  // 先探 Flask 接入层（8080），全都不通再探模型服务（8000），保证接入层没起也不会白屏
+  // 先探本地缓存和公网隧道，都没通再探局域网与本机的 8000
   探测后端地址() {
     const 自定义 = wx.getStorageSync('apiBaseUrl') || '';
     const 接入层 = [
       自定义,
-      'https://673883fd.r24.cpolar.top/api',
-      'http://172.20.10.3:8080/api',
-      'http://10.153.182.122:8080/api',
-      'http://127.0.0.1:8080/api'
+      'https://42f7f6e7.r20.vip.cpolar.cn/api'
     ].filter((item, index, list) => item && list.indexOf(item) === index);
     const 直连 = [
       'http://172.20.10.3:8000/api',

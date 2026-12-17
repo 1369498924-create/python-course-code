@@ -90,9 +90,13 @@ def login(body: LoginBody):
 
 @router.get("/wechat-status")
 def wechat_status():
-    """前端据此决定是否展示微信一键登录；未配置 AppID/Secret 时明确隐藏"""
+    """前端据此决定是否展示微信一键登录：只看 AppID/Secret，订阅模板缺不影响登录"""
     state = 微信服务.配置状态()
-    return {"enabled": bool(state.get("enabled")), "missing": state.get("missing", [])}
+    return {
+        "enabled": bool(state.get("loginEnabled")),
+        "notifyEnabled": bool(state.get("notifyEnabled")),
+        "missing": state.get("missing", []),
+    }
 
 
 @router.get("/me")
