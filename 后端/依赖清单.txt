@@ -1,23 +1,58 @@
+# 校园食堂营养助手 后端依赖（Python 3.12，Windows 实测环境）
+# 安装：双击 安装依赖.bat，或 pip install -r 依赖清单.txt
+# 说明：带 == 的是当前机器实际安装版本，可直接复现；换机器若装不上可去掉版本号装最新。
+
+# ---------- Web 服务 ----------
 fastapi==0.162.0
 uvicorn[standard]==0.54.0
-SQLAlchemy==2.1.8
-PyMySQL==1.2.3
 python-multipart==0.0.33
 python-dotenv==1.2.4
-pillow==13.0.0
-numpy==2.5.4
-jieba==0.42.1
+
+# ---------- 数据库（MySQL 8 + 中文表名） ----------
+SQLAlchemy==2.1.8
+PyMySQL==1.2.3
+
+# ---------- 账号与令牌 ----------
 bcrypt==5.0.0
 PyJWT==2.15.1
-# 菜品搜索的拼音联想（ji → 鸡蛋灌饼 / 鲫鱼豆腐汤 / 家常豆腐）
-pypinyin>=0.51
-# 导出饮食记录 Excel（服务端直接生成 .xlsx）
-openpyxl>=3.1.5
 
-# 图像识别用的深度学习框架（CPU 版，torch 约 200MB）
-torch
-torchvision
-# 中文 CLIP 零样本识别（transformers + 模型权重约 400MB，第一次识别时自动下载）
-transformers
+# ---------- 基础数据处理 ----------
+numpy==2.5.5
+pillow==12.3.0
 
-# 大模型问答（走 OpenAI 兼容协议，代码里用标准库 urllib 实现，不需要额外 SDK）
+# ---------- 中文文本（分词 + 拼音联想，如 ji → 鸡蛋灌饼） ----------
+jieba==0.42.1
+pypinyin==0.55.0
+
+# ---------- 导出饮食记录 Excel（服务端直接生成 .xlsx） ----------
+openpyxl==3.1.5
+
+# ---------- 图像识别：训练用 GPU 版 torch，纯推理可改装 CPU 版 ----------
+# pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.6.0
+torchvision==0.21.0
+# 中文 CLIP 零样本识别（OFA-Sys/chinese-clip-vit-base-patch16，权重首次识别时自动下载）
+transformers==5.19.0
+
+# ---------- 语音识别（Vosk 中文模型 + 音频解码/重采样） ----------
+# 模型目录默认 C:\vosk-cn，可用环境变量 VOSK_MODEL 覆盖；Vosk 不支持中文路径
+vosk==0.3.45
+av==19.0.2
+soundfile==0.14.0
+scipy==1.18.1
+
+# ---------- 问答检索与模型微调 ----------
+# 知识检索用 TF-IDF + 余弦相似度
+scikit-learn==1.9.1
+# 营养问答 LoRA 微调（模型训练/LoRA 相关脚本）
+peft==0.22.0
+datasets==5.2.0
+huggingface_hub==2.2.0
+
+# ---------- 第三方数据查询 ----------
+# 条码查营养（OpenFoodFacts）
+httpx==0.28.1
+
+# 大模型问答不需要额外 SDK：走 OpenAI 兼容协议，代码里用标准库 urllib 调用。
+#   本地问答：LLM_BASE_URL 默认 http://127.0.0.1:11434/v1，模型 qwen2.5-7b-instruct
+#   本地视觉：VLM_BASE_URL 默认 http://127.0.0.1:11435/v1，模型 qwen2.5-vl-3b
