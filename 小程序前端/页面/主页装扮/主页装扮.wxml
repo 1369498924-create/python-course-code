@@ -1,4 +1,7 @@
+<!-- 界面结构：本文件是「主页装扮」页的视图层。事件（bindtap/bindinput 等）全部指向 主页装扮.js 里的同名方法，
+     样式在同目录 主页装扮.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
 ﻿<view class="theme-page">
+  <!-- 分区：.theme-hero -->
   <view class="theme-hero">
     <view class="hero-glow"></view>
     <view class="hero-line"></view>
@@ -26,6 +29,7 @@
     </view>
   </view>
 
+  <!-- 分区：.section-head -->
   <view class="section-head">
     <view class="section-rule"></view>
     <view class="section-copy">
@@ -34,6 +38,7 @@
     </view>
   </view>
 
+  <!-- 分区：.mode-grid -->
   <view class="mode-grid">
     <view class="mode-card mode-minimal {{currentKey === 'minimal' ? 'is-on' : ''}} {{saving ? 'is-busy' : ''}}"
           data-key="minimal" bindtap="切换壁纸模式"
@@ -64,8 +69,10 @@
       </view>
     </view>
   </view>
+  <!-- 分区：.mode-hint -->
   <view class="mode-hint">再次点击已开启的模式即可关闭，回到松林晨雾；也可以直接选下面的系统主题。</view>
 
+  <!-- 分区：.section-head -->
   <view class="section-head second">
     <view class="section-rule"></view>
     <view class="section-copy">
@@ -74,6 +81,7 @@
     </view>
   </view>
 
+  <!-- 分区：.preset-list -->
   <view class="preset-list">
     <view class="preset-card {{currentKey === item.key ? 'is-active' : ''}} {{saving ? 'is-busy' : ''}}"
           wx:for="{{presets}}" wx:key="key" data-key="{{item.key}}" bindtap="选择预设"
@@ -102,6 +110,7 @@
     </view>
   </view>
 
+  <!-- 分区：.section-head -->
   <view class="section-head second">
     <view class="section-rule"></view>
     <view class="section-copy">
@@ -110,7 +119,9 @@
     </view>
   </view>
 
+  <!-- 分区：.widget-style-hint -->
   <view class="widget-style-hint">换主题时，首页卡片和底部导航可以单独选一套花样，四种都能自由搭配。</view>
+  <!-- 分区：.widget-style-grid -->
   <view class="widget-style-grid">
     <view class="widget-style-card style-card-{{item.key}} {{widgetStyle === item.key ? 'is-on' : ''}}"
           wx:for="{{widgetStyles}}" wx:key="key" data-key="{{item.key}}" bindtap="选择组件花样"
@@ -127,6 +138,7 @@
     </view>
   </view>
 
+  <!-- 分区：.section-head -->
   <view class="section-head second">
     <view class="section-rule"></view>
     <view class="section-copy">
@@ -189,9 +201,12 @@
 </view>
 
 <!-- 自定义壁纸裁剪：拖动/双指缩放，框内就是最终壁纸比例；先预览再上传 -->
+<!-- 分区：.crop-canvas -->
 <canvas type="2d" id="cropCanvas" class="crop-canvas" style="width:{{exportW}}px;height:{{exportH}}px;"></canvas>
 
+<!-- 分区：.crop-mask -->
 <view class="crop-mask" wx:if="{{cropOpen}}">
+  <!-- 分区：.crop-panel -->
   <view class="crop-panel" catchtap="noop">
     <block wx:if="{{cropStep === 'adjust'}}">
       <view class="crop-head">

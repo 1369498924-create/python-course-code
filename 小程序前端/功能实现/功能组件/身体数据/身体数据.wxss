@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「身体数据」页的样式表，class 与 身体数据.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 身体数据模块样式：跟着「我的」页面一起用 */
 .body-head {
   display: flex;
@@ -17,6 +19,8 @@
   line-height: 1.6;
 }
 
+
+/* ---- form 相关样式 ---- */
 .form-row {
   display: flex;
   align-items: center;
@@ -38,6 +42,8 @@
   color: #333;
 }
 
+
+/* ---- option 相关样式 ---- */
 .option-row {
   flex: 1;
   display: flex;
@@ -65,6 +71,8 @@
   font-weight: 600;
 }
 
+
+/* ---- body 相关样式 ---- */
 .body-save {
   margin-top: 28rpx;
   width: 100%;
@@ -92,6 +100,8 @@
 }
 
 /* BMR / TDEE 四宫格 */
+
+/* ---- metab 相关样式 ---- */
 .metab-card {
   display: flex;
   margin-top: 20rpx;
@@ -132,6 +142,8 @@
 }
 
 /* 疾病选项说明 + 身材行 */
+
+/* ---- form 相关样式 ---- */
 .form-tip {
   font-size: 20rpx;
   color: #999;

@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「营养社区」页的视图层。事件（bindtap/bindinput 等）全部指向 营养社区.js 里的同名方法，
+     样式在同目录 营养社区.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.page -->
 <view class="page">
   <!-- 顶部切换：最新 / 最热 / 排行榜 -->
+  <!-- 分区：.tabs -->
   <view class="tabs">
     <view class="tab {{sort === 'latest' ? 'tab-active' : ''}}" data-sort="latest" bindtap="changeSort" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">最新</view>
     <view class="tab {{sort === 'hot' ? 'tab-active' : ''}}" data-sort="hot" bindtap="changeSort" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">最热</view>
@@ -7,6 +11,7 @@
   </view>
 
   <!-- 发布入口 -->
+  <!-- 分区：.publish-bar -->
   <view class="publish-bar" wx:if="{{sort !== 'rank'}}" bindtap="openPublish" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
     <view class="publish-icon">✍️</view>
     <view class="publish-input">今天吃了什么？晒图让同学点赞</view>
@@ -151,7 +156,9 @@
 </view>
 
 <!-- 发布弹层 -->
+<!-- 分区：.mask -->
 <view class="mask" wx:if="{{showPublish}}" bindtap="closePublish">
+  <!-- 分区：.sheet -->
   <view class="sheet" catchtap="noop">
     <view class="sheet-title">发布今天吃的</view>
 
@@ -196,7 +203,9 @@
 </view>
 
 <!-- 评论弹层 -->
+<!-- 分区：.mask -->
 <view class="mask" wx:if="{{showComments}}" bindtap="closeComments">
+  <!-- 分区：.sheet -->
   <view class="sheet sheet-comment" catchtap="noop">
     <view class="sheet-title">评论</view>
 
@@ -243,7 +252,9 @@
 </view>
 
 <!-- 分享给互关好友 -->
+<!-- 分区：.mask -->
 <view class="mask" wx:if="{{showShare}}" bindtap="关闭分享">
+  <!-- 分区：.sheet -->
   <view class="sheet share-sheet" catchtap="noop">
     <view class="sheet-title">分享给互关好友</view>
     <view class="share-post-preview {{sharePostImage ? 'has-image' : ''}}">

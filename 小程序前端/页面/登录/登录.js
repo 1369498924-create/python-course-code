@@ -1,3 +1,6 @@
+// 【模块职责】职责：账号密码登录、注册、找回密码、微信一键登录的统一入口，并把登录态写进本地缓存和 globalData。
+// 上游：未登录时被各页拦截后跳转；注销账号、退出登录后 reLaunch 到这里。
+// 下游：login / register / forgotPassword / resetPassword / wechatLogin / getWechatStatus；隐私政策页校对同意状态。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 const app = getApp();
@@ -18,6 +21,7 @@ Page({
     debugCode: ''
   },
 
+  // 恢复上次是否已同意隐私说明，并查一次后端微信登录是否可用（决定微信按钮能否点）。
   onLoad() {
     this.setData({ agreed: !!wx.getStorageSync('privacyAgreed') });
     api.getWechatStatus().then(res => {
@@ -25,15 +29,18 @@ Page({
     }).catch(() => {});
   },
 
+  // 输入框通用处理：按 data-field 把值写回对应字段。
   onInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ [field]: e.detail.value });
   },
 
+  // 在登录和注册之间切换，切过去时顺手关掉找回密码面板。
   toggleMode() {
     this.setData({ isRegister: !this.data.isRegister, forgotMode: false });
   },
 
+  // 勾选或取消隐私同意，同意状态落本地缓存，下次进页面自动勾上。
   toggleAgree() {
     const agreed = !this.data.agreed;
     this.setData({ agreed });
@@ -41,16 +48,19 @@ Page({
     else wx.removeStorageSync('privacyAgreed');
   },
 
+  // 打开隐私政策页。
   openPrivacy() {
     wx.navigateTo({ url: '/页面/隐私政策/隐私政策' });
   },
 
+  // 统一前置校验：没同意隐私就先提示并拦住后续操作，注册、登录、微信登录都要过这一关。
   requireAgreement() {
     if (this.data.agreed) return true;
     wx.showToast({ title: '请先阅读并同意隐私说明', icon: 'none' });
     return false;
   },
 
+  // 账号密码提交：先校验同意隐私、账号密码非空、注册时两次密码一致，再按当前模式调登录或注册接口；失败把后端中文提示直接 toast。
   submit() {
     if (this.data.submitting || !this.requireAgreement()) return;
     const { username, password, confirmPassword, isRegister } = this.data;
@@ -71,6 +81,7 @@ Page({
     });
   },
 
+  // 登录/注册/微信登录成功后的统一收尾：token 和用户信息写本地缓存与 globalData，给一次成功震动，reLaunch 到首页（清掉页面栈避免返回登录页）。
   登录成功(res) {
     const token = res.token || (res.data && res.data.token);
     const userInfo = res.user || (res.data && res.data.user);
@@ -87,6 +98,7 @@ Page({
     }
   },
 
+  // 微信一键登录：先校验隐私同意和微信是否可用（不可用时弹窗说明要配 AppID/Secret），再 wx.login 拿 code 换后端登录态。
   wechatLogin() {
     if (!this.requireAgreement()) return;
     if (!this.data.wechatEnabled) {
@@ -121,14 +133,17 @@ Page({
     });
   },
 
+  // 切到找回密码面板，并把已输入的账号名带过去省一次输入。
   startForgot() {
     this.setData({ forgotMode: true, isRegister: false, forgotUsername: this.data.username });
   },
 
+  // 退出找回密码面板并清掉验证码回显。
   backToLogin() {
     this.setData({ forgotMode: false, debugCode: '' });
   },
 
+  // 申请验证码：开发环境后端会把验证码直接返回，这里弹窗显示并自动填好；生产环境只提示已发送。
   sendCode() {
     const username = (this.data.forgotUsername || '').trim();
     if (!username) {
@@ -148,6 +163,7 @@ Page({
     });
   },
 
+  // 提交重置：账号、验证码、新密码都要填，新密码至少 6 位，成功后回登录态并清空密码框。
   resetPassword() {
     const { forgotUsername, forgotCode, newPassword } = this.data;
     if (!forgotUsername || !forgotCode || !newPassword) {

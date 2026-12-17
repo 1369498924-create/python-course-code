@@ -1,3 +1,6 @@
+// 【模块职责】职责：消息汇总页，把私信会话、新粉丝、社区互动通知三类未读合成一个入口，并提供发起新私信的选人面板。
+// 上游：底部导航第 4 个 Tab；各页面的消息红点也指向这里。
+// 下游：getConversations、getFollowers / readFollowers、getCommunityNotifications / readCommunityNotifications、getChatUsers、followUser、setFriendRemark；未读数通过 setTabBarBadge 反映到主导航红点。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 
@@ -27,12 +30,14 @@ Page({
     showNotices: false
   },
 
+  // 每次显示都重新加载会话、粉丝、通知，并起一个 15 秒的粉丝轮询，页面停留期间能及时发现新粉丝。
   onShow() {
     this.load();
     if (this._粉丝计时) clearInterval(this._粉丝计时);
     this._粉丝计时 = setInterval(() => this.轮询粉丝(), 15000);
   },
 
+  // 离开页面时清掉粉丝轮询定时器，避免后台一直请求。
   onHide() {
     if (this._粉丝计时) {
       clearInterval(this._粉丝计时);
@@ -40,6 +45,7 @@ Page({
     }
   },
 
+  // 定时拉粉丝列表：有人新关注你时弹一次提示，并同步底部导航红点。
   轮询粉丝() {
     api.getFollowers().then(res => {
       const list = (res.data || []).map(u => ({
@@ -57,6 +63,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 一次并行拉三份数据——私信会话、粉丝、社区通知，统一补头像和首字占位；最后把三类未读数加起来刷到“消息”Tab 的红点上。
   load() {
     this.setData({ loading: true });
     return Promise.all([
@@ -89,6 +96,7 @@ Page({
     }).catch(() => this.setData({ loading: false }));
   },
 
+  // 把私信未读 + 新粉丝 + 通知未读加起来写到第 4 个 Tab 的红点，超过 99 显示 99+，为 0 就清掉红点。
   更新红点(unread, newFans, noticeUnread) {
     try {
       const total = (Number(unread) || 0) + (Number(newFans) || 0) + (Number(noticeUnread) || 0);
@@ -102,6 +110,7 @@ Page({
     }
   },
 
+  // 打开通知弹层，并把这些通知标记为已读、同步红点。
   打开通知() {
     this.setData({ showNotices: true });
     if (this.data.noticeUnread > 0) {
@@ -112,10 +121,12 @@ Page({
     }
   },
 
+  // 关闭通知弹层。
   关闭通知() {
     this.setData({ showNotices: false });
   },
 
+  // 打开粉丝弹层，并把新粉丝标记为已读（本地先去标，后台异步提交）。
   打开粉丝() {
     this.setData({ showFans: true });
     if (this.data.newFans > 0) {
@@ -130,10 +141,12 @@ Page({
     }
   },
 
+  // 关闭粉丝弹层。
   关闭粉丝() {
     this.setData({ showFans: false });
   },
 
+  // 点某个粉丝进他的同学主页。
   打开粉丝主页(e) {
     const id = Number(e.currentTarget.dataset.id);
     if (!id) return;
@@ -143,6 +156,7 @@ Page({
     });
   },
 
+  // 点某条私信会话进聊天页，带上对方 id 和昵称。
   打开会话(e) {
     const { id, name } = e.currentTarget.dataset;
     wx.navigateTo({
@@ -150,15 +164,18 @@ Page({
     });
   },
 
+  // 打开“选择联系人”弹层并加载可私信的人。
   发起私信() {
     this.setData({ showPicker: true });
     this.加载可私信的人();
   },
 
+  // 关闭选人弹层。
   关闭选人() {
     this.setData({ showPicker: false });
   },
 
+  // 按关键词搜可私信用户，带上关注、互关、能否私信三个状态，前端据此决定是直接进聊天还是先关注。
   加载可私信的人() {
     this.setData({ picking: true });
     api.getChatUsers(this.data.keyword).then(res => {
@@ -174,10 +191,12 @@ Page({
     }).catch(() => this.setData({ picking: false }));
   },
 
+  // 搜索框输入同步到 data。
   输入关键词(e) {
     this.setData({ keyword: e.detail.value });
   },
 
+  // 确认搜索：用输入的关键词重新拉一次候选人。
   搜索(e) {
     const kw = (e.detail.value || '').trim();
     this.setData({ keyword: kw });
@@ -210,6 +229,7 @@ Page({
     }).catch(() => wx.showToast({ title: '关注失败，稍后再试', icon: 'none' }));
   },
 
+  // 选中某人准备发私信：没关注对方就先提示“先关注才能发私信”，已关注则进聊天页。
   选人(e) {
     const id = Number(e.currentTarget.dataset.id);
     const item = this.data.userList.find(u => u.id === id);

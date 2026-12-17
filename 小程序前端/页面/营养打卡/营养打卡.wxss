@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「营养打卡」页的样式表，class 与 营养打卡.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .streak-card {
   background: linear-gradient(135deg, #e8f5e9, #ffffff 65%);
 }
@@ -31,6 +33,8 @@
   gap: 28rpx;
 }
 
+
+/* ---- side 相关样式 ---- */
 .side-item {
   display: flex;
   flex-direction: column;
@@ -48,6 +52,8 @@
   color: #7a8f70;
 }
 
+
+/* ---- recent 相关样式 ---- */
 .recent {
   display: flex;
   justify-content: space-between;
@@ -86,6 +92,8 @@
   color: #999;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip {
   font-size: 24rpx;
   color: #689f38;
@@ -104,6 +112,8 @@
   color: #2e7d32;
 }
 
+
+/* ---- rule 相关样式 ---- */
 .rule {
   font-size: 22rpx;
   color: #9e9e9e;
@@ -130,6 +140,8 @@
   margin-bottom: 4rpx;
 }
 
+
+/* ---- section 相关样式 ---- */
 .section-title {
   font-size: 32rpx;
   font-weight: 600;
@@ -218,6 +230,8 @@
   margin-top: 20rpx;
 }
 
+
+/* ---- link 相关样式 ---- */
 .link-card {
   color: #2e7d32;
   font-size: 26rpx;
@@ -278,6 +292,8 @@
   background: radial-gradient(circle at 50% 32%, rgba(229, 57, 53, 0.28), transparent 55%);
 }
 
+
+/* ---- celebrate 相关样式 ---- */
 .celebrate-bg {
   position: absolute;
   left: -20%;
@@ -297,6 +313,8 @@
   animation: raySpin 26s linear infinite;
 }
 
+
+/* ---- ray 相关样式 ---- */
 .ray {
   position: absolute;
   left: -4rpx;
@@ -351,6 +369,8 @@
   margin-bottom: 22rpx;
 }
 
+
+/* ---- medal 相关样式 ---- */
 .medal-wrap {
   position: relative;
   width: 430rpx;
@@ -371,6 +391,8 @@
   box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.28);
 }
 
+
+/* ---- ribbon 相关样式 ---- */
 .ribbon-left {
   left: 116rpx;
   transform: rotate(12deg);
@@ -385,6 +407,8 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 48% 84%, 0 100%);
 }
 
+
+/* ---- medal 相关样式 ---- */
 .medal-halo {
   position: absolute;
   width: 520rpx;
@@ -485,6 +509,8 @@
   animation: bottomGlow 2.8s ease-in-out infinite;
 }
 
+
+/* ---- celebrate 相关样式 ---- */
 .celebrate-small {
   margin-top: 18rpx;
   font-size: 24rpx;
@@ -630,6 +656,8 @@
 /* ============================================================
    打卡页视觉层：连续天数主视觉 + 徽章金
    ============================================================ */
+
+/* ---- streak 相关样式 ---- */
 .streak-card {
   position: relative;
   overflow: hidden;
@@ -660,6 +688,8 @@
 .recent,
 .tip,
 .checkin-btn,
+
+/* ---- rule 相关样式 ---- */
 .rule {
   position: relative;
   z-index: 2;
@@ -686,6 +716,8 @@
   letter-spacing: 1rpx;
 }
 
+
+/* ---- side 相关样式 ---- */
 .side-num {
   color: #ffe5a1;
   font-size: 34rpx;
@@ -696,6 +728,8 @@
   font-size: 20rpx;
 }
 
+
+/* ---- recent 相关样式 ---- */
 .recent {
   margin-top: 30rpx;
   padding: 18rpx 6rpx 10rpx;
@@ -729,6 +763,8 @@
   font-size: 20rpx;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip {
   color: #fff0c1;
   background: rgba(255, 248, 218, 0.1);
@@ -753,6 +789,8 @@
   box-shadow: none;
 }
 
+
+/* ---- rule 相关样式 ---- */
 .rule {
   color: rgba(226, 241, 222, 0.58);
   line-height: 1.6;
@@ -786,6 +824,8 @@
   font-size: 25rpx;
 }
 
+
+/* ---- section 相关样式 ---- */
 .section-title {
   display: flex;
   align-items: center;
@@ -807,6 +847,8 @@
   background: linear-gradient(180deg, #76bd84, #c4a154);
 }
 
+
+/* ---- badge 相关样式 ---- */
 .badge {
   background: rgba(255, 255, 255, 0.62);
   border: 1rpx solid rgba(67, 112, 77, 0.08);
@@ -839,6 +881,8 @@
   font-weight: 600;
 }
 
+
+/* ---- link 相关样式 ---- */
 .link-card {
   padding: 24rpx 26rpx;
   border-radius: 22rpx;
@@ -876,6 +920,8 @@
   letter-spacing: 2rpx;
 }
 
+
+/* ---- side 相关样式 ---- */
 .side-num {
   font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
   font-weight: 600;
@@ -889,6 +935,8 @@
   border-radius: 50%;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip {
   color: #ead8ae;
   background: rgba(255, 249, 226, 0.07);
@@ -916,6 +964,8 @@
   border-radius: 18rpx;
 }
 
+
+/* ---- rule 相关样式 ---- */
 .rule {
   letter-spacing: 0.4rpx;
 }
@@ -933,6 +983,8 @@
   letter-spacing: 0.4rpx;
 }
 
+
+/* ---- badge 相关样式 ---- */
 .badge {
   border-radius: 12rpx;
 }
@@ -946,6 +998,8 @@
   letter-spacing: 0.2rpx;
 }
 
+
+/* ---- link 相关样式 ---- */
 .link-card {
   border-radius: 18rpx;
   border: 1rpx solid rgba(45, 107, 67, 0.1);
@@ -976,6 +1030,8 @@
   font-size: 21rpx;
 }
 
+
+/* ---- side 相关样式 ---- */
 .side-item {
   min-width: 66rpx;
 }
@@ -989,6 +1045,8 @@
   font-size: 18rpx;
 }
 
+
+/* ---- recent 相关样式 ---- */
 .recent {
   margin-top: 18rpx;
   padding: 12rpx 4rpx 6rpx;
@@ -1008,6 +1066,8 @@
   font-size: 17rpx;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip {
   margin-top: 10rpx;
   padding: 9rpx 13rpx;
@@ -1050,6 +1110,8 @@
   font-size: 18rpx;
 }
 
+
+/* ---- section 相关样式 ---- */
 .section-title {
   margin-bottom: 14rpx;
   font-size: 26rpx;
@@ -1061,6 +1123,8 @@
   margin-right: 10rpx;
 }
 
+
+/* ---- badge 相关样式 ---- */
 .badge-grid {
   gap: 10rpx;
 }
@@ -1098,6 +1162,8 @@
   line-height: 1.45;
 }
 
+
+/* ---- link 相关样式 ---- */
 .link-card {
   padding: 16rpx 18rpx;
   font-size: 19rpx;
@@ -1146,6 +1212,8 @@
   height: 800px;
 }
 
+
+/* ---- celebrate 相关样式 ---- */
 .celebrate-poster {
   position: absolute;
   left: 50%;
@@ -1173,6 +1241,8 @@
 .checkin-btn::after {
   border: none;
 }
+
+/* ---- celebrate 相关样式 ---- */
 .celebrate-poster {
   bottom: 252rpx;
   z-index: 7;
@@ -1202,6 +1272,8 @@
 }
 
 /* 今日奖罚提醒 */
+
+/* ---- penalty 相关样式 ---- */
 .penalty-card { padding: 22rpx 24rpx; }
 .penalty-row {
   display: flex;

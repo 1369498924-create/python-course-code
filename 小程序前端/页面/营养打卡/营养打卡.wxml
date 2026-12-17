@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「营养打卡」页的视图层。事件（bindtap/bindinput 等）全部指向 营养打卡.js 里的同名方法，
+     样式在同目录 营养打卡.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container" wx:if="{{!isLoading && summary}}">
   <!-- 连续天数 -->
+  <!-- 分区：.card -->
   <view class="card streak-card">
     <view class="streak-top">
       <view>
@@ -30,6 +34,7 @@
   </view>
 
   <!-- 今日奖罚提醒：钠高、纤维少、漏早餐、热量超 -->
+  <!-- 分区：.card -->
   <view class="card penalty-card" wx:if="{{summary.penalties && summary.penalties.length}}">
     <view class="section-title">今日提醒 · 奖罚机制</view>
     <view class="penalty-row {{item.level}}" wx:for="{{summary.penalties}}" wx:key="title">
@@ -42,6 +47,7 @@
   </view>
 
   <!-- 下一枚 -->
+  <!-- 分区：.card -->
   <view class="card next-card" wx:if="{{summary.nextBadge}}">
     <view class="next-icon">{{summary.nextBadge.icon}}</view>
     <view class="next-body">
@@ -52,6 +58,7 @@
   </view>
 
   <!-- 徽章墙 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">徽章墙</view>
     <view class="badge-grid">
@@ -67,27 +74,37 @@
     <view class="text-muted badge-note">断签只影响连续天数，已获得徽章永久保留；点徽章可检视详情</view>
   </view>
 
+  <!-- 分区：.card -->
   <view class="card link-card" bindtap="goBudget" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
     <text>设置每日餐费预算，按预算选套餐 →</text>
   </view>
 </view>
 
+<!-- 分区：.loading -->
 <view class="loading" wx:if="{{isLoading}}">加载中...</view>
 
 <!-- 新徽章动态展示 -->
 <view class="badge-celebrate theme-{{celebration.theme}} {{celebrationReview ? 'is-review' : ''}}" wx:if="{{celebration}}"
       catchtouchmove="拦截背景滚动">
+  <!-- 分区：.celebrate-bg -->
   <view class="celebrate-bg"></view>
+  <!-- 分区：.celebrate-rays -->
   <view class="celebrate-rays">
     <view class="ray r1"></view><view class="ray r2"></view><view class="ray r3"></view><view class="ray r4"></view>
     <view class="ray r5"></view><view class="ray r6"></view><view class="ray r7"></view><view class="ray r8"></view>
   </view>
+  <!-- 分区：.celebrate-spark -->
   <view class="celebrate-spark sp1">✦</view>
+  <!-- 分区：.celebrate-spark -->
   <view class="celebrate-spark sp2">✧</view>
+  <!-- 分区：.celebrate-spark -->
   <view class="celebrate-spark sp3">✦</view>
+  <!-- 分区：.celebrate-spark -->
   <view class="celebrate-spark sp4">✧</view>
+  <!-- 分区：.celebrate-spark -->
   <view class="celebrate-spark sp5">✦</view>
 
+  <!-- 分区：.celebrate-stage -->
   <view class="celebrate-stage">
     <view class="celebrate-kicker">{{celebrationReview ? 'ACHIEVEMENT ARCHIVE' : 'ACHIEVEMENT UNLOCKED'}}</view>
     <view class="medal-wrap">
@@ -113,11 +130,13 @@
     <view class="celebrate-more" wx:if="{{celebrationMore}}">另外 {{celebrationMore}} 枚新徽章已放入徽章墙</view>
   </view>
 
+  <!-- 分区：.celebrate-poster -->
   <view class="celebrate-poster" bindtap="保存徽章海报" hover-class="celebrate-close-hover">
     <text>生成分享海报</text>
   </view>
   <canvas canvas-id="badgePoster" class="badge-poster-canvas"></canvas>
 
+  <!-- 分区：.celebrate-close -->
   <view class="celebrate-close" bindtap="关闭徽章展示" hover-class="celebrate-close-hover">
     <text class="celebrate-close-x">×</text>
     <text class="celebrate-close-text">{{celebrationReview ? '返回徽章墙' : '关闭'}}</text>

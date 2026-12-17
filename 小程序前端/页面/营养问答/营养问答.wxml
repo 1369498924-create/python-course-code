@@ -1,4 +1,8 @@
+<!-- 界面结构：本文件是「营养问答」页的视图层。事件（bindtap/bindinput 等）全部指向 营养问答.js 里的同名方法，
+     样式在同目录 营养问答.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.ai-page -->
 <view class="ai-page">
+  <!-- 分区：.ai-head -->
   <view class="ai-head">
     <view class="ai-head-row">
       <text class="ai-title">营养问答</text>
@@ -7,6 +11,7 @@
     <text class="ai-sub">直接问，结合你今天的饮食记录回答</text>
   </view>
 
+  <!-- 分区：.chat-list -->
   <scroll-view scroll-y class="chat-list" id="chatScroll" scroll-into-view="{{scrollInto}}" scroll-with-animation="{{false}}">
     <view class="bubble-row {{item.role === 'me' ? 'right' : 'left'}}" wx:for="{{messages}}" wx:key="index" id="qa-{{index}}">
       <view class="avatar {{item.role === 'me' ? 'me' : 'ai'}}">
@@ -22,10 +27,12 @@
     </view>
   </scroll-view>
 
+  <!-- 分区：.quick-row -->
   <view class="quick-row">
     <view class="quick-chip" wx:for="{{quick}}" wx:key="*this" data-text="{{item}}" bindtap="onQuick" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{item}}</view>
   </view>
 
+  <!-- 分区：.input-bar -->
   <view class="input-bar">
     <input class="chat-input" placeholder="{{recording ? '正在录音，松开后自动发送…' : '问点什么，比如「晚饭吃什么」'}}" value="{{input}}"
            bindinput="onInput" confirm-type="send" bindconfirm="onSend" />

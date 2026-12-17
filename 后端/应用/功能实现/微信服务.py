@@ -15,6 +15,7 @@ _令牌缓存 = {"token": "", "expires": 0.0}
 
 
 def 模板列表() -> list[dict]:
+    """五个订阅消息模板（打卡、连续打卡、评论、关注、评价）的键名与模板 ID 清单，前后端对齐同一套名字。"""
     return [
         {"scene": "checkin", "name": "打卡提醒", "templateId": WECHAT_TMPL_CHECKIN},
         {"scene": "streak", "name": "连续打卡将断签", "templateId": WECHAT_TMPL_STREAK},
@@ -25,6 +26,7 @@ def 模板列表() -> list[dict]:
 
 
 def 配置状态() -> dict:
+    """配置体检：分三层返回——loginEnabled 只看 AppID 和 Secret（决定一键登录按钮能否点）、notifyEnabled 还要至少配一个模板、enabled 沿用旧语义（含模板），另附还缺哪些项，登录与推送互不牵连。"""
     templates = [x for x in 模板列表() if x["templateId"]]
     login_ok = bool(WECHAT_APPID and WECHAT_SECRET)
     notify_ok = bool(login_ok and templates)
@@ -42,6 +44,7 @@ def 配置状态() -> dict:
 
 
 def _请求(url: str, data: dict | None = None, timeout: int = 12) -> dict:
+    """调微信接口的统一封装：拼 access_token、发 GET 或 POST、超时控制；errcode 不为 0 时抛 RuntimeError 并把微信的 errmsg 带出去，方便上层转 503。"""
     body = None
     headers = {"User-Agent": "CanteenNutrition/2.0"}
     if data is not None:
@@ -53,6 +56,7 @@ def _请求(url: str, data: dict | None = None, timeout: int = 12) -> dict:
 
 
 def 获取访问令牌(force: bool = False) -> str:
+    """取小程序全局 access_token：进程内缓存到过期前 5 分钟，force 为真时强制刷新；多线程下加锁避免并发重复申请。"""
     if not WECHAT_APPID or not WECHAT_SECRET:
         raise RuntimeError("未配置 WECHAT_APPID / WECHAT_SECRET")
     now = time.time()
@@ -73,6 +77,7 @@ def 获取访问令牌(force: bool = False) -> str:
 
 
 def code换openid(code: str) -> dict:
+    """用 wx.login 拿到的一次性 code 换 openid、unionid 和 session_key，是一键登录的唯一服务端入口。"""
     if not WECHAT_APPID or not WECHAT_SECRET:
         raise RuntimeError("后端还没有配置微信 AppID / AppSecret")
     if not code:
@@ -90,6 +95,7 @@ def code换openid(code: str) -> dict:
 
 
 def 发送订阅消息(openid: str, template_id: str, data: dict, page: str = "页面/消息中心/消息中心") -> dict:
+    """按模板给指定 openid 发订阅消息：模板未配置或用户没授权时直接返回失败原因，不抛异常，调用方按返回值提示。"""
     if not openid:
         raise RuntimeError("用户没有绑定微信 openid")
     if not template_id:

@@ -11,6 +11,7 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 @router.get("/daily")
 def daily(user_id: int = Depends(current_user_id)):
+    """今日营养汇总：把 三餐记录 里当天的每一行按 10 个营养字段累加（热量取整、其余保留 1 位小数），再调 营养计算.get_targets 取该用户的目标值，一起返回给前端算进度条；剩余可摄入量小于 0 时按 0 返回。"""
     today = today_str()
     data = rows(
         "SELECT * FROM `三餐记录` WHERE user_id = :uid AND meal_date = :d",
@@ -50,6 +51,7 @@ def daily(user_id: int = Depends(current_user_id)):
 
 @router.get("/weekly")
 def weekly(user_id: int = Depends(current_user_id)):
+    """近 7 天趋势：从今天往前推 6 天逐日求总热量，每天配上目标值和完成百分比（超过 100% 封顶），供首页柱状图使用。"""
     targets = get_targets(user_id)
     days = []
     for offset in range(-6, 1):

@@ -48,6 +48,7 @@ from .营养计算 import get_targets, metabolism
 
 
 def _表头(ws, 标题, 范围说明, 列数):
+    """写导出表的大标题和统计范围说明，并合并单元格、设字号底色。"""
     ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=列数)
     cell = ws.cell(row=1, column=1, value=标题)
     cell.font = Font(size=16, bold=True, color=品牌绿)
@@ -61,6 +62,7 @@ def _表头(ws, 标题, 范围说明, 列数):
 
 
 def _写表头行(ws, row, headers):
+    """写一行列名，带底色、加粗、居中。"""
     for col, text in enumerate(headers, start=1):
         cell = ws.cell(row=row, column=col, value=text)
         cell.font = Font(bold=True, color="FFFFFF", size=10)
@@ -72,6 +74,7 @@ def _写表头行(ws, row, headers):
 
 
 def _样式数据行(ws, row, 列数, 斑马=False):
+    """给数据行套样式：细边框、居中，斑马行加浅底色，长表格更好读。"""
     for col in range(1, 列数 + 1):
         cell = ws.cell(row=row, column=col)
         cell.border = 细边框
@@ -82,11 +85,13 @@ def _样式数据行(ws, row, 列数, 斑马=False):
 
 
 def _设列宽(ws, widths):
+    """按列设置宽度，避免日期和菜名被挤成 ###。"""
     for idx, width in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(idx)].width = width
 
 
 def _日期范围(start: str | None, end: str | None) -> tuple[str, str]:
+    """规整导出用的起止日期：都没传就默认最近 7 天，只传一个就补齐另一端。"""
     end_d = date.today()
     if end:
         try:
@@ -105,6 +110,7 @@ def _日期范围(start: str | None, end: str | None) -> tuple[str, str]:
 
 
 def _达标备注(每日: dict, targets: dict) -> str:
+    """按当天各项营养与目标值的对比，给一句人话备注（如蛋白偏低、钠偏高）。"""
     提示 = []
     if num(每日["sodium"]) > num(targets["sodium"]) * 1.2:
         提示.append("钠偏高")

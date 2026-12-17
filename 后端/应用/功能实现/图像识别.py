@@ -62,10 +62,12 @@ CATEGORY_HINTS = {"meat": "肉蛋", "chicken": "肉蛋", "fish": "肉蛋", "vege
 
 
 def _dish_rows() -> list[dict]:
+    """读菜品池（菜名 + 分类 + 营养），进程内缓存；识别和匹配都基于这份池子。"""
     return rows(DISH_COLS)
 
 
 def _fingerprint(dishes: list[dict]) -> str:
+    """给菜品池算一个指纹（菜名和分类拼起来的散列），池子一改就重建 CLIP 的文本特征，不用重启服务。"""
     raw = "|".join(f"{d['id']}:{d['name']}" for d in dishes)
     return hashlib.md5(raw.encode("utf-8")).hexdigest()
 
@@ -170,6 +172,7 @@ def _load_clip() -> bool:
 
 
 def _load_mobilenet() -> bool:
+    """加载 torchvision MobileNet 预训练权重（首次会联网下载，之后走本地缓存），失败只记日志不抛。"""
     global _mobilenet, _mobilenet_labels, _backend, _error
     if _mobilenet is not None:
         return True
@@ -197,6 +200,7 @@ def _load_mobilenet() -> bool:
 
 
 def _load_model() -> bool:
+    """加载本地训练好的菜品分类模型：读检查点、重建分类头、切到推理模式；权重缺失时返回 False 让上层跳过这一级。"""
     if VISION_BACKEND == "off":
         return False
     if VISION_BACKEND in ("auto", "clip") and _load_clip():
@@ -213,6 +217,7 @@ class _FoodHead:
 
     @staticmethod
     def build(dim: int, classes: int):
+        """在分类器内部按特征维度和菜品类别数搭一个线性分类头（MobileNet 主干冻结，只训练这一层）。"""
         import torch.nn as nn
 
         class Head(nn.Module):
@@ -331,6 +336,7 @@ def status() -> dict:
 
 
 def _norm_name(value) -> str:
+    """菜名归一化：去空白、去标点、统一全半角，保证匹配时 宫保鸡丁 和 宫保鸡丁 能对上。"""
     s = str(value or "").strip()
     s = re.sub(r"（[^）]*）|\([^)]*\)", "", s)
     for word in ("一份", "半份", "小份", "大份", "中份", "套餐", "米饭一碗"):
@@ -392,6 +398,7 @@ def _new_dish_payload(name: str, nutrition: dict | None, confidence: float,
 
 def _result(dishes: list[dict], raw: list[dict], backend: str, model_name: str,
             started: float, provider_name: str = "本地图像模型") -> dict:
+    """组装统一识别结果：识别出的菜品、原始候选、用的哪级模型、耗时、是否命中缓存，前端按这个结构渲染结果页。"""
     return {
         "dishes": dishes[:VISION_CONF_TOP + 2],
         "totalCalories": round(sum(
@@ -480,6 +487,7 @@ def _vlm_recognize(image_bytes: bytes, started: float, candidates: list[str] | N
 
 
 def _dish_payload(d: dict, confidence: float, reason: str) -> dict:
+    """把菜品池的一行包成识别结果里的单道菜：菜名、置信度、营养（按一份换算）、匹配理由。"""
     base = {
         "id": d["id"], "name": d["name"], "category": d["category"], "kind": d.get("kind"),
         "calories": num(d["calories"]), "protein": num(d["protein"]), "carbs": num(d["carbs"]),
@@ -499,6 +507,7 @@ def _dish_payload(d: dict, confidence: float, reason: str) -> dict:
 
 
 def _clip_predict(image_bytes: bytes, top_k: int) -> tuple[list[dict], list[dict]]:
+    """CLIP 零样本预测：把菜品名拼成中文提示词做成文本特征，和图片特征算相似度取 top-k；配合菜品池指纹做缓存。"""
     import torch
     from PIL import Image
 
@@ -535,6 +544,7 @@ def _clip_predict(image_bytes: bytes, top_k: int) -> tuple[list[dict], list[dict
 
 
 def _mobilenet_predict(image_bytes: bytes, top_k: int = 5) -> list[tuple[str, float]]:
+    """MobileNet 直接分类取 top-k（ImageNet 类别名），只作为识别不出具体菜时的兜底线索。"""
     import torch
     from PIL import Image
 
@@ -549,6 +559,7 @@ def _mobilenet_predict(image_bytes: bytes, top_k: int = 5) -> list[tuple[str, fl
 
 
 def _mobilenet_fallback(image_bytes: bytes) -> tuple[list[dict], list[dict]]:
+    """把 MobileNet 的 ImageNet 类别按关键词映射到本地菜品（如 rice → 米饭），再走 _dish_payload 组装结果。"""
     predictions = _mobilenet_predict(image_bytes)
     dishes = _dish_rows()
     hits: dict[int, dict] = {}
@@ -597,6 +608,7 @@ def recognize(image_bytes: bytes) -> dict:
 
 
 def _recognize_uncached(image_bytes: bytes) -> dict:
+    """不带缓存的主识别链路：本地训练模型 → CLIP 零样本 → 本地视觉大模型 → MobileNet 兜底，任一级给出可信结果就返回，都没有则返回空结果并说明原因。"""
     started = time.time()
 
     if VISION_BACKEND == "off":

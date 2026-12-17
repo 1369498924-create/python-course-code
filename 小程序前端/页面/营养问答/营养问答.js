@@ -1,3 +1,6 @@
+// 【模块职责】职责：营养 AI 问答，能回答今天吃了多少、超没超标、晚饭吃什么、缺什么营养、某道菜多少卡；支持语音输入与本地+云端双份历史。
+// 上游：首页“问一问”入口。
+// 下游：askAi（后端问答链路，接本领域微调模型）、getAiHistory（读问答记录表，后台也在看同一批数据）；语音可选微信同声传译插件。
 const api = require('../../接口/接口请求.js');
 
 // 微信同声传译：AI 问答页语音输入，录音结束后直接转成文字。
@@ -11,6 +14,7 @@ const 会话键 = 'qaHistory_v1';
 const 清空键 = 'qaClearedAt';
 const 最多保留 = 60;
 
+// 把 Date 格式化成 YYYY-MM-DD HH:mm:ss，用来记“清空对话”的时间线。
 function 现在(d) {
   d = d || new Date();
   const p = n => (n < 10 ? '0' : '') + n;
@@ -42,6 +46,7 @@ Page({
     ]
   },
 
+  // 进页面读本地对话并滚到最后一条，同时向云端补拉历史、初始化语音。
   onLoad() {
     const messages = this.读会话();
     this.setData({
@@ -52,6 +57,7 @@ Page({
     this.初始化语音();
   },
 
+  // 从别的页面回来时，如果内容没变，仍滚到最新一条。
   onShow() {
     // 从别的页面回来时，若期间没有新内容，仍滚到最新一条
     if (this.data.messages.length) {
@@ -59,16 +65,19 @@ Page({
     }
   },
 
+  // 页面卸载时如果还在录音，强制停掉识别，避免麦克风一直占用。
   onUnload() {
     if (this.data.recording && this.语音识别) {
       try { this.语音识别.stop(); } catch (e) {}
     }
   },
 
+  // 切走页面时结束录音。
   onHide() {
     if (this.data.recording) this.结束语音();
   },
 
+  // 从本地缓存读历史对话，没有就给一句欢迎语；最多保留 60 条防止越存越大。
   读会话() {
     let 存 = [];
     try { 存 = wx.getStorageSync(会话键) || []; } catch (e) { 存 = []; }
@@ -76,6 +85,7 @@ Page({
     return 存.slice(-最多保留);
   },
 
+  // 把对话写回本地缓存，同样只留最近 60 条。
   存会话(list) {
     try { wx.setStorageSync(会话键, list.slice(-最多保留)); } catch (e) {}
   },
@@ -105,6 +115,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 清空对话：本机缓存删掉，并记一个“从现在起算”的时间线（加 2 秒容错，防止手机和服务器时间差把刚问的那条又捞回来），之后只显示欢迎语；后台记录仍保留用于检查回答质量。
   清空对话() {
     if (this.data.sending) {
       wx.showToast({ title: '等这条回答完再清', icon: 'none' });
@@ -127,6 +138,7 @@ Page({
     });
   },
 
+  // 初始化微信同声传译的录音识别管理器：开始、实时出字、结束、出错四个回调分别接上页面的录音状态。
   初始化语音() {
     if (!语音插件) return;
     try {
@@ -165,6 +177,7 @@ Page({
     }
   },
 
+  // 松手结束录音，切成“识别中”状态等结果。
   结束语音() {
     if (!this.data.recording) return;
     this.setData({ recording: false, recognizing: true });
@@ -175,6 +188,7 @@ Page({
     }
   },
 
+  // 拿到识别文字后：空内容提示重说；正在回答上一个问题时只把文字填进输入框不打断；否则直接发送。
   识别完成(text) {
     const 问题 = (text || '').trim();
     this.setData({ recognizing: false });
@@ -191,20 +205,24 @@ Page({
     this.send(问题);
   },
 
+  // 输入框内容同步到 data。
   onInput(e) {
     this.setData({ input: e.detail.value });
   },
 
+  // 点快捷问题：把问题填进输入框并立即发送。
   onQuick(e) {
     const text = e.currentTarget.dataset.text;
     this.setData({ input: text });
     this.send(text);
   },
 
+  // 点发送按钮，发送输入框里的内容。
   onSend() {
     this.send(this.data.input);
   },
 
+  // 发一条问题：先把“我”的这句话上屏并落本地缓存，再请求 /ai/chat；成功把回答（含识别到的菜品）接在后面，失败也把错误文案作为一条 AI 消息显示，保证用户总能看到反馈。
   send(raw) {
     const text = (raw || '').trim();
     if (!text || this.data.sending) return;

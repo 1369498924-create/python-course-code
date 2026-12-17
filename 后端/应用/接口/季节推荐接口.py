@@ -97,6 +97,7 @@ def _确保秋日润燥菜品() -> None:
 
 
 def _菜品表情(d: dict) -> str:
+    """按菜名关键词和分类给一个 emoji，纯展示用：鱼、鸡鸭、牛羊猪、蛋、汤、水果、主食、甜品、饮品、素菜、小吃各有一档。"""
     name = d.get("name") or ""
     category = d.get("category") or ""
     if "鱼" in name:
@@ -125,6 +126,7 @@ def _菜品表情(d: dict) -> str:
 
 
 def _评分(d: dict, season: str, weather: str, temperature: float | None) -> tuple[float, list[str]]:
+    """季节推荐打分：基础分取菜品推荐度除以 10，再叠加当季关键词加分（命中即止，只加一次）、雨雪天推汤粥、雾霾天小幅推汤粥、低温推热食和高热量、高温推清爽并压低油炸高脂，返回总分和给用户看的推荐理由。"""
     name = d.get("name") or ""
     category = d.get("category") or ""
     tags = set(parse_tags(d.get("tags"))) | set(parse_tags(d.get("nutri_tags")))
@@ -133,6 +135,7 @@ def _评分(d: dict, season: str, weather: str, temperature: float | None) -> tu
 
     for word, bonus in 季节关键词.get(season, []):
         if word and word in name:
+            # 凤梨不是梨，避免“当季梨”的误判
             if word == "梨" and "凤梨" in name:
                 continue
             score += bonus
@@ -176,6 +179,7 @@ def seasonal_recommendations(
     exclude: str = Query("", max_length=120),
     user_id: Optional[int] = Depends(optional_user_id),
 ):
+    """季节推荐主入口：先定季节（前端传的合法值优先，否则按当前月份），有健康档案限制时先过滤掉不能吃的菜并计数，再对每道菜打分排序，按分类最多 2 道、按理由最多 2 道保证搭配多样性，不足 limit 时用剩余候选补齐，最后按天气/温度/季节生成清单标题。"""
     now = datetime.now()
     current_season = 季节信息(now.month)["season"]
     season = season if season in ("spring", "summer", "autumn", "winter") else current_season

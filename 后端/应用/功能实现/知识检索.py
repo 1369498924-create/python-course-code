@@ -14,6 +14,7 @@ _ERROR = ""
 
 
 def _load():
+    """加载营养知识库（分块文本 + 向量/关键词索引），只加载一次；依赖缺失时返回 None，检索自动降级。"""
     global _BUNDLE, _ERROR
     if _BUNDLE is None:
         path = QA_DIR / "qa_retriever.pkl"
@@ -30,12 +31,14 @@ def _load():
 
 
 def info() -> dict:
+    """知识库概况：文档块数、维度、是否就绪，/api/ai/status 显示用。"""
     b = _load()
     return {"available": b is not None, "docs": len(b["docs"]) if b else 0,
             "provider": "local", "model": "qa-tfidf-retriever", "error": _ERROR}
 
 
 def search(query: str, top_k: int = 2, min_score: float = 0.18) -> list[dict]:
+    """按问题检索最相关的知识片段，按相似度阈值过滤后取 top-k，供问答拼上下文。"""
     b = _load()
     if not b or not query:
         return []
@@ -54,6 +57,7 @@ def search(query: str, top_k: int = 2, min_score: float = 0.18) -> list[dict]:
 
 
 def context(query: str, top_k: int = 2) -> str:
+    """把检索到的片段拼成一段可直接塞进提示词的上下文，带上来源标题。"""
     hits = search(query, top_k=top_k)
     if not hits:
         return ""

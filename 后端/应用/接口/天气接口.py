@@ -89,12 +89,14 @@ _WMO = {
 
 
 def _请求_json(url: str, timeout: float = 6) -> dict:
+    """带固定 UA 的 JSON GET 封装，超时按调用方传入，天气三路数据源（Open-Meteo / 腾讯 / wttr）共用。"""
     req = urllib.request.Request(url, headers={"User-Agent": "CanteenNutrition/2.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8"))
 
 
 def _反向查城市(lat: float, lon: float) -> dict:
+    """用 BigDataCloud 把经纬度反查成省和市：administrative 里 adminLevel 4 是省、5 是市；直辖市没有地级市层级，就把省当市用；最后去掉 市/地区/自治州/盟 等后缀。"""
     url = (
         "https://api.bigdatacloud.net/data/reverse-geocode-client"
         f"?latitude={lat}&longitude={lon}&localityLanguage=zh"
@@ -141,6 +143,7 @@ def _城市坐标(province: str, city: str, district: str = "") -> tuple[float, 
 
 
 def _图标(text: str) -> tuple[str, str]:
+    """没有天气代码时，按中文或英文的描述文字猜图标和场景：优先级从雷、雪、暴雨、雨、雾霾、阴、多云、沙尘到晴。"""
     low = (text or "").lower()
     if "雷" in text or "thunder" in low:
         return "thunder", "⛈️"
@@ -162,6 +165,7 @@ def _图标(text: str) -> tuple[str, str]:
 
 
 def _观测日期(text: str) -> datetime:
+    """把观测时间字符串（YYYYMMDDHHMM）解析成 datetime，解析不出来就用当前时间，保证后续取月份算季节不出错。"""
     try:
         return datetime.strptime((text or "")[:12], "%Y%m%d%H%M")
     except Exception:
@@ -169,6 +173,7 @@ def _观测日期(text: str) -> datetime:
 
 
 def _腾讯天气(province: str, city: str) -> dict:
+    """第一路国内数据源：调腾讯天气 observe 接口，按省+市取当前观测；缺温度或缺天气描述就当失败抛 ValueError，交给下一路兜底。"""
     query = urllib.parse.urlencode({
         "source": "pc", "weather_type": "observe",
         "province": province, "city": city,
@@ -212,6 +217,7 @@ def _open_meteo(lat: float, lon: float) -> dict:
 
 
 def _wttr天气(lat: float, lon: float) -> dict:
+    """第三路兜底：wttr.in 按经纬度取当前天气，字段较少（没有天气代码和更新时间），描述文字再交给 _图标 归一。"""
     data = _请求_json(f"https://wttr.in/{lat},{lon}?format=j1", timeout=8)
     current = (data.get("current_condition") or [{}])[0]
     desc = ((current.get("weatherDesc") or [{}])[0].get("value")) or ""
@@ -230,6 +236,7 @@ def _wttr天气(lat: float, lon: float) -> dict:
 
 
 def _观测转结果(observe: dict, lat: float, lon: float, city: str, source: str) -> dict:
+    """把三路数据源的返回字段统一成前端要的结构：图标键、中文天气、昼夜、温度（整数就不带小数点）、季节、湿度、风、降水、数据来源。"""
     open_meteo = observe.get("provider") == "open-meteo"
     if open_meteo:
         meta = _WMO.get(int(observe.get("weather_code")))
@@ -248,6 +255,7 @@ def _观测转结果(observe: dict, lat: float, lon: float, city: str, source: s
             condition = observe.get("weather") or observe.get("weather_text") or "天气"
     observed = _观测日期(observe.get("update_time") or "")
     is_day = bool(observe.get("is_day")) if open_meteo else 6 <= observed.hour < 18
+    # 晚上还显示太阳会很奇怪，晴天在夜间换成月亮
     if not is_day and icon_key == "clear":
         emoji = "🌙"
     season = 季节信息(observed.month)
@@ -282,6 +290,7 @@ def _观测转结果(observe: dict, lat: float, lon: float, city: str, source: s
 
 
 def _无天气结果(lat: float, lon: float, city: str, source: str) -> dict:
+    """三路全部失败时的兜底：只返回日期、时间和季节，温度留空并标记 fallback=true，宁可显示“天气暂未获取”也不编造温度。"""
     now = datetime.now()
     season = 季节信息(now.month)
     return {
@@ -339,6 +348,7 @@ def current_weather(
 
     key = f"{source}:{province}:{city}:{district}:{round(float(lat or 0), 2)}:{round(float(lon or 0), 2)}"
     cached = _天气缓存.get(key)
+    # 同一城市同一坐标 10 分钟内复用缓存，首页反复刷新不会把三家接口都打一遍
     if cached and time.monotonic() - cached[0] < _CACHE_SECONDS:
         return {"data": {**cached[1], "cached": True}}
 

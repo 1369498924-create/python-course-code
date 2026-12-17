@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「同学主页」页的样式表，class 与 同学主页.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .user-page {
   min-height: 100vh;
   padding: 24rpx 24rpx 60rpx;
@@ -168,6 +170,8 @@
   color: rgba(255, 255, 255, 0.76);
 }
 
+
+/* ---- section 相关样式 ---- */
 .section-head {
   display: flex;
   align-items: center;
@@ -186,6 +190,8 @@
   color: #8a968b;
 }
 
+
+/* ---- post 相关样式 ---- */
 .post-card {
   margin-bottom: 20rpx;
   padding: 24rpx;
@@ -290,6 +296,8 @@
   margin-right: 0;
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty {
   display: flex;
   flex-direction: column;
@@ -304,6 +312,8 @@
   font-size: 64rpx;
 }
 
+
+/* ---- load 相关样式 ---- */
 .load-tip {
   padding: 24rpx 0;
   text-align: center;
@@ -385,6 +395,8 @@
 /* ============================================================
    森林绿 + 香槟金：主页视觉统一、社交隐私展示、不可访问页
    ============================================================ */
+
+/* ---- user 相关样式 ---- */
 .user-page {
   background: transparent;
   padding: 22rpx 22rpx 60rpx;
@@ -497,6 +509,8 @@
   color: rgba(231, 243, 230, 0.62);
 }
 
+
+/* ---- social 相关样式 ---- */
 .social-card {
   position: relative;
   overflow: hidden;
@@ -581,6 +595,8 @@
   white-space: nowrap;
 }
 
+
+/* ---- people 相关样式 ---- */
 .people-row {
   display: inline-flex;
   align-items: center;
@@ -624,6 +640,8 @@
   color: #5e7064;
 }
 
+
+/* ---- social 相关样式 ---- */
 .social-empty {
   margin-top: 10rpx;
   font-size: 20rpx;
@@ -690,6 +708,8 @@
   color: #a2aaa3;
 }
 
+
+/* ---- social 相关样式 ---- */
 .social-low {
   display: flex;
   align-items: center;
@@ -712,6 +732,8 @@
   background: #c6a45b;
 }
 
+
+/* ---- section 相关样式 ---- */
 .section-head {
   margin: 26rpx 4rpx 14rpx;
 }
@@ -723,6 +745,8 @@
   color: #23412e;
 }
 
+
+/* ---- post 相关样式 ---- */
 .post-card {
   border: 1rpx solid rgba(43, 86, 55, 0.09);
   border-radius: 20rpx;
@@ -825,6 +849,8 @@
 }
 
 /* 主页按钮：只做按压反馈，不额外加循环动画 */
+
+/* ---- hero 相关样式 ---- */
 .hero-btn {
   transition:
     transform 0.14s cubic-bezier(0.22, 0.61, 0.36, 1),

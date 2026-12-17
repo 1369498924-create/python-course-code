@@ -1,4 +1,8 @@
+<!-- 界面结构：本文件是「营养报告」页的视图层。事件（bindtap/bindinput 等）全部指向 营养报告.js 里的同名方法，
+     样式在同目录 营养报告.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.report-page -->
 <view class="report-page">
+  <!-- 分区：.report-hero -->
   <view class="report-hero">
     <view class="hero-kicker">NUTRITION INSIGHT</view>
     <view class="hero-title">营养报告</view>
@@ -9,12 +13,14 @@
     </view>
   </view>
 
+  <!-- 分区：.period-switch -->
   <view class="period-switch">
     <view class="period-chip {{period === 'daily' ? 'on' : ''}}" data-period="daily" bindtap="switchPeriod" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">日报 · 今天</view>
     <view class="period-chip {{period === 'weekly' ? 'on' : ''}}" data-period="weekly" bindtap="switchPeriod" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">周报 · 7 天</view>
     <view class="period-chip {{period === 'monthly' ? 'on' : ''}}" data-period="monthly" bindtap="switchPeriod" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">月报 · 30 天</view>
   </view>
 
+  <!-- 分区：.loading-line -->
   <view class="loading-line" wx:if="{{loading}}">正在汇总你的饮食记录…</view>
 
   <block wx:if="{{report && !loading}}">

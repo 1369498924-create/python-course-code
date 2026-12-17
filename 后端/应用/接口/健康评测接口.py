@@ -18,6 +18,7 @@ class AnswerBody(BaseModel):
 
 @router.get("")
 def list_assessments(user_id: int = Depends(current_user_id)):
+    """评测列表：把 功能实现/健康评测.ASSESSMENTS 里的题库元信息（名称、副标题、图标、题数、预计分钟）逐个下发，同时统计每个评测有多少人做过、以及当前用户最近一次的成绩。"""
     counts = rows("SELECT assessment_key, COUNT(DISTINCT user_id) AS people FROM `健康评测` GROUP BY assessment_key")
     people = {c["assessment_key"]: c["people"] for c in counts}
 
@@ -48,6 +49,7 @@ def list_assessments(user_id: int = Depends(current_user_id)):
 
 @router.get("/{key}")
 def questions(key: str, user_id: int = Depends(current_user_id)):
+    """取某个评测的题目：返回题干和选项（选项只给序号和文案，不带分值），并带出当前用户上次的成绩，方便页面上显示“上次 82 分”。"""
     a = ASSESSMENT_MAP.get(key)
     if not a:
         raise HTTPException(404, "评测不存在")
@@ -73,6 +75,7 @@ def questions(key: str, user_id: int = Depends(current_user_id)):
 
 @router.post("/{key}")
 def submit(key: str, body: AnswerBody, user_id: int = Depends(current_user_id)):
+    """提交答卷：用 健康评测.grade 按题库分值算分和等级，把原始答案以 JSON 存进 健康评测 表留痕，返回分数、等级和建议。"""
     a = ASSESSMENT_MAP.get(key)
     if not a:
         raise HTTPException(404, "评测不存在")
@@ -97,6 +100,7 @@ def submit(key: str, body: AnswerBody, user_id: int = Depends(current_user_id)):
 
 @router.get("/{key}/history")
 def history(key: str, user_id: int = Depends(current_user_id)):
+    """某个评测的历史成绩：最近 20 次，用于折线图看自己的变化趋势。"""
     data = rows(
         "SELECT id, score, level, created_at FROM `健康评测` "
         "WHERE user_id = :uid AND assessment_key = :k ORDER BY id DESC LIMIT 20",

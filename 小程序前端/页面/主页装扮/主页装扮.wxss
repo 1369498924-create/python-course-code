@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「主页装扮」页的样式表，class 与 主页装扮.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .theme-page {
   min-height: 100vh;
   padding: 22rpx 26rpx calc(56rpx + env(safe-area-inset-bottom));
@@ -25,6 +27,8 @@
     inset 0 1rpx 0 rgba(255, 250, 228, 0.18);
 }
 
+
+/* ---- hero 相关样式 ---- */
 .hero-glow {
   position: absolute;
   width: 260rpx;
@@ -45,6 +49,8 @@
   background: linear-gradient(90deg, transparent, rgba(235, 207, 145, 0.7), transparent);
 }
 
+
+/* ---- theme 相关样式 ---- */
 .theme-hero-copy {
   position: relative;
   z-index: 2;
@@ -79,6 +85,8 @@
   color: rgba(235, 246, 231, 0.78);
 }
 
+
+/* ---- hero 相关样式 ---- */
 .hero-mark {
   position: relative;
   z-index: 2;
@@ -101,6 +109,8 @@
   opacity: 0.92;
 }
 
+
+/* ---- now 相关样式 ---- */
 .now-card {
   position: relative;
   height: 296rpx;
@@ -181,6 +191,8 @@
   color: rgba(250, 246, 232, 0.8);
 }
 
+
+/* ---- sync 相关样式 ---- */
 .sync-dot {
   width: 8rpx;
   height: 8rpx;
@@ -227,6 +239,8 @@
   color: #263a2c;
 }
 
+
+/* ---- preset 相关样式 ---- */
 .preset-list {
   display: flex;
   flex-direction: column;
@@ -406,6 +420,8 @@
   border-color: rgba(188, 150, 55, 0.25);
 }
 
+
+/* ---- guide 相关样式 ---- */
 .guide-card {
   margin-top: 20rpx;
   border-radius: 20rpx;
@@ -503,6 +519,8 @@
   color: #4e5f50;
 }
 
+
+/* ---- custom 相关样式 ---- */
 .custom-card {
   position: relative;
   height: 430rpx;
@@ -538,6 +556,8 @@
   background: linear-gradient(150deg, #fbf7ea, #efe9d9);
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty-grid {
   position: absolute;
   inset: 0;
@@ -571,6 +591,8 @@
   color: #707c6c;
 }
 
+
+/* ---- custom 相关样式 ---- */
 .custom-veil {
   position: absolute;
   inset: 0;
@@ -641,6 +663,8 @@
   border-bottom: 1rpx solid rgba(255, 249, 233, 0.32);
 }
 
+
+/* ---- uploading 相关样式 ---- */
 .uploading-mask {
   position: absolute;
   inset: 0;
@@ -666,6 +690,8 @@
 }
 
 /* 最简 / 深色壁纸模式：开关式卡片，手机窄屏也保持两列可点 */
+
+/* ---- mode 相关样式 ---- */
 .mode-grid {
   display: flex;
   margin-bottom: 14rpx;
@@ -710,6 +736,8 @@
   margin-bottom: 12rpx;
 }
 
+
+/* ---- swatch 相关样式 ---- */
 .swatch-minimal {
   background:
     linear-gradient(135deg, rgba(255, 255, 252, 0.96), rgba(238, 239, 229, 0.95));
@@ -772,6 +800,8 @@
   height: 3rpx;
 }
 
+
+/* ---- mode 相关样式 ---- */
 .mode-name {
   font-size: 25rpx;
   font-weight: 700;
@@ -826,6 +856,8 @@
   color: #8b8d82;
 }
 
+
+/* ---- now 相关样式 ---- */
 .now-card.now-minimal {
   background:
     linear-gradient(135deg, #eef0e9, #dfe5db 58%, #f6f3ea);
@@ -869,6 +901,8 @@
 
 
 /* ================= 自定义壁纸裁剪与预览 ================= */
+
+/* ---- crop 相关样式 ---- */
 .crop-canvas {
   position: fixed;
   left: -9999px;
@@ -940,12 +974,16 @@
 }
 .crop-photo { position: absolute; display: block; will-change: left, top, width, height; }
 .crop-grid-line { position: absolute; background: rgba(255, 255, 255, 0.26); pointer-events: none; }
+
+/* ---- grid 相关样式 ---- */
 .grid-v1, .grid-v2 { top: 0; bottom: 0; width: 1rpx; }
 .grid-v1 { left: 33.33%; }
 .grid-v2 { left: 66.66%; }
 .grid-h1, .grid-h2 { left: 0; right: 0; height: 1rpx; }
 .grid-h1 { top: 33.33%; }
 .grid-h2 { top: 66.66%; }
+
+/* ---- crop 相关样式 ---- */
 .crop-corner {
   position: absolute;
   width: 26rpx;
@@ -959,6 +997,8 @@
 .corner-c { left: 10rpx; bottom: 10rpx; border-width: 0 0 3rpx 3rpx; border-radius: 0 0 0 6rpx; }
 .corner-d { right: 10rpx; bottom: 10rpx; border-width: 0 3rpx 3rpx 0; border-radius: 0 0 6rpx 0; }
 
+
+/* ---- crop 相关样式 ---- */
 .crop-actions {
   display: flex;
   gap: 18rpx;
@@ -1025,6 +1065,8 @@
 .crop-phone-row.short { width: 62%; }
 
 /* 组件花样选择：四种预览卡，选中后首页和底栏同步换 */
+
+/* ---- widget 相关样式 ---- */
 .widget-style-hint {
   margin: 0 30rpx 18rpx;
   font-size: 22rpx;
@@ -1083,6 +1125,8 @@
   border: 2rpx solid rgba(125, 168, 137, 0.4);
   box-shadow: 0 0 0 8rpx rgba(255, 255, 255, 0.3);
 }
+
+/* ---- style 相关样式 ---- */
 .style-card-jelly .preview-tab { border-radius: 26rpx 18rpx 26rpx 18rpx !important; }
 .style-card-sticker .preview-tab {
   border-radius: 8rpx !important;
@@ -1090,6 +1134,8 @@
   box-shadow: 4rpx 5rpx 0 rgba(122, 148, 124, 0.24) !important;
 }
 .style-card-capsule .preview-tab { width: 74rpx !important; border-radius: 999rpx !important; }
+
+/* ---- widget 相关样式 ---- */
 .widget-style-name { margin-top: 12rpx; font-size: 25rpx; font-weight: 700; color: #2c4333; }
 .widget-style-desc { margin-top: 4rpx; font-size: 20rpx; line-height: 1.45; color: #758575; }
 .widget-style-check {

@@ -1,3 +1,6 @@
+// 【模块职责】职责：每餐预算页，算这一天各餐花多少钱、还能加几道菜，帮学生在有限生活费里吃够营养。
+// 上游：首页“预算”入口、食堂菜单与推荐页的预算入口。
+// 下游：getBudgetSummary（预算概览，读用餐记录的金额汇总）、推荐/菜品接口（在预算内选菜）。
 const api = require('../../接口/接口请求.js');
 
 Page({
@@ -22,10 +25,12 @@ Page({
     applying: false
   },
 
+  // 每次显示都重新拉预算和套餐，保证刚保存的预算回来立刻生效。
   onShow() {
     this.loadAll();
   },
 
+  // 一次拉两件事：预算概况（总预算 + 早午晚分餐预算）回填输入框；当前餐次的可选套餐、筛选条件和提示语。任一步失败只提示，不卡页面。
   loadAll() {
     this.setData({ isLoading: true });
     return api.getBudgetSummary(this.data.mealType).then(res => {
@@ -54,16 +59,19 @@ Page({
     });
   },
 
+  // 总预算输入框变化。
   onBudgetInput(e) {
     this.setData({ budgetInput: e.detail.value });
   },
 
+  // 早/午/晚分餐预算输入，按 data-key 落到对应字段。
   onMealBudgetInput(e) {
     const key = e.currentTarget.dataset.key;
     const field = { breakfast: 'breakfastInput', lunch: 'lunchInput', dinner: 'dinnerInput' }[key];
     if (field) this.setData({ [field]: e.detail.value });
   },
 
+  // 保存预算：总预算和分餐预算至少填一项、单项不超过 999 元，全部通过才提交，成功后重新加载概况。
   saveBudget() {
     const total = Number(this.data.budgetInput) || 0;
     const breakfast = Number(this.data.breakfastInput) || 0;
@@ -93,6 +101,7 @@ Page({
     });
   },
 
+  // 切换早餐 / 午餐 / 晚餐 / 加餐，并重新拉该餐的套餐。
   switchMeal(e) {
     const mealType = e.currentTarget.dataset.key;
     if (mealType === this.data.mealType) return;
@@ -100,6 +109,7 @@ Page({
     this.loadAll();
   },
 
+  // 点某个风格套餐：先弹确认框列出菜名、价格和适配说明（为什么推荐这套），确认后才写入饮食。
   choosePackage(e) {
     if (this.data.applying) return;
     const style = e.currentTarget.dataset.style;
@@ -117,6 +127,7 @@ Page({
     });
   },
 
+  // 把选中的套餐写成一条用餐记录，成功后重新拉预算概况，已花金额和剩余会同步变化。
   applyPackage(pkg) {
     this.setData({ applying: true });
     api.applyBudgetPackage(this.data.mealType, pkg.style).then(res => {
@@ -133,6 +144,7 @@ Page({
     });
   },
 
+  // 跳到饮食记录页核对刚记进去的这一餐。
   goRecords() {
     wx.navigateTo({ url: '/页面/饮食记录/饮食记录' });
   }

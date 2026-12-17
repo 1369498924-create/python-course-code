@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「饮食预算」页的样式表，class 与 饮食预算.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .budget-card {
   background: linear-gradient(135deg, #fff8e1, #ffffff 70%);
 }
@@ -25,6 +27,8 @@
   margin-top: 26rpx;
 }
 
+
+/* ---- input 相关样式 ---- */
 .input-wrap {
   flex: 1;
   display: flex;
@@ -78,6 +82,8 @@
   color: #2e7d32;
 }
 
+
+/* ---- budget 相关样式 ---- */
 .budget-bar {
   height: 14rpx;
   background: #f0f0f0;
@@ -105,6 +111,8 @@
   padding: 14rpx 20rpx;
 }
 
+
+/* ---- meal 相关样式 ---- */
 .meal-tabs {
   display: flex;
   background: #fff;
@@ -134,6 +142,8 @@
   margin: 0 8rpx 20rpx;
 }
 
+
+/* ---- package 相关样式 ---- */
 .package-card {
   padding-bottom: 26rpx;
 }
@@ -180,6 +190,8 @@
   margin: 6rpx 0 18rpx;
 }
 
+
+/* ---- dish 相关样式 ---- */
 .dish-line {
   display: flex;
   align-items: center;
@@ -205,6 +217,8 @@
   text-align: right;
 }
 
+
+/* ---- pkg 相关样式 ---- */
 .pkg-fit {
   font-size: 22rpx;
   color: #558b2f;
@@ -226,6 +240,8 @@
   background: #ff8f00;
 }
 
+
+/* ---- note 相关样式 ---- */
 .note-card {
   font-size: 23rpx;
   color: #777;
@@ -238,6 +254,8 @@
   margin-bottom: 8rpx;
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-line {
   color: #666;
 }

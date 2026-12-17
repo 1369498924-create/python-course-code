@@ -42,6 +42,7 @@ class MealBody(BaseModel):
 
 @router.get("")
 def list_meals(date: str | None = None, user_id: int = Depends(current_user_id)):
+    """饮食记录列表：可选按日期过滤，先查 三餐记录 再一次性查出这些记录下的全部 餐次明细，在内存里按 meal_record_id 归类，避免每条记录单独查一次库。"""
     sql = "SELECT * FROM `三餐记录` WHERE user_id = :uid"
     params: dict[str, Any] = {"uid": user_id}
     if date:
@@ -84,6 +85,7 @@ def list_meals(date: str | None = None, user_id: int = Depends(current_user_id))
 
 @router.post("")
 def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
+    """新增一餐：菜品库营养按每 100 克存，这里按前端给的克重（没给就按标准份×份数）折算成本次实际摄入，先汇总写 三餐记录 拿到自增 id，再逐菜写 餐次明细，两张表在同一个事务里，任一失败整体回滚。"""
     if not body.mealType:
         raise HTTPException(400, "请选择餐次")
     if not body.items:
@@ -102,6 +104,7 @@ def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
         kind = str(row.get("kind") or "")
         base_grams = 标准份克(name, kind)
         克 = num(item.grams) or (base_grams * portion(item))
+        # 克重兜底在 1~3000 之间，防止前端传 0 或离谱大数把营养算飞
         克 = max(1.0, min(3000.0, 克))
         factor = 克 / 100.0
         份数 = round(克 / base_grams, 2) if base_grams else portion(item)
@@ -123,6 +126,7 @@ def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
     }
 
     try:
+        # 主表与明细必须同事务，避免出现有记录没菜品的半截数据
         with transaction() as conn:
             record_id = conn.execute(text("""
                 INSERT INTO `三餐记录`
@@ -172,6 +176,7 @@ def create_meal(body: MealBody, user_id: int = Depends(current_user_id)):
 
 @router.delete("/{meal_id}")
 def delete_meal(meal_id: int, user_id: int = Depends(current_user_id)):
+    """删除本人某餐记录：只删 三餐记录 主表，餐次明细由外键级联或后续清理，rowcount 为 0 说明不是自己的记录。"""
     result = execute(
         "DELETE FROM `三餐记录` WHERE id = :id AND user_id = :uid",
         {"id": meal_id, "uid": user_id},

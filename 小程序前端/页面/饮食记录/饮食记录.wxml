@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「饮食记录」页的视图层。事件（bindtap/bindinput 等）全部指向 饮食记录.js 里的同名方法，
+     样式在同目录 饮食记录.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container">
   <!-- 日期选择 -->
+  <!-- 分区：.date-bar -->
   <view class="date-bar card">
     <picker mode="date" value="{{currentDate}}" bindchange="onDateChange">
       <view class="date-picker">
@@ -13,6 +17,7 @@
   </view>
 
   <!-- 导出给医生：自由选择起止日期，生成 Excel（每日汇总 / 明细 / 档案） -->
+  <!-- 分区：.card -->
   <view class="card export-card">
     <view class="export-title">导出给医生</view>
     <view class="export-sub">先选择要导出的起止日期，再生成 Excel；打开后点右上角「…」即可转发</view>

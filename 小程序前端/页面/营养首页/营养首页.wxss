@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「营养首页」页的样式表，class 与 营养首页.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 首页基础布局（自开发者工具编译缓存恢复） */
 .tip-bar { display: flex; align-items: flex-start; background: linear-gradient(135deg, #f1f8e9, #e8f5e9); border-left: 6rpx solid #2e7d32; border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 20rpx }
 .tip-icon { font-size: 32rpx; margin-right: 14rpx; line-height: 1.5 }
@@ -12,25 +14,37 @@
 .tip-text { font-size: 26rpx; color: #33691e; line-height: 1.6 }
 .tip-arrow { width: 56rpx; height: 56rpx; margin-left: 12rpx; display: flex; align-items: center; justify-content: center; color: #2e7d32; font-size: 24rpx }
 .tip-arrow:active { opacity: 0.6 }
+
+/* ---- ring 相关样式 ---- */
 .ring-card { display: flex; justify-content: center; padding: 48rpx 32rpx }
 .ring { width: 320rpx; height: 320rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center }
 .ring-inner { width: 240rpx; height: 240rpx; background: #fff; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center }
 .ring-calorie { font-size: 56rpx; font-weight: 700; color: #2e7d32 }
 .ring-unit { font-size: 22rpx; color: #999; margin-top: 8rpx }
 .ring-percent { font-size: 24rpx; margin-top: 8rpx }
+
+/* ---- section 相关样式 ---- */
 .section-title { font-size: 32rpx; font-weight: 600; margin-bottom: 24rpx }
 .nutri-item { margin-bottom: 20rpx }
 .nutri-label { display: flex; justify-content: space-between; font-size: 26rpx }
 .nutri-toggle { margin-top: 4rpx; padding: 12rpx 0 4rpx; text-align: center; font-size: 23rpx; color: #2e7d32 }
 .nutri-tip { margin-top: 16rpx; padding: 16rpx 20rpx; background: #f5f7f5; border-radius: 12rpx; font-size: 22rpx; color: #666; line-height: 1.6 }
+
+/* ---- quick 相关样式 ---- */
 .quick-grid { display: flex; flex-wrap: wrap }
 .quick-item { width: 20%; display: flex; flex-direction: column; align-items: center; font-size: 24rpx; margin-bottom: 16rpx }
 .quick-icon { width: 96rpx; height: 96rpx; border-radius: 24rpx; display: flex; align-items: center; justify-content: center; font-size: 44rpx; margin-bottom: 12rpx }
+
+/* ---- chart 相关样式 ---- */
 .chart { display: flex; align-items: flex-end; justify-content: space-around; height: 240rpx; padding-top: 20rpx }
 .chart-bar { display: flex; flex-direction: column; align-items: center; flex: 1; height: 100%; justify-content: flex-end }
+
+/* ---- bar 相关样式 ---- */
 .bar-fill { width: 40rpx; background: linear-gradient(to top, #43a047, #81c784); border-radius: 8rpx 8rpx 0 0; min-height: 4rpx }
 .bar-value { font-size: 20rpx; color: #666; margin-top: 8rpx }
 .bar-label { font-size: 20rpx; color: #999 }
+
+/* ---- loading 相关样式 ---- */
 .loading { display: flex; justify-content: center; align-items: center; height: 60vh; color: #999 }
 .comp-mask { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.45); z-index: 999; display: flex; align-items: center; justify-content: center; padding: 40rpx }
 .comp-modal { width: 100%; background: #fff; border-radius: 24rpx; padding: 36rpx 32rpx 28rpx; box-shadow: 0 12rpx 40rpx rgba(0, 0, 0, 0.16); box-sizing: border-box }
@@ -45,8 +59,12 @@
 .comp-item { display: flex; align-items: center; padding: 12rpx 0; border-bottom: 1rpx solid #ececec }
 .comp-item:last-child { border-bottom: none }
 .comp-dir { flex: none; font-size: 22rpx; padding: 4rpx 12rpx; border-radius: 20rpx; margin-right: 14rpx }
+
+/* ---- dir 相关样式 ---- */
 .dir-up { color: #2e7d32; background: #e8f5e9 }
 .dir-down { color: #c62828; background: #ffebee }
+
+/* ---- comp 相关样式 ---- */
 .comp-text { font-size: 24rpx; color: #333; line-height: 1.5 }
 .comp-choices { display: flex; margin-top: 22rpx }
 .comp-choice { flex: 1; text-align: center; padding: 18rpx 0; font-size: 26rpx; color: #666; border: 1rpx solid #ddd; border-radius: 12rpx }
@@ -54,6 +72,8 @@
 .comp-choice.active { color: #2e7d32; border-color: #2e7d32; background: #e8f5e9; font-weight: 600 }
 .comp-btn { margin-top: 24rpx; background: #2e7d32; color: #fff; border-radius: 44rpx; font-size: 28rpx }
 .comp-hint { font-size: 20rpx; color: #aaa; text-align: center; margin-top: 14rpx }
+
+/* ---- checkin 相关样式 ---- */
 .checkin-card { background: linear-gradient(135deg, #f1f8e9, #ffffff 70%) }
 .checkin-head { display: flex; justify-content: space-between; align-items: center }
 .checkin-title { font-size: 27rpx; font-weight: 600; color: #33691e }
@@ -62,10 +82,14 @@
 .checkin-mini { margin: 0; padding: 0 34rpx; height: 68rpx; line-height: 68rpx; border-radius: 34rpx; font-size: 25rpx; background: #43a047; color: #fff }
 .checkin-mini.done { background: #c8e6c9; color: #2e7d32 }
 .checkin-badges { display: flex; flex-wrap: wrap; gap: 14rpx; margin-top: 18rpx }
+
+/* ---- mini 相关样式 ---- */
 .mini-badge { width: calc((100% - 56rpx) / 5); text-align: center; background: #fafafa; border-radius: 12rpx; padding: 10rpx 0; opacity: 0.5 }
 .mini-badge.earned { background: #fffde7; opacity: 1 }
 .mini-badge-icon { display: block; font-size: 32rpx }
 .mini-badge-name { display: block; font-size: 18rpx; color: #777 }
+
+/* ---- checkin 相关样式 ---- */
 .checkin-more { font-size: 20rpx; color: #999; margin-top: 12rpx }
 .checkin-next { font-size: 21rpx; color: #7a8f70; margin-top: 10rpx }
 
@@ -73,6 +97,8 @@
 /* ============================================================
    首页视觉升级：森林绿 + 奶油金，轻量纸感
    ============================================================ */
+
+/* ---- home 相关样式 ---- */
 .home-hero {
   position: relative;
   display: flex;
@@ -144,6 +170,8 @@
   font-size: 54rpx;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 247, 218, 0.08)) }
 
+
+/* ---- tip 相关样式 ---- */
 .tip-bar {
   position: relative;
   background: linear-gradient(135deg, rgba(255, 252, 238, 0.96), rgba(247, 242, 220, 0.9));
@@ -183,6 +211,8 @@
 .tip-arrow {
   color: #8d7b3e }
 
+
+/* ---- section 相关样式 ---- */
 .section-title {
   display: flex;
   align-items: center;
@@ -200,6 +230,8 @@
   border-radius: 999rpx;
   background: linear-gradient(180deg, #75b884, #c5a45a) }
 
+
+/* ---- ring 相关样式 ---- */
 .ring-card {
   padding: 42rpx 32rpx;
   background:
@@ -241,6 +273,8 @@
   font-size: 22rpx;
   font-weight: 600 }
 
+
+/* ---- nutri 相关样式 ---- */
 .nutri-item {
   margin-bottom: 22rpx }
 
@@ -269,6 +303,8 @@
   border: 1rpx solid rgba(65, 112, 75, 0.08);
   border-radius: 16rpx }
 
+
+/* ---- quick 相关样式 ---- */
 .quick-grid {
   margin: 4rpx -4rpx 0 }
 
@@ -293,6 +329,8 @@
     0 8rpx 16rpx rgba(46, 78, 54, 0.09),
     inset 0 1rpx 0 rgba(255, 255, 255, 0.8) }
 
+
+/* ---- chart 相关样式 ---- */
 .chart {
   padding: 12rpx 8rpx 0 }
 
@@ -309,6 +347,8 @@
   color: #9aa59c }
 
 /* 打卡卡：更精致的金色边 */
+
+/* ---- checkin 相关样式 ---- */
 .checkin-card {
   background:
     radial-gradient(circle at 92% 6%, rgba(240, 202, 107, 0.22), transparent 30%),
@@ -344,6 +384,8 @@
   color: #5c7d4b;
   box-shadow: none }
 
+
+/* ---- mini 相关样式 ---- */
 .mini-badge {
   border-radius: 16rpx;
   padding: 12rpx 0;
@@ -358,6 +400,8 @@
 .mini-badge-name {
   color: #8a784a }
 
+
+/* ---- checkin 相关样式 ---- */
 .checkin-more {
   color: #927a3d }
 
@@ -367,6 +411,8 @@
   background: rgba(255, 255, 255, 0.48);
   color: #6f764a }
 
+
+/* ---- comp 相关样式 ---- */
 .comp-modal {
   border-radius: 30rpx;
   background: linear-gradient(160deg, #fffef9, #fbf8ee);
@@ -380,6 +426,8 @@
 /* ============================================================
    高级感精修：深林绿、香槟金、杂志式排版
    ============================================================ */
+
+/* ---- home 相关样式 ---- */
 .home-hero {
   padding: 38rpx 34rpx 34rpx;
   margin-bottom: 24rpx;
@@ -455,6 +503,8 @@
   display: block;
 }
 
+
+/* ---- checkin 相关样式 ---- */
 .checkin-card {
   border-radius: 24rpx;
   border: 1rpx solid rgba(183, 146, 58, 0.18);
@@ -490,6 +540,8 @@
   color: #a3701f;
 }
 
+
+/* ---- quick 相关样式 ---- */
 .quick-icon {
   border: 1rpx solid rgba(255, 255, 255, 0.62);
   box-shadow:
@@ -506,6 +558,8 @@
   opacity: 0.88;
 }
 
+
+/* ---- ring 相关样式 ---- */
 .ring-card {
   border-radius: 26rpx;
 }
@@ -560,6 +614,8 @@
   box-shadow: 0 5rpx 12rpx rgba(20, 58, 36, 0.16);
 }
 
+
+/* ---- checkin 相关样式 ---- */
 .checkin-mini {
   height: 66rpx;
   line-height: 66rpx;
@@ -578,6 +634,8 @@
   box-shadow: none;
 }
 
+
+/* ---- mini 相关样式 ---- */
 .mini-badge {
   border-radius: 10rpx;
   background: rgba(255, 255, 253, 0.6);
@@ -592,6 +650,8 @@
 /* ============================================================
    布局收紧：更高密度、更少留白，信息优先
    ============================================================ */
+
+/* ---- home 相关样式 ---- */
 .home-hero {
   padding: 24rpx 26rpx 22rpx;
   margin-bottom: 16rpx;
@@ -638,6 +698,8 @@
   height: 60rpx;
 }
 
+
+/* ---- checkin 相关样式 ---- */
 .checkin-card {
   padding: 20rpx 22rpx;
   border-radius: 22rpx;
@@ -671,6 +733,8 @@
   margin-top: 12rpx;
 }
 
+
+/* ---- mini 相关样式 ---- */
 .mini-badge {
   padding: 7rpx 0;
   border-radius: 8rpx;
@@ -685,6 +749,8 @@
   font-size: 17rpx;
 }
 
+
+/* ---- checkin 相关样式 ---- */
 .checkin-more {
   margin-top: 9rpx;
   font-size: 19rpx;
@@ -695,6 +761,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- ring 相关样式 ---- */
 .ring-card {
   padding: 22rpx;
   border-radius: 22rpx;
@@ -723,6 +791,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- section 相关样式 ---- */
 .section-title {
   font-size: 27rpx;
   margin-bottom: 16rpx;
@@ -734,6 +804,8 @@
   margin-right: 11rpx;
 }
 
+
+/* ---- nutri 相关样式 ---- */
 .nutri-item {
   margin-bottom: 14rpx;
 }
@@ -764,6 +836,8 @@
   line-height: 1.5;
 }
 
+
+/* ---- quick 相关样式 ---- */
 .quick-grid {
   margin: 0 -4rpx;
 }
@@ -783,6 +857,8 @@
   box-shadow: 0 4rpx 10rpx rgba(43, 74, 51, 0.07);
 }
 
+
+/* ---- chart 相关样式 ---- */
 .chart {
   height: 190rpx;
   padding-top: 8rpx;
@@ -831,6 +907,8 @@
   font-size: 27rpx;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip-bar {
   position: sticky;
   top: 0;
@@ -864,6 +942,8 @@
 }
 
 /* 快捷入口：统一奶油底 + 深林绿/香槟金线性图标 */
+
+/* ---- quick 相关样式 ---- */
 .quick-icon {
   width: 76rpx;
   height: 76rpx;
@@ -935,6 +1015,8 @@
 /* ============================================================
    主页装扮：系统主题换整套视觉，自定义照片只换壁纸
    ============================================================ */
+
+/* ---- home 相关样式 ---- */
 .home-page {
   position: relative;
   min-height: 100vh;
@@ -969,6 +1051,8 @@
   z-index: 2;
 }
 
+
+/* ---- theme 相关样式 ---- */
 .theme-forest .home-bg-veil {
   display: none;
 }
@@ -1016,6 +1100,8 @@
 }
 
 /* 云海晴空：蓝调天空 + 雾蓝图标 */
+
+/* ---- home 相关样式 ---- */
 .home-page.theme-cloud {
   background: #dfeaf3;
 }
@@ -1198,6 +1284,8 @@
 }
 
 /* 暮光琥珀：暖棕落日 + 焦糖图标 */
+
+/* ---- home 相关样式 ---- */
 .home-page.theme-dusk {
   background: #f0e3d5;
 }
@@ -1390,6 +1478,8 @@
    ============================================================ */
 
 /* 动态壁纸氛围：不挡内容，只做空气感 */
+
+/* ---- home 相关样式 ---- */
 .home-ambient {
   position: absolute;
   top: 0;
@@ -1459,6 +1549,8 @@
 }
 
 /* 季节换色：壁纸氛围跟着季节走 */
+
+/* ---- home 相关样式 ---- */
 .home-page.season-spring .ambient-orb.orb-a {
   background: radial-gradient(circle, rgba(244, 176, 192, 0.8), rgba(244, 176, 192, 0) 68%);
 }
@@ -1492,6 +1584,8 @@
 }
 
 /* 天气主舞台 */
+
+/* ---- weather 相关样式 ---- */
 .weather-hero {
   position: relative;
   min-height: 430rpx;
@@ -1581,6 +1675,8 @@
   pointer-events: none;
 }
 
+
+/* ---- hero 相关样式 ---- */
 .hero-shade {
   position: absolute;
   top: 0;
@@ -1673,6 +1769,8 @@
   margin-top: 18rpx;
 }
 
+
+/* ---- weather 相关样式 ---- */
 .weather-chip {
   display: inline-flex;
   align-items: center;
@@ -1737,6 +1835,8 @@
   letter-spacing: 0.5rpx;
 }
 
+
+/* ---- hero 相关样式 ---- */
 .hero-copy .hero-theme-pill {
   margin-top: 16rpx;
 }
@@ -1787,6 +1887,8 @@
     inset 0 -8rpx 14rpx rgba(197, 127, 24, 0.18);
 }
 
+
+/* ---- scene 相关样式 ---- */
 .scene-moon {
   position: absolute;
   top: 38rpx;
@@ -1829,6 +1931,8 @@
   box-shadow: 38rpx -30rpx 0 -4rpx rgba(177, 154, 100, 0.18);
 }
 
+
+/* ---- scene 相关样式 ---- */
 .scene-cloud {
   position: absolute;
   width: 214rpx;
@@ -1859,6 +1963,8 @@
     inset 0 -5rpx 9rpx rgba(103, 135, 140, 0.12);
 }
 
+
+/* ---- puff 相关样式 ---- */
 .puff-a {
   left: 7%;
   bottom: 24%;
@@ -1880,6 +1986,8 @@
   height: 64%;
 }
 
+
+/* ---- cloud 相关样式 ---- */
 .cloud-back {
   top: 78rpx;
   right: 4rpx;
@@ -1912,6 +2020,8 @@
 .weather-heavy-rain .cloud-core,
 .weather-heavy-rain .cloud-puff,
 .weather-thunder .cloud-core,
+
+/* ---- weather 相关样式 ---- */
 .weather-thunder .cloud-puff {
   background: linear-gradient(180deg, rgba(242, 248, 249, 0.96), rgba(183, 204, 209, 0.94));
 }
@@ -1930,6 +2040,8 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.99), rgba(213, 231, 238, 0.96));
 }
 
+
+/* ---- scene 相关样式 ---- */
 .scene-stars {
   position: absolute;
   top: 24rpx;
@@ -1992,6 +2104,8 @@
 .rain-layer,
 .snow-layer,
 .fog-layer,
+
+/* ---- lightning 相关样式 ---- */
 .lightning-flash {
   position: absolute;
   top: 0;
@@ -2028,6 +2142,8 @@
   opacity: 0.9;
 }
 
+
+/* ---- snow 相关样式 ---- */
 .snow-flake {
   position: absolute;
   top: -30rpx;
@@ -2065,6 +2181,8 @@
   opacity: 0.45;
 }
 
+
+/* ---- lightning 相关样式 ---- */
 .lightning-flash {
   background: rgba(246, 249, 255, 0.92);
   opacity: 0;
@@ -2310,6 +2428,8 @@
 }
 
 /* 快捷操作：11 个立体小按钮，每个有自己的底色和厚度 */
+
+/* ---- home 相关样式 ---- */
 .home-page .quick-grid .quick-item {
   position: relative;
   z-index: 1;
@@ -2536,6 +2656,8 @@
 
 
 /* ===== 今日饮水 ===== */
+
+/* ---- water 相关样式 ---- */
 .water-card {
   padding-bottom: 24rpx;
 }
@@ -2658,6 +2780,8 @@
   color: #8b9991;
 }
 
+
+/* ---- home 相关样式 ---- */
 .home-page.theme-dark .water-card {
   box-shadow:
     0 14rpx 30rpx rgba(0, 0, 0, 0.28),
@@ -2672,6 +2796,8 @@
   color: #718078;
 }
 
+
+/* ---- quick 相关样式 ---- */
 .quick-emoji {
   font-size: 36rpx;
   line-height: 1;
@@ -2748,6 +2874,8 @@
    ============================================================ */
 
 /* 太阳：外光晕 / 双层旋转光芒 / 核心高光 / 漂浮光尘，四层一起动 */
+
+/* ---- scene 相关样式 ---- */
 .scene-sun { animation: sunFloat 9s ease-in-out infinite; }
 .sun-aura {
   position: absolute;
@@ -2841,6 +2969,8 @@
 }
 
 /* 每套壁纸的专属造景：全部绝对定位、不接收点击，不挡内容 */
+
+/* ---- theme 相关样式 ---- */
 .theme-deco {
   position: absolute;
   inset: 0;
@@ -2997,6 +3127,8 @@
 @keyframes darkGlow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
 
 /* 自定义照片：把压暗改成上下轻遮罩，中段几乎原图，照片真的能看清 */
+
+/* ---- home 相关样式 ---- */
 .home-page.theme-custom .home-bg-veil {
   background:
     linear-gradient(180deg, rgba(5, 18, 12, 0.16) 0%, rgba(5, 18, 12, 0.03) 16%, rgba(5, 18, 12, 0) 52%, rgba(244, 246, 239, 0.34) 84%, rgba(244, 246, 239, 0.52) 100%);
@@ -3051,6 +3183,8 @@
 }
 
 /* 季节菜品弹层：底部抽屉，数据一眼看全，三个餐次都能直接加 */
+
+/* ---- dish 相关样式 ---- */
 .dish-sheet-mask {
   position: fixed;
   inset: 0;
@@ -3178,6 +3312,8 @@
 @keyframes dishSheetIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
 
 /* 快捷入口：12 个改用四列网格，修掉第 11 个被 margin-left 推歪的老问题 */
+
+/* ---- home 相关样式 ---- */
 .home-page .quick-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3216,10 +3352,14 @@
   .home-page .quick-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .home-page .quick-grid .quick-item { width: 100%; }
 }
+
+/* ---- dish 相关样式 ---- */
 .dish-fact.pink .dish-fact-value { color: #a24d79; }
 .dish-fact.gray .dish-fact-value { color: #5f7470; }
 
 /* 自定义照片壁纸：顶部独立照片橱窗，照片按原图亮度显示 */
+
+/* ---- my 相关样式 ---- */
 .my-photo-showcase {
   position: relative;
   margin: 8rpx 0 24rpx;
@@ -3254,6 +3394,8 @@
 
 
 /* 整份季节菜单：标题点开就是全部菜，数据摊平，每道菜三个餐次都能加 */
+
+/* ---- season 相关样式 ---- */
 .season-tap-hint {
   display: inline-block;
   margin-top: 8rpx;
@@ -3293,6 +3435,8 @@
   background: rgba(8, 24, 15, 0.5);
   animation: dishMaskIn 0.22s ease both;
 }
+
+/* ---- dish 相关样式 ---- */
 .dish-sheet-mask {
   top: 0;
   left: 0;
@@ -3348,6 +3492,8 @@
 
 /* 快捷入口不再每个都贴同一枚主题图腾：按钮本身已有独立图标和 12 套配色。
    只保留镜面高光，避免“满屏都是树 / 云 / 落日”。 */
+
+/* ---- quick 相关样式 ---- */
 .quick-icon { position: relative; }
 
 /* 浅色壁纸上的快捷图标原来接近白色，压深后才看得清 */
@@ -3358,6 +3504,8 @@
 }
 .theme-cloud .quick-img { filter: brightness(0.72) saturate(1.05); }
 
+
+/* ---- sun 相关样式 ---- */
 .sun-corona {
   position: absolute;
   top: -54rpx;
@@ -3413,6 +3561,8 @@
 
 
 /* 首页关键按钮的实体底边：不按也有厚度，按下真的会陷进去 */
+
+/* ---- checkin 相关样式 ---- */
 .checkin-mini {
   height: 62rpx !important;
   line-height: 62rpx !important;
@@ -3442,6 +3592,8 @@
   box-shadow: 0 4rpx 0 rgba(134, 158, 123, 0.3), 0 8rpx 14rpx rgba(40, 70, 44, 0.08), inset 0 1rpx 0 #fff !important;
   text-shadow: none;
 }
+
+/* ---- quick 相关样式 ---- */
 .quick-icon {
   box-shadow:
     0 5rpx 0 rgba(138, 119, 74, 0.18),
@@ -3455,6 +3607,8 @@
 }
 
 /* 天气舞台左侧原来有一层 90% 深绿遮罩，会把换好的云海/暮光/纸面重新压成深绿；按主题减轻遮罩 */
+
+/* ---- home 相关样式 ---- */
 .home-page.theme-cloud .hero-shade {
   background: linear-gradient(90deg, rgba(30, 57, 76, 0.62) 0%, rgba(30, 57, 76, 0.3) 52%, rgba(30, 57, 76, 0.04) 82%, transparent 100%);
 }
@@ -3536,6 +3690,8 @@
 .home-page .quick-grid .quick-item:nth-child(12) { animation-delay: 0.05s; }
 
 /* 饮水：自定义毫升、瓶装水快捷记录、可撤销明细 */
+
+/* ---- water 相关样式 ---- */
 .water-actions {
   display: flex;
   gap: 14rpx;
@@ -3605,6 +3761,8 @@
 .water-record-del { color: #b06a57; padding-left: 6rpx; }
 
 /* 小食堂弹层：内容滚动、底部按钮固定，遮罩锁住背景滑动 */
+
+/* ---- dish 相关样式 ---- */
 .dish-sheet {
   display: flex;
   flex-direction: column;
@@ -3641,6 +3799,8 @@
 
 /* 四套组件花样：用户可自行搭配，底栏同步切换 */
 .home-page.widget-style-jelly .card,
+
+/* ---- home 相关样式 ---- */
 .home-page.widget-style-jelly .season-card {
   border-radius: 34rpx 26rpx 34rpx 26rpx;
   box-shadow: 0 14rpx 0 rgba(80, 108, 88, 0.10), 0 22rpx 34rpx rgba(35, 54, 41, 0.12);

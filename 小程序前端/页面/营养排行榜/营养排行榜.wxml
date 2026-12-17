@@ -1,4 +1,8 @@
+<!-- 界面结构：本文件是「营养排行榜」页的视图层。事件（bindtap/bindinput 等）全部指向 营养排行榜.js 里的同名方法，
+     样式在同目录 营养排行榜.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container" wx:if="{{!isLoading && data}}">
+  <!-- 分区：.hero -->
   <view class="hero">
     <view class="hero-kicker">DAILY · HISTORY · ALL</view>
     <view class="hero-title">{{rankTitle}}</view>
@@ -30,6 +34,7 @@
   </view>
 
   <!-- 我的名次 -->
+  <!-- 分区：.card -->
   <view class="card me-card">
     <view class="me-left">
       <view class="me-rank">{{me.rank > 0 ? me.rank : '—'}}</view>
@@ -41,6 +46,7 @@
     <view class="me-value">{{me.valueText}}</view>
   </view>
 
+  <!-- 分区：.card -->
   <view class="card rank-card">
     <view class="rank-row" wx:for="{{list}}" wx:key="userId">
       <view class="rank-no rank-{{index < 3 ? index + 1 : 'normal'}}">{{item.rank}}</view>
@@ -58,14 +64,18 @@
     </view>
   </view>
 
+  <!-- 分区：.card -->
   <view class="card tip-card">{{tip}}</view>
+  <!-- 分区：.card -->
   <view class="card rule-card">
     <view class="rule-title">榜单怎么算</view>
     <view class="rule-item">· 日榜只算当天，昨天的记录不会滚进今天。</view>
     <view class="rule-item">· 总榜不是把所有记录直接相加，而是先取每个日榜前 10，再汇总这些上榜记录排前 10。</view>
     <view class="rule-item">· 热量缺口只算“目标 − 实际”的正差额；蛋白达标最高按 100% 计。</view>
   </view>
+  <!-- 分区：.card -->
   <view class="card link-card" bindtap="goCommunity" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">去社区看看大家今天吃了什么 →</view>
 </view>
 
+<!-- 分区：.loading -->
 <view class="loading" wx:if="{{isLoading}}">加载中...</view>

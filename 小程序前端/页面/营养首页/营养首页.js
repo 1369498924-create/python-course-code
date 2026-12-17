@@ -1,3 +1,6 @@
+// 【模块职责】职责：小程序主入口，一屏汇总“今天”的日期天气、今日营养进度、三餐快捷操作、今日饮水、打卡徽章、当季推荐与快捷功能入口。
+// 上游：小程序启动默认页、底部导航第 1 个 Tab；各功能页完成后 switchTab 回到这里看结果。
+// 下游：接口/接口请求.js（getDailyStats、getWeeklyStats、getWarmMessage、getCurrentWeather、getSeasonalRecommendations、getCheckinSummary、getCompensationPrompt 等）；功能实现/主题.js 管皮肤，功能组件/营养小提示 管文案轮换；写库通过 createMeal 落到用餐记录表。
 const api = require('../../接口/接口请求.js');
 const util = require('../../功能实现/工具.js');
 const haptic = require('../../功能实现/轻震动.js');
@@ -160,11 +163,13 @@ const 天气句子 = {
   ]
 };
 
+// 从一组文案里按种子挑一句（种子来自日期/小时/偏移，保证同一天同一时段稳定）。
 function 取句子(池, seed) {
   const list = 池 && 池.length ? 池 : 天气句子.default;
   return list[Math.abs(seed) % list.length];
 }
 
+// 按月份判断季节，并细分早春/暮春、初夏/盛夏、初秋/深秋等。
 function 本地季节(month) {
   if (month >= 3 && month <= 5) {
     return { key: 'spring', name: month === 3 ? '早春' : (month >= 4 ? '暮春' : '春天'), emoji: '🌸' };
@@ -183,6 +188,7 @@ const 此刻 = new Date();
 const 当前季节 = 本地季节(此刻.getMonth() + 1);
 const 初始白天 = 此刻.getHours() >= 6 && 此刻.getHours() < 18;
 
+// 按天气图标和昼夜决定天气舞台要显示哪些元素：太阳/月亮、云层、雨、雪、雾、闪电、星空。
 function 生成场景(iconKey, isDay) {
   const icon = iconKey || 'partly';
   const 雨天 = ['rain', 'heavy-rain', 'drizzle', 'thunder', 'sleet'].indexOf(icon) >= 0;
@@ -201,6 +207,7 @@ function 生成场景(iconKey, isDay) {
   };
 }
 
+// 按钟点生成问候语（深夜、早晨、上午、午间、下午、晚上）。
 function 生成问候(hour) {
   if (hour < 5) return '夜深了，早点休息';
   if (hour < 9) return '早上好，慢慢开始今天';
@@ -211,6 +218,7 @@ function 生成问候(hour) {
   return '夜深了，别把自己熬太晚';
 }
 
+// 拼一句“季节句 + 天气句”：季节句按季节取，天气句按雨雪、温度、雾霾、昼夜、晴天挑选池子；种子带日期和小时，避免每天同一句。
 function 生成暖心话(seasonKey, iconKey, temperature, isDay, month, day, offset) {
   const lines = 季节句子[seasonKey] || 季节句子.autumn;
   const hour = new Date().getHours();
@@ -321,12 +329,14 @@ Page({
     seasonAdding: false
   },
 
+  // 首次进入先用本地缓存的主题立刻上屏，避免白屏闪一下默认皮肤。
   onLoad() {
     const cached = theme.cachedState();
     if (cached) this.应用主题(cached);
     // 暖心话由后台按这次登录的时间生成，前端不再提供手动更换
   },
 
+  // 首页的总刷新：暖心话、日期问候、天气与季节推荐、主题、组件花样、今日/本周数据、打卡、饮水、昨日补偿提示，并挂载营养小提示轮换。
   onShow() {
     this.loadWarmMessage();
     this.refreshToday();
@@ -349,6 +359,7 @@ Page({
     if (tabbar) tabbar.syncTheme();
   },
 
+  // 切走时恢复底部导航显示，并停掉营养小提示的定时轮换。
   onHide() {
     // 主题是用户主动选择的，切到其他 tab 也保留，不再重置底部导航
     const tabbar = this.getTabBar && this.getTabBar();
@@ -356,6 +367,7 @@ Page({
     营养小提示.停止(this);
   },
 
+  // 页面卸载时停掉营养小提示轮换。
   onUnload() {
     营养小提示.停止(this);
   },
@@ -370,6 +382,7 @@ Page({
     this.setData({ nutritionExpanded: !this.data.nutritionExpanded });
   },
 
+  // 下拉刷新：日期、天气（强制重取）、今日与本周数据，最后收起刷新动画。
   onPullDownRefresh() {
     this.refreshToday();
     this.loadSeasonWeather(true);
@@ -390,6 +403,7 @@ Page({
     });
   },
 
+  // 应用一套主题：换首页图标集、壁纸、碗形标志、快捷图标底色，并同步导航栏和背景，同时写缓存。
   应用主题(state) {
     if (!state) return;
     this.setData({
@@ -404,6 +418,7 @@ Page({
     theme.cacheState(state);
   },
 
+  // 进主页装扮页。
   打开主题() {
     haptic.light();
     wx.navigateTo({ url: '/页面/主页装扮/主页装扮' });
@@ -471,6 +486,7 @@ Page({
     return task;
   },
 
+  // 取天气：用户手选过城市就优先用它；没选过才申请定位，拒绝定位或失败退回重庆（学校所在地）。
   fetchWeather() {
     // 用户手选过城市就优先用它；没选过才申请定位，定位失败再退回重庆
     let manual = null;
@@ -600,6 +616,7 @@ Page({
     });
   },
 
+  // 把天气数据铺到页面：温度/湿度/城市/昼夜、天气舞台元素、地区标签和季节文案，需要时写 30 分钟缓存，最后去拉当季推荐。
   applyWeather(data, cacheIt) {
     const now = new Date();
     const seasonKey = data.season || this.data.seasonKey;
@@ -639,6 +656,7 @@ Page({
     this.loadSeasonal(weather);
   },
 
+  // 天气取不到时的兜底：按本机时间给季节和昼夜，城市显示“重庆 · 默认”，舞台用普通多云，仍然照样拉当季推荐。
   applyFallbackWeather() {
     const now = new Date();
     const season = 本地季节(now.getMonth() + 1);
@@ -665,6 +683,7 @@ Page({
     this.loadSeasonal(fallbackWeather);
   },
 
+  // 按季节 + 天气 + 温度拉当季推荐：先摆 4 道，再补 base64 小图（真机可能因 http 域名校验看不到图），全部菜品留在池子里供“换一批”。
   loadSeasonal(weather) {
     const params = {
       season: this.data.seasonKey,
@@ -707,6 +726,7 @@ Page({
     });
   },
 
+  // 换一批当季推荐：从池子里按 4 道一组轮转，池子不足 4 道就提示都在这里了。
   refreshSeason() {
     const pool = this._seasonalPool || [];
     if (pool.length <= 4) {
@@ -728,12 +748,14 @@ Page({
     this.setData({ seasonMenuOpen: true, seasonSheetOpen: false });
   },
 
+  // 关闭整份菜单弹层并恢复底部导航。
   closeSeasonMenu() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
     this.setData({ seasonMenuOpen: false });
   },
 
+  // 点某道季节菜打开详情弹层：热量、蛋白、碳水、脂肪、纤维、维C、钠、价格八项一次列全。
   showSeasonDish(e) {
     const id = e.currentTarget.dataset.id;
     const item = (this._seasonalPool || []).find(x => String(x.id) === String(id));
@@ -760,12 +782,14 @@ Page({
     });
   },
 
+  // 关闭季节菜品详情弹层。
   closeSeasonSheet() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
     this.setData({ seasonSheetOpen: false, seasonAdding: false });
   },
 
+  // 空函数，吞掉弹层遮罩的点击/滚动。
   noop() {},
 
   // 把季节菜直接记进某一餐，后端按份量算总热量/蛋白/价格
@@ -774,6 +798,7 @@ Page({
     this._添加菜品到餐(this.data.seasonDish, type);
   },
 
+  // 把整份菜单里的某道菜加进某一餐。
   addSeasonMenuDish(e) {
     const id = e.currentTarget.dataset.id;
     const type = e.currentTarget.dataset.type;
@@ -781,6 +806,7 @@ Page({
     this._添加菜品到餐(dish, type);
   },
 
+  // 真正加菜：按一份克重把营养和价格提交给用餐记录，成功后提示并可继续加另一餐（弹层不关），再刷新首页数据。
   _添加菜品到餐(dish, type) {
     if (!type || !dish || this.data.seasonAdding) return;
     haptic.light();
@@ -840,6 +866,7 @@ Page({
     });
   },
 
+  // 读打卡汇总（连续天数 + 最近徽章预览 5 枚），未登录不请求。
   loadCheckin() {
     const app = getApp();
     if (!app.globalData.token) return;
@@ -855,6 +882,7 @@ Page({
     return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   },
 
+  // 读今日饮水：同一天就恢复毫升数和记录，换天从 0 开始。
   loadWater() {
     const saved = wx.getStorageSync('water_log');
     const today = this.取水日期();
@@ -864,6 +892,7 @@ Page({
     this.刷新饮水(ml, false, records);
   },
 
+  // 刷新饮水状态：8 杯刻度、毫升数（0–6000 安全区间）、完成百分比、是否达标、最近 6 条记录，并写回本地；同时按情况提示“达标/已撤销/已记录”。
   刷新饮水(ml, 提示, records) {
     const 安全毫升 = Math.max(0, Math.min(6000, Math.round(Number(ml) || 0)));
     const cups = Array.from({ length: 8 }, (_, i) => ({ id: i, filled: 安全毫升 >= (i + 1) * 250 }));
@@ -887,6 +916,7 @@ Page({
     }
   },
 
+  // 追加一条饮水记录并刷新。
   记一条饮水(ml, label) {
     const 增量 = Math.max(0, Math.round(Number(ml) || 0));
     if (!增量) return;
@@ -895,11 +925,13 @@ Page({
     this.刷新饮水(this.data.waterMl + 增量, 增量 + 'ml', records);
   },
 
+  // 快捷加 250ml 一杯。
   加一杯水() {
     haptic.light();
     this.记一条饮水(250, '水杯 250ml');
   },
 
+  // 选一种常见瓶装规格记录（250/380/500/550/1000ml）。
   选瓶装水(e) {
     const ml = Number(e.currentTarget.dataset.ml) || 0;
     const label = e.currentTarget.dataset.label || '瓶装水';
@@ -908,10 +940,12 @@ Page({
     this.记一条饮水(ml, label);
   },
 
+  // 展开/收起瓶装水选择。
   打开瓶装水() {
     this.setData({ waterBottleOpen: !this.data.waterBottleOpen });
   },
 
+  // 自定义毫升数记录，限制 1–3000ml。
   自定义饮水量() {
     wx.showModal({
       title: '自定义饮水量（ml）',
@@ -930,6 +964,7 @@ Page({
     });
   },
 
+  // 撤销最近一条饮水（列表是倒序展示，所以要把展示下标换算回真实下标）。
   撤销饮水记录(e) {
     const index = Number(e.currentTarget.dataset.index);
     const records = (this._水记录 || []).slice();
@@ -941,6 +976,7 @@ Page({
     this.刷新饮水(Math.max(0, this.data.waterMl - ml), 'undo', records);
   },
 
+  // 点某杯刻度：已经到这一杯就减 250ml，没到就补齐到这一杯的毫升数。
   toggleWater(e) {
     const index = Number(e.currentTarget.dataset.index);
     if (Number.isNaN(index)) return;
@@ -953,6 +989,7 @@ Page({
     }
   },
 
+  // 生成 HH:mm 的饮水时间戳。
   取水时间() {
     const d = new Date();
     const hh = (d.getHours() < 10 ? '0' : '') + d.getHours();
@@ -960,6 +997,7 @@ Page({
     return hh + ':' + mm;
   },
 
+  // 首页打卡：今天已打过就跳去打卡页看徽章；成功后刷新打卡数据（含徽章预览，避免徽章条突然变空）。
   打卡() {
     if (this.data.checkingIn || (this.data.checkin && this.data.checkin.todayDone)) {
       if (this.data.checkin && this.data.checkin.todayDone) {
@@ -984,14 +1022,17 @@ Page({
     });
   },
 
+  // 进营养打卡页。
   goCheckin() {
     轻触跳转('/页面/营养打卡/营养打卡');
   },
 
+  // 进营养排行榜页。
   goRank() {
     轻触跳转('/页面/营养排行榜/营养排行榜');
   },
 
+  // 滚动定位到饮水卡片（用节点位置 + 页面滚动偏移算出来）。
   scrollToWater() {
     haptic.light();
     const query = wx.createSelectorQuery();
@@ -1008,18 +1049,22 @@ Page({
     });
   },
 
+  // 进饮食预算页。
   goBudget() {
     轻触跳转('/页面/饮食预算/饮食预算');
   },
 
+  // 进饮食计划页。
   goPlan() {
     轻触跳转('/页面/饮食计划/饮食计划');
   },
 
+  // 进营养报告页。
   goReport() {
     轻触跳转('/页面/营养报告/营养报告');
   },
 
+  // 拉今日和本周数据：并行请求但用 8 秒兜底（穿透抖动或后端未响应时首页也不能一直白屏）；拼出 9 项营养进度、热量完成度和钠提示，取不到就用一套默认目标兜底。
   loadData() {
     // 兜底：接口再慢（穿透抖动、后端未响应）也不能让首页一直白屏，8 秒后先放行
     return Promise.race([
@@ -1082,11 +1127,13 @@ Page({
     }).catch(() => {});
   },
 
+  // 切换“补 / 不补”的选择。
   切换补偿选择(e) {
     const value = e.currentTarget.dataset.value;
     this.setData({ compensationChoice: value === 'yes' });
   },
 
+  // 提交补偿决定，成功后清掉弹窗并重拉首页数据（目标可能被叠加）。
   确认补偿() {
     if (this.data.compensationSubmitting || !this.data.compensation) return;
     this.setData({ compensationSubmitting: true });
@@ -1106,18 +1153,22 @@ Page({
     轻触跳转('/页面/拍照识别/拍照识别');
   },
 
+  // 进智能推荐页。
   goRecommend() {
     轻触跳转('/页面/智能推荐/智能推荐');
   },
 
+  // 进运动消耗页。
   goExercise() {
     轻触跳转('/页面/运动消耗/运动消耗');
   },
 
+  // 进健康评测页。
   goAssessment() {
     轻触跳转('/页面/健康评测/健康评测');
   },
 
+  // 进营养问答页。
   goAi() {
     轻触跳转('/页面/营养问答/营养问答');
   },

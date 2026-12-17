@@ -1,3 +1,6 @@
+// 【模块职责】职责：“我的”页面，管个人资料（昵称/头像/主页壁纸）、身体数据与营养目标、打卡徽章佩戴、营养测评入口、运动与社交统计、主页访客与隐身开关。
+// 上游：底部导航第 5 个 Tab；隐私与设置、健康评测、身材识别完成后返回这里看结果。
+// 下游：getProfile / updateProfile / updateNickname / uploadAvatar、getDailyStats（今日目标与摄入）、getAssessments、getExerciseOverview、getSocialStats、getCheckinSummary / wearBadge、getProfileVisitors、setProfilePrivacy、getProfileWallpaper / updateProfileWallpaper / clearProfileWallpaper；身体数据表单逻辑在 功能实现/功能组件/身体数据 里，最终写用户档案表与身体数据表。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 // 独立功能模块：身体数据（表单读写、目标计算、保存校验都在模块里）
@@ -74,11 +77,13 @@ Page({
     loaded: false
   },
 
+  // 每次进页面重新拉全部档案数据，并单独刷一次主页壁纸（换壁纸后返回能立刻看到）。
   onShow() {
     this.loadAll();
     this.loadProfileWallpaper();
   },
 
+  // 读我主页头部壁纸（优先用后端给的数据流预览，避免域名限制看不到）。
   loadProfileWallpaper() {
     api.getProfileWallpaper().then(res => {
       const data = (res && res.data) || res || {};
@@ -89,6 +94,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 换主页壁纸：选图后先本地预览，再上传拿地址并保存到档案，失败回滚。
   选择主页壁纸() {
     if (this.data.wallpaperUploading) return;
     wx.chooseMedia({
@@ -117,6 +123,7 @@ Page({
     });
   },
 
+  // 清掉主页壁纸，恢复默认头部。
   清除主页壁纸() {
     api.clearProfileWallpaper().then(() => {
       this.setData({ profileWallpaper: '', profileWallpaperUrl: '' });
@@ -124,11 +131,13 @@ Page({
     }).catch(() => wx.showToast({ title: '恢复失败，请重试', icon: 'none' }));
   },
 
+  // 进“隐私与设置”页。
   打开设置() {
     haptic.light();
     wx.navigateTo({ url: '/页面/隐私与设置/隐私与设置' });
   },
 
+  // 分页把所有访客拉全（先拉第一页拿到总人数，再并发拉后面的页），任一分页失败就当空页，不影响整体。
   加载全部访客() {
     const size = 50;
     const 拉一页 = page => api.getProfileVisitors({ page, size });
@@ -149,6 +158,7 @@ Page({
     }).catch(() => ({ data: [] }));
   },
 
+  // 一次性并行拉七份数据并铺开整页：档案（含身体数据）、今日摄入与营养目标、测评列表、运动总览、社交统计、打卡徽章、访客；这里同时算出今日热量完成度、最近一次测评、默认展开哪一项、只展示已获得的徽章。
   loadAll() {
     return Promise.all([
       api.getProfile().catch(() => ({ data: {} })),
@@ -297,6 +307,7 @@ Page({
     });
   },
 
+  // 关闭改昵称弹层并恢复底部导航。
   取消昵称() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
@@ -309,10 +320,12 @@ Page({
     this.setData({ nickKb: h > 0 ? h : 0 });
   },
 
+  // 昵称输入同步。
   输入昵称(e) {
     this.setData({ nicknameInput: e.detail.value });
   },
 
+  // 保存昵称：不能为空、最多 20 字；成功后同步 globalData 和本地缓存的 userInfo（其它页面读昵称才不会不一致），并更新头像首字。
   保存昵称() {
     if (this.data.nicknameSaving) return;
     const nickname = String(this.data.nicknameInput || '').trim();
@@ -365,6 +378,7 @@ Page({
     this.取消佩戴徽章();
   },
 
+  // 点某一枚徽章佩戴；点已佩戴的那枚等于取消。
   选择佩戴徽章(e) {
     const key = e.currentTarget.dataset.key;
     if (!key || this.data.badgeSaving) return;
@@ -375,6 +389,7 @@ Page({
     this.佩戴徽章(key);
   },
 
+  // 调接口佩戴徽章，后端返回 ok=false 时把原因提示出来。
   佩戴徽章(key) {
     if (this.data.badgeSaving) return;
     this.setData({ badgeSaving: true });
@@ -393,6 +408,7 @@ Page({
     });
   },
 
+  // 传空 key 取消佩戴。
   取消佩戴徽章() {
     if (this.data.badgeSaving) return;
     this.setData({ badgeSaving: true });
@@ -406,10 +422,12 @@ Page({
     });
   },
 
+  // 去打卡页，继续攒徽章。
   去打卡() {
     wx.navigateTo({ url: '/页面/营养打卡/营养打卡' });
   },
 
+  // 带 badge 参数打卡页，直接打开这枚徽章的检视态。
   查看徽章详情() {
     const key = (this.data.wornBadge && this.data.wornBadge.key) ||
       (this.data.earnedBadges[0] && this.data.earnedBadges[0].key);
@@ -422,6 +440,7 @@ Page({
     this.切换隐身(e);
   },
 
+  // 切换隐身上报后端：成功后立刻重拉全部数据（开启隐身时访客名单会当场清空），失败把开关拨回去。
   切换隐身(e) {
     if (this.data.privacySaving) return;
     const incognito = !!(e.detail && e.detail.value);
@@ -443,10 +462,12 @@ Page({
       });
   },
 
+  // 点访客头像进他的主页。
   onVisitorTap(e) {
     this.打开访客主页(e);
   },
 
+  // 打开访客名单弹层并收起底部导航（弹层要盖住导航）。
   打开访客列表() {
     haptic.light();
     const tabbar = this.getTabBar && this.getTabBar();
@@ -454,19 +475,23 @@ Page({
     this.setData({ visitorModalOpen: true });
   },
 
+  // 关闭访客弹层并恢复底部导航。
   关闭访客列表() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
     this.setData({ visitorModalOpen: false });
   },
 
+  // 离开页面时恢复底部导航，防止弹层没关就切走导致导航一直隐藏。
   onHide() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
   },
 
+  // 遮罩上的空函数，吞掉滚动事件防穿透。
   访客弹层滚动穿透() {},
 
+  // 跳目标同学的主页。
   打开访客主页(e) {
     const id = e.currentTarget.dataset.id;
     if (!id) return;
@@ -478,22 +503,27 @@ Page({
     身体数据.输入(this, e);
   },
 
+  // 身体数据模块：选性别。
   身体选性别(e) {
     身体数据.选择(this, e, 'gender');
   },
 
+  // 身体数据模块：选活动强度（影响每日热量消耗估算）。
   身体选活动(e) {
     身体数据.选择(this, e, 'activityLevel');
   },
 
+  // 身体数据模块：选减重/保持/增重。
   身体选目标(e) {
     身体数据.选择(this, e, 'goal');
   },
 
+  // 身体数据模块：切换饮食限制（素食、低糖等）。
   身体切换标签(e) {
     身体数据.切换(this, e, 'dietStyle');
   },
 
+  // 身体数据模块：切换疾病多选（影响菜单和推荐的过滤）。
   身体切换疾病(e) {
     身体数据.切换(this, e, 'conditions');
   },
@@ -503,6 +533,7 @@ Page({
     this.身体切换标签(e);
   },
 
+  // 模板里用英文事件名转发到中文方法（疾病多选）。
   onBodyConditionTap(e) {
     this.身体切换疾病(e);
   },
@@ -512,10 +543,12 @@ Page({
     wx.navigateTo({ url: '/页面/身材识别/身材识别' });
   },
 
+  // 展开/收起身体数据的高级字段。
   身体切换展开() {
     this.setData({ expandedBody: !this.data.expandedBody });
   },
 
+  // 保存身体数据：先走模块里的校验，再打包提交；成功后收起高级区并重拉全部数据（目标、代谢、推荐都会跟着变）。
   身体保存() {
     const 提示 = 身体数据.校验(this.data.body);
     if (提示) {
@@ -577,6 +610,7 @@ Page({
     });
   },
 
+  // 换头像的别名入口。
   换头像() {
     this.onChangeAvatar();
   },
@@ -586,6 +620,7 @@ Page({
     wx.switchTab({ url: '/页面/营养首页/营养首页' });
   },
 
+  // 进健康评测页。
   去测评() {
     wx.navigateTo({ url: '/页面/健康评测/健康评测' });
   },
@@ -610,22 +645,27 @@ Page({
     });
   },
 
+  // 开始测评（跳测评页）。
   开始单项测评() {
     this.去测评();
   },
 
+  // 进运动消耗页。
   去运动() {
     wx.navigateTo({ url: '/页面/运动消耗/运动消耗' });
   },
 
+  // 切到社区 Tab。
   去社区() {
     wx.switchTab({ url: '/页面/营养社区/营养社区' });
   },
 
+  // 进饮食预算页。
   goBudget() {
     wx.navigateTo({ url: '/页面/饮食预算/饮食预算' });
   },
 
+  // 退出登录：清本地 token 和用户信息，reLaunch 回登录页清空页面栈。
   logout() {
     wx.showModal({
       title: '提示',

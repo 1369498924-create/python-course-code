@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「运动消耗」页的样式表，class 与 运动消耗.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .summary-card {
   border-left: 8rpx solid #2e7d32;
 }
@@ -48,6 +50,8 @@
   align-items: center;
 }
 
+
+/* ---- cell 相关样式 ---- */
 .cell-val {
   font-size: 32rpx;
   font-weight: 600;
@@ -60,6 +64,8 @@
   margin-top: 6rpx;
 }
 
+
+/* ---- status 相关样式 ---- */
 .status-line {
   padding-top: 20rpx;
   display: flex;
@@ -72,6 +78,8 @@
   color: #2e7d32;
 }
 
+
+/* ---- summary 相关样式 ---- */
 .summary-card.over .status-text {
   color: #c62828;
 }
@@ -143,6 +151,8 @@
   align-items: center;
 }
 
+
+/* ---- mini 相关样式 ---- */
 .mini-input {
   width: 100rpx;
   height: 52rpx;
@@ -173,6 +183,8 @@
 }
 
 /* 参数编辑 */
+
+/* ---- param 相关样式 ---- */
 .param-group {
   margin-bottom: 24rpx;
 }
@@ -218,6 +230,8 @@
   margin-left: 8rpx;
 }
 
+
+/* ---- save 相关样式 ---- */
 .save-btn {
   margin-top: 12rpx;
 }
@@ -271,6 +285,8 @@
   color: #c62828;
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty {
   font-size: 24rpx;
   color: #999;

@@ -1,3 +1,6 @@
+// 【模块职责】职责：给菜品库投稿新菜，填分类、价格、十七项营养、标签与过敏原，并查看自己提交的审核进度。
+// 上游：食堂菜单页“补一道菜”、饮食记录里“这菜库里没有”。
+// 下游：uploadCommunityImage（图片）、submitDish（提交进菜品投稿表，等后台审核后进菜品库）、getMyDishSubmissions（我的提交）。
 const api = require('../../接口/接口请求.js');
 const app = getApp();
 
@@ -24,6 +27,7 @@ const TAG_OPTIONS = ['高蛋白', '低脂', '高纤维', '低糖', '低钠'];
 const ALLERGEN_OPTIONS = ['花生', '海鲜', '麸质', '蛋', '奶', '大豆'];
 const SPECIAL_OPTIONS = ['清真', '低糖', '痛风友好', '术后清淡', '素食'];
 
+// 把字符串数组转成 {key, selected} 形式的可勾选选项。
 function optionList(items) {
   return items.map(key => ({ key, selected: false }));
 }
@@ -69,10 +73,12 @@ Page({
     loadingHistory: false
   },
 
+  // 每次进页面刷新“我提交过的菜品”列表。
   onShow() {
     this.loadMine();
   },
 
+  // 拉我提交过的菜品：只取最近 10 条，补审核状态中文、去掉 T 的时间、把图片地址补全；没登录就不请求。
   loadMine() {
     if (!app.globalData.token) return;
     this.setData({ loadingHistory: true });
@@ -92,12 +98,14 @@ Page({
     });
   },
 
+  // 历史列表里的图片加载失败就把这张图去掉，避免显示破损图标。
   onHistoryImageError(e) {
     const id = Number(e.currentTarget.dataset.id);
     const history = (this.data.history || []).map(x => x.id === id ? { ...x, imageSrc: '' } : x);
     this.setData({ history });
   },
 
+  // 通用输入：按 data-field 写回 form 里的对应字段。
   onInput(e) {
     const field = e.currentTarget.dataset.field;
     this.setData({ ['form.' + field]: e.detail.value });
@@ -122,6 +130,7 @@ Page({
     });
   },
 
+  // 切换菜品分类，同时同步分类下标。
   onCategory(e) {
     const index = Number(e.detail.value) || 0;
     this.setData({
@@ -130,10 +139,12 @@ Page({
     });
   },
 
+  // 展开/收起微量元素等高级字段。
   toggleAdvanced() {
     this.setData({ showAdvanced: !this.data.showAdvanced });
   },
 
+  // 从相册或相机选一张（压缩图），选完立即上传。
   chooseImage() {
     wx.chooseMedia({
       count: 1,
@@ -149,6 +160,7 @@ Page({
     });
   },
 
+  // 上传图片拿回服务器地址写进表单；预览用本地临时路径，避免 http 图片域名被拦时看起来像没上传成功。
   uploadImage(filePath) {
     this.setData({ uploading: true });
     api.uploadCommunityImage(filePath).then(res => {
@@ -166,10 +178,12 @@ Page({
     });
   },
 
+  // 移除已选图片。
   removeImage() {
     this.setData({ imageLocal: '', 'form.image_url': '' });
   },
 
+  // 把一条被驳回/待审的历史提交回填到表单（含分类、全部营养字段、标签与备注），回填后滚到顶部并提示改完重新提交。
   resubmit(e) {
     const id = Number(e.currentTarget.dataset.id);
     const item = this.data.history.filter(x => x.id === id)[0];
@@ -210,6 +224,7 @@ Page({
     });
   },
 
+  // 按 form 里已选的标签/过敏原/特殊要求刷新三组勾选状态，回填后界面和表单保持一致。
   refreshOptions() {
     const form = this.data.form;
     this.setData({
@@ -219,6 +234,7 @@ Page({
     });
   },
 
+  // 勾选或取消某个标签（tags / allergens / special_tags 三组共用这个方法）。
   toggleTag(e) {
     const group = e.currentTarget.dataset.group;
     const key = e.currentTarget.dataset.key;
@@ -228,6 +244,7 @@ Page({
     this.setData({ ['form.' + group]: current }, () => this.refreshOptions());
   },
 
+  // 提交菜品：先校验是否登录、图片是否传完、菜名是否为空、图片是否真上传成功、16 个数值字段是否都是非负数字，再统一转成数字提交；成功后清空表单、重置勾选并刷新“我的提交”。
   submit() {
     if (!app.globalData.token) {
       wx.showToast({ title: '请先登录', icon: 'none' });

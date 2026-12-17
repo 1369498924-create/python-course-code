@@ -164,6 +164,7 @@ def 壁纸数据(url: str) -> str:
 
 @router.get("")
 def get_profile(user_id: int = Depends(current_user_id)):
+    """读 用户账号 和 健康档案 拼成资料页结构：基础信息、身体数据、饮食偏好、疾病与特殊人群、当前与目标身材、每日餐费预算，外加 BMR/TDEE 等代谢结果；头像额外给一份 base64（avatarData），绕开小程序对 http 图片域名的限制。"""
     user = one(
         "SELECT nickname, username, avatar_url, profile_incognito FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
@@ -228,12 +229,14 @@ def get_profile_raw(user_id: int = Depends(current_user_id)):
 @router.put("")
 def save_profile(body: ProfileBody, user_id: int = Depends(current_user_id)):
     # 边界校验：避免 0/负数/离谱数值把 BMR、TDEE、每日目标算成负数或 NaN
+    """保存身体数据：先做边界校验（身高 50~250cm、体重 10~300kg、年龄 1~120 岁、预算 0~10000 元），再把中文写法（女/男、久坐、减脂…）归一成英文枚举，最后一条 upsert 写 健康档案；mealBudget 传 null 表示这次不改预算，传了昵称才顺带改昵称。"""
     if body.height is not None and not (50 <= body.height <= 250):
         raise HTTPException(400, "身高请填 50–250 cm 之间的数值")
     if body.weight is not None and not (10 <= body.weight <= 300):
         raise HTTPException(400, "体重请填 10–300 kg 之间的数值")
     if body.age is not None and not (1 <= body.age <= 120):
         raise HTTPException(400, "年龄请填 1–120 岁之间的数值")
+    # 预算单独校验：0 是“没设预算”的合法值，但负数和大数必须拦下
     if body.mealBudget is not None and not (0 <= body.mealBudget <= 10000):
         raise HTTPException(400, "每日餐费预算请填 0–10000 元之间的数值")
 
@@ -380,6 +383,7 @@ def get_profile_wallpaper(user_id: int = Depends(current_user_id)):
 
 @router.put("/wallpaper")
 def update_profile_wallpaper(body: 主页壁纸Body, user_id: int = Depends(current_user_id)):
+    """保存“我的”页头部壁纸：只接受本地上传过的 /static/themes/ 路径，避免前端塞外部链接。"""
     url = (body.imageUrl or "").strip()
     if url and not url.startswith("/static/themes/"):
         raise HTTPException(400, "请先上传一张壁纸")
@@ -389,6 +393,7 @@ def update_profile_wallpaper(body: 主页壁纸Body, user_id: int = Depends(curr
 
 @router.delete("/wallpaper")
 def clear_profile_wallpaper(user_id: int = Depends(current_user_id)):
+    """清空头部壁纸，恢复默认样式。"""
     execute("UPDATE `用户账号` SET profile_wallpaper = '' WHERE id = :uid", {"uid": user_id})
     return {"data": {"imageUrl": ""}, "message": "已恢复默认头部"}
 
@@ -477,6 +482,7 @@ async def upload_home_theme_image(
         raise HTTPException(400, "图片无法读取，换一张试试")
 
     # 竖屏壁纸最多 1440×2560，既清晰又不至于拖慢首页
+    # 竖屏壁纸压到 1440×2560 以内，手机显示够清晰，又能避免首页加载被大图拖慢
     im.thumbnail((1440, 2560), Image.LANCZOS)
     文件名 = f"{uuid.uuid4().hex}.jpg"
     im.save(主题图目录 / 文件名, format="JPEG", quality=86, optimize=True, progressive=True)

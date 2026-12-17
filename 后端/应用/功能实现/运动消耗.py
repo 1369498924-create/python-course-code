@@ -58,6 +58,7 @@ INTENSITY_FIELDS = intensity_fields()
 
 # ---------------- 强度 → MET ----------------
 def run_met(pace_min_per_km: float) -> float:
+    """跑步配速转 MET：先把配速换算成时速，再按 ACSM 跑步代谢当量分段表（8.3~14.0）取对应强度。"""
     speed = 60 / max(pace_min_per_km, 0.1)
     if speed <= 8:
         return 8.3
@@ -83,23 +84,28 @@ MET_RULES = {
 
 
 def kcal_per_min(met: float, weight: float) -> float:
+    """每分钟消耗 = MET × 3.5 × 体重(kg) ÷ 200，运动能量消耗的经典换算公式。"""
     return met * 3.5 * weight / 200
 
 
 def kcal_per_rep(t: dict, weight: float) -> float:
+    """自重动作单次消耗：以 65kg 为标准体重归一后的系数乘以实际体重比例。"""
     return float(t.get("kcalPerRep") or 0) * (weight / 65)
 
 
 def kcal_per_set(load_kg: float, reps: float, coef: float) -> float:
+    """负重动作单组消耗 = 系数 × 负重(kg) × 次数，系数缺省 0.06。"""
     return (coef or 0.06) * load_kg * reps
 
 
 # ---------------- 参数读写 ----------------
 def normalize_settings(row: dict) -> dict:
+    """把数据库列名映射回前端用的键名，并统一成数字。"""
     return {k: num(row.get(col)) for k, col in DB_COLUMN.items()}
 
 
 def get_settings(user_id: int) -> dict:
+    """读运动设置；没设置过就返回默认（体重取健康档案、活动系数中等）。"""
     row = one("SELECT * FROM `运动设置` WHERE user_id = :uid", {"uid": user_id})
     if row:
         return normalize_settings(row)
@@ -109,6 +115,7 @@ def get_settings(user_id: int) -> dict:
 
 
 def save_settings(user_id: int, payload: dict) -> dict:
+    """保存运动设置：按 INTENSITY_FIELDS 逐项校验强度参数范围，非法值退回默认，最后 upsert。"""
     current = get_settings(user_id)
     values = {}
     for f in INTENSITY_FIELDS:
@@ -133,6 +140,7 @@ def save_settings(user_id: int, payload: dict) -> dict:
 
 # ---------------- 单个运动的换算 ----------------
 def build_plan(t: dict, weight: float, settings: dict) -> dict:
+    """按运动类型和强度算出可执行计划：组数、每组次数、总时长和预计消耗，前端运动页直接照着练。"""
     plan = {
         "key": t["key"], "name": t["name"], "icon": t.get("icon", ""),
         "group": t.get("group", ""), "mode": t["mode"], "inputUnit": t.get("inputUnit", ""),
@@ -189,6 +197,7 @@ def build_plan(t: dict, weight: float, settings: dict) -> dict:
 
 
 def compute_needed(plan: dict, surplus: float) -> dict:
+    """按今日热量盈余反推要练多少：算出还需要消耗多少千卡，再折算成该运动要练多久或做多少组。"""
     if surplus <= 0 or plan["kcalPerUnit"] <= 0:
         plan["unitsNeeded"] = 0
         return plan
@@ -200,6 +209,7 @@ def compute_needed(plan: dict, surplus: float) -> dict:
 
 # ---------------- 总览 ----------------
 def build_overview(user_id: int) -> dict:
+    """运动总览：今日消耗、本周消耗、饮食摄入、净摄入（吃进去减运动）、最近记录列表和今日计划进度。"""
     today = today_str()
     weight = get_weight(user_id)
     settings = get_settings(user_id)
@@ -282,6 +292,7 @@ def build_overview(user_id: int) -> dict:
 
 
 def add_log(user_id: int, payload: dict) -> dict:
+    """新增一条运动记录：校验参数、按运动类型用对应公式算消耗、写库，返回更新后的总览。"""
     t = TYPE_MAP.get(payload.get("type"))
     if not t:
         raise ValueError("运动类型不正确")

@@ -9,6 +9,7 @@ from ..数据库连接.连接 import execute, one
 
 
 def 有字段(表: str, 字段: str) -> bool:
+    """查 information_schema 判断某表有没有某列，老库升级前的探测。"""
     row = one(
         "SELECT COUNT(*) AS c FROM information_schema.columns "
         "WHERE table_schema = DATABASE() AND table_name = :t AND column_name = :c",
@@ -18,11 +19,13 @@ def 有字段(表: str, 字段: str) -> bool:
 
 
 def 添加字段(表: str, 字段: str, 类型: str) -> None:
+    """只在该列不存在时执行 ALTER TABLE ADD COLUMN，保证重复启动不报错。"""
     if not 有字段(表, 字段):
         execute(f"ALTER TABLE `{表}` ADD COLUMN {字段} {类型}")
 
 
 def 有索引(表: str, 索引: str) -> bool:
+    """查某表有没有某个索引，避免重复创建。"""
     row = one(
         "SELECT COUNT(*) AS c FROM information_schema.statistics "
         "WHERE table_schema = DATABASE() AND table_name = :t AND index_name = :i",
@@ -32,6 +35,7 @@ def 有索引(表: str, 索引: str) -> bool:
 
 
 def 添加唯一索引(表: str, 索引: str, 字段: str) -> None:
+    """按需给某列加唯一索引，重复执行不会报错。"""
     if not 有索引(表, 索引):
         execute(f"ALTER TABLE `{表}` ADD UNIQUE KEY {索引} ({字段})")
 
@@ -58,6 +62,7 @@ def 记录用户动态(user_id: int, action: str, target: str = "", detail: str 
 
 def 初始化扩展表() -> None:
     ##### 账号扩展：微信绑定、找回密码、最后登录 #####
+    """建扩展表（用户操作日志等）并补齐老库缺的列和索引，主程序启动时调用一次。"""
     添加字段("用户账号", "wechat_openid", "VARCHAR(64) NULL")
     添加字段("用户账号", "wechat_unionid", "VARCHAR(64) NULL")
     添加字段("用户账号", "password_reset_code", "VARCHAR(255) NULL")

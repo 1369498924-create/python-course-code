@@ -19,6 +19,7 @@ _MODEL = None
 
 
 def _load():
+    """加载本地训练的营养估算模型（按菜名 + 分类回归营养），缺失或依赖不全时返回 None，调用方退回规则估算。"""
     global _MODEL
     if _MODEL is None:
         path = MODEL_DIR / "nutrition_model.pkl"

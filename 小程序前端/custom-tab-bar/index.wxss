@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「index」页的样式表，class 与 index.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 自定义底部导航：每个 Tab 都是可按下、会回弹的立体按钮；主题切换时整条栏同步换装 */
 .tabbar.is-hidden {
   display: none !important;
@@ -72,6 +74,8 @@
   transform: translateY(5rpx) scale(0.94) !important;
 }
 
+
+/* ---- tab 相关样式 ---- */
 .tab-icon-stage {
   position: relative;
   flex: none;
@@ -359,6 +363,8 @@
 
 
 /* 每套壁纸的按钮图腾：松林小树、云海云朵、暮光落日、深色星、最简纸片、自定义相机 */
+
+/* ---- tab 相关样式 ---- */
 .tab-theme-mark {
   position: absolute;
   right: -8rpx;
@@ -581,6 +587,8 @@
   pointer-events: none;
 }
 
+
+/* ---- tab 相关样式 ---- */
 .tab-label {
   padding: 3rpx 12rpx;
   border-radius: 999rpx;
@@ -618,6 +626,8 @@
   border-color: rgba(28, 28, 28, 0.16);
 }
 
+
+/* ---- tab 相关样式 ---- */
 .tab-active-bar {
   height: 5rpx;
   margin-top: 4rpx;
@@ -631,6 +641,8 @@
 }
 
 /* 主题徽章：底栏右上角跟着主题换符号，轻微悬浮 */
+
+/* ---- tabbar 相关样式 ---- */
 .tabbar-theme-emblem {
   position: absolute;
   right: 26rpx;

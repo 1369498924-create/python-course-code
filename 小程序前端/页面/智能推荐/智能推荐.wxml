@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「智能推荐」页的视图层。事件（bindtap/bindinput 等）全部指向 智能推荐.js 里的同名方法，
+     样式在同目录 智能推荐.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container rec-page" wx:if="{{!isLoading}}">
   <!-- 三餐切换 -->
+  <!-- 分区：.meal-tabs-3d -->
   <view class="meal-tabs-3d">
     <view class="meal-tab-3d {{mealType === item.key ? 'active' : ''}}" wx:for="{{mealTabs}}" wx:key="key"
           data-key="{{item.key}}" bindtap="switchMeal" hover-class="meal-tab-press" hover-stay-time="60">
@@ -20,6 +24,7 @@
   </view>
 
   <!-- 本餐目标 / 已吃 -->
+  <!-- 分区：.card -->
   <view class="card meal-target-card" wx:if="{{mealData.mealTargets}}">
     <view class="target-head">
       <view class="target-title">{{mealData.mealTypeText}}目标</view>
@@ -35,12 +40,14 @@
   </view>
 
   <!-- 顺延提示 -->
+  <!-- 分区：.card -->
   <view class="card carry-card" wx:if="{{mealData.carryText}}">
     <text class="carry-icon">↪</text>
     <view class="carry-text">{{mealData.carryText}}</view>
   </view>
 
   <!-- AI 建议 -->
+  <!-- 分区：.card -->
   <view class="card ai-card">
     <view class="section-title">✨ {{mealData.mealTypeText}}建议</view>
     <view class="ai-text">{{mealData.recommendation || '根据你的健康数据和今日摄入情况，建议均衡搭配蛋白质、蔬菜和主食，控制油脂摄入。'}}</view>
@@ -48,6 +55,7 @@
   </view>
 
   <!-- 按目标和疾病过滤 -->
+  <!-- 分区：.card -->
   <view class="card filter-card" wx:if="{{mealData.filters && mealData.filters.length}}">
     <view class="filter-head">
       <text class="filter-title">按你的目标与身体状况筛选</text>
@@ -59,7 +67,9 @@
   </view>
 
   <!-- 推荐菜品 -->
+  <!-- 分区：.section-title -->
   <view class="section-title">这一餐推荐 · 点“加进这餐”直接算营养和钱</view>
+  <!-- 分区：.dish-card -->
   <view class="dish-card dish-card-3d" wx:for="{{dishes}}" wx:key="id">
     <view class="dish-rank">{{item.rank}}</view>
     <view class="dish-info">
@@ -87,4 +97,5 @@
           hover-class="btn-press" hover-stay-time="60">查看全部菜单</button>
 </view>
 
+<!-- 分区：.loading -->
 <view class="loading" wx:if="{{isLoading}}"><text>正在按这一餐的目标分析...</text></view>

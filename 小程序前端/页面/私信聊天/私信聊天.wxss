@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「私信聊天」页的样式表，class 与 私信聊天.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 私信对话页：气泡 + 底部输入栏 */
 .chat-page {
   height: 100vh;
@@ -21,6 +23,8 @@
 }
 
 .peer-avatar,
+
+/* ---- peer 相关样式 ---- */
 .peer-avatar-img {
   width: 108rpx;
   height: 108rpx;
@@ -59,6 +63,8 @@
   margin-left: 10rpx;
 }
 
+
+/* ---- remark 相关样式 ---- */
 .remark-mask {
   position: fixed;
   left: 0;
@@ -146,6 +152,8 @@
   color: #fff;
 }
 
+
+/* ---- peer 相关样式 ---- */
 .peer-tag {
   font-size: 19rpx;
   color: #2e7d32;
@@ -181,6 +189,8 @@
   margin-left: 16rpx;
 }
 
+
+/* ---- limit 相关样式 ---- */
 .limit-banner {
   background: #eef7ee;
   border: 1rpx solid #c8e6c9;
@@ -289,6 +299,8 @@
 }
 
 .chat-empty,
+
+/* ---- chat 相关样式 ---- */
 .chat-loading {
   text-align: center;
   color: #999;
@@ -339,6 +351,8 @@
   opacity: .38;
 }
 
+
+/* ---- voice 相关样式 ---- */
 .voice-hold {
   flex: 1;
   height: 64rpx;
@@ -359,6 +373,8 @@
   border-color: #2e7d32;
 }
 
+
+/* ---- chat 相关样式 ---- */
 .chat-panel {
   background: #fff;
   border-top: 1rpx solid #eee;
@@ -382,6 +398,8 @@
   font-size: 46rpx;
 }
 
+
+/* ---- panel 相关样式 ---- */
 .panel-image-btn {
   text-align: center;
   font-size: 24rpx;
@@ -397,6 +415,8 @@
   background: #f5f5f5;
 }
 
+
+/* ---- chat 相关样式 ---- */
 .chat-input {
   flex: 1;
   background: #f4f4f4;
@@ -427,6 +447,8 @@
 
 .bubble-file,
 .bubble-location,
+
+/* ---- bubble 相关样式 ---- */
 .bubble-dish {
   display: flex;
   align-items: center;
@@ -553,6 +575,8 @@
   border-top: 1rpx solid rgba(0, 0, 0, .08);
 }
 
+
+/* ---- file 相关样式 ---- */
 .file-action {
   flex: 1;
   padding: 8rpx 0;
@@ -570,6 +594,8 @@
   color: #888;
 }
 
+
+/* ---- bubble 相关样式 ---- */
 .bubble-mine .file-action {
   color: #fff;
 }
@@ -662,6 +688,8 @@
   background: #f6fbf3;
 }
 
+
+/* ---- dish 相关样式 ---- */
 .dish-nutri-cell {
   flex: 1;
   display: flex;
@@ -684,6 +712,8 @@
   color: #7a8a73;
 }
 
+
+/* ---- bubble 相关样式 ---- */
 .bubble-dish-extra {
   display: flex;
   flex-wrap: wrap;
@@ -806,6 +836,8 @@
 
 /* 私信底部：转文字 / 发语音两个独立按钮 */
 .chat-voice-text,
+
+/* ---- chat 相关样式 ---- */
 .chat-voice-send {
   width: auto;
   min-width: 62rpx;
@@ -816,10 +848,14 @@
 }
 .chat-voice-text { color: #315f45; background: #f2f8ef; }
 .chat-voice-send { color: #7a4b25; background: #fff6e9; }
+
+/* ---- voice 相关样式 ---- */
 .voice-hold-text { background: #eef8ea; border-color: #cfe6c8; }
 .voice-hold-send { background: #fff5e6; border-color: #f0d7b3; }
 
 /* 定位气泡：地图上的呼吸点 + 标签 */
+
+/* ---- bubble 相关样式 ---- */
 .bubble-map-pin {
   position: absolute;
   left: 16rpx;
@@ -854,6 +890,8 @@
     radial-gradient(circle at 78% 22%, rgba(255, 252, 226, 0.95), transparent 24%),
     linear-gradient(155deg, #dcecdc 0%, #cfe3d3 46%, #bfd8c9 100%);
 }
+
+/* ---- static 相关样式 ---- */
 .static-map-block {
   position: absolute;
   border-radius: 14rpx;
@@ -882,6 +920,8 @@
 }
 
 /* ---------- 聊天背景 ---------- */
+
+/* ---- chat 相关样式 ---- */
 .chat-page {
   position: relative;
   overflow: hidden;
@@ -953,6 +993,8 @@
 .chat-bg-entry-icon { font-size: 20rpx; }
 
 /* 图片气泡右下角保存按钮 */
+
+/* ---- bubble 相关样式 ---- */
 .bubble-image-box {
   position: relative;
   display: inline-block;
@@ -975,6 +1017,8 @@
 .bubble-image-save::before { content: '↓ '; }
 
 /* 背景选择面板 */
+
+/* ---- bg 相关样式 ---- */
 .bg-mask {
   position: absolute;
   left: 0;
@@ -1064,6 +1108,8 @@
   border-radius: 18rpx;
 }
 .bg-preset-img { background: #e8e2d5; }
+
+/* ---- swatch 相关样式 ---- */
 .swatch-cream { background: linear-gradient(180deg, #fffaf1, #f7e6cd); }
 .swatch-grid {
   background-color: #fbf8f0;
@@ -1072,6 +1118,8 @@
     repeating-linear-gradient(90deg, rgba(176, 154, 118, 0.22) 0, rgba(176, 154, 118, 0.22) 1rpx, transparent 1rpx, transparent 22rpx);
 }
 .swatch-mint { background: linear-gradient(160deg, #effaf2, #cfe9da); }
+
+/* ---- bg 相关样式 ---- */
 .bg-preset-name {
   display: block;
   margin-top: 10rpx;

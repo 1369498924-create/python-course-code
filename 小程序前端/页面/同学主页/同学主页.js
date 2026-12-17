@@ -1,5 +1,9 @@
+// 【模块职责】职责：看别人的校园饮食主页：资料、统计、隐私可见项、帖子流，并支持关注、私信、设备注。
+// 上游：社区帖子作者头像、消息中心粉丝列表、健康档案访客列表。
+// 下游：getUserProfile（资料+关系+隐私+帖子）、followUser、setFriendRemark；被对方拉黑时后端返回 403，本页切成不可访问空态。
 const api = require('../../接口/接口请求.js');
 
+// 把后端返回的相对图片地址拼成完整地址；已是 http/file/data 开头的原样返回。
 function 图片全地址(url) {
   if (!url) return '';
   if (/^(http|https|wxfile|file|data):/i.test(url)) return url;
@@ -13,6 +17,7 @@ function 计数文本(value) {
   return value === null || value === undefined ? '隐藏' : String(value);
 }
 
+// 关注/粉丝小头像列表：补完整头像地址和首字占位。
 function 人物预览(list) {
   return (list || []).map(p => ({
     ...p,
@@ -21,6 +26,7 @@ function 人物预览(list) {
   }));
 }
 
+// 收到的赞预览：取图片地址和一句内容摘要（最多 20 字，压掉换行）。
 function 点赞预览(list) {
   return (list || []).map(p => ({
     ...p,
@@ -60,6 +66,7 @@ Page({
     remarkSaving: false
   },
 
+  // 从地址栏取目标用户 id，缺 id 直接提示；有 id 才加载主页。
   onLoad(options) {
     const id = Number(options.id || options.targetId || 0);
     if (!id) {
@@ -70,6 +77,7 @@ Page({
     this.load();
   },
 
+  // 加载主页：一次拿到用户资料、我与 TA 的关系、统计、隐私开关、关注/粉丝/点赞预览和帖子列表；被对方拉黑（403）时切成“主页不可访问”的空态，其余失败只 toast。
   load(append) {
     if (this.data.loading) return;
     const page = append ? this.data.page + 1 : 1;
@@ -143,10 +151,12 @@ Page({
     });
   },
 
+  // 触底翻页，按 page+1 追加帖子。
   onReachBottom() {
     if (!this.data.loading && this.data.hasMore) this.load(true);
   },
 
+  // 关注/取关：对方关闭了关注就先提示；成功后同步关系、粉丝数（隐藏状态保持隐藏）和能否私信。
   onFollow() {
     if (this.data.followLoading || !this.data.targetId) return;
     if (!this.data.privacy.allowFollow && !this.data.relation.following) {
@@ -173,6 +183,7 @@ Page({
     });
   },
 
+  // 进私信页聊；不能私信时提示先关注。
   goChat() {
     if (!this.data.relation.canMessage) {
       wx.showToast({ title: '先关注 TA 才能发私信', icon: 'none' });
@@ -183,6 +194,7 @@ Page({
     });
   },
 
+  // 有上一页就返回，没有（比如从分享卡片直接进来）就切到社区 Tab。
   返回上一页() {
     const pages = getCurrentPages();
     if (pages.length > 1) {
@@ -192,6 +204,7 @@ Page({
     }
   },
 
+  // 点图片全屏预览。
   previewImage(e) {
     const url = e.currentTarget.dataset.url;
     if (!url) return;
@@ -210,14 +223,17 @@ Page({
     });
   },
 
+  // 关闭备注弹层并清空输入。
   取消备注() {
     this.setData({ showRemark: false, remarkInput: '' });
   },
 
+  // 备注输入同步。
   输入备注(e) {
     this.setData({ remarkInput: e.detail.value });
   },
 
+  // 保存备注：最多 50 字，留空等于恢复对方原昵称；保存后标题栏和头像首字一起更新。
   保存备注() {
     if (this.data.remarkSaving) return;
     const remark = String(this.data.remarkInput || '').trim();
@@ -244,6 +260,7 @@ Page({
     });
   },
 
+  // 转发这个人的主页，路径带上 id。
   onShareAppMessage() {
     return {
       title: `${this.data.user.nickname || '同学'}的校园饮食主页`,

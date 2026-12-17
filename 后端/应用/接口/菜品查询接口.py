@@ -31,6 +31,7 @@ _缩略图缓存: dict[int, tuple[float, str]] = {}
 
 
 def _菜品缩略图(dish_id: int) -> str:
+    """按 dish_{编号}.jpg 从 食物图片 目录读图，压到 360px 的 JPEG 再转成 base64 data URI；用文件修改时间做缓存键，图换了缓存自动失效。"""
     path = ROOT_DIR / "食物图片" / f"dish_{int(dish_id):04d}.jpg"
     if not path.is_file():
         return ""
@@ -45,6 +46,7 @@ def _菜品缩略图(dish_id: int) -> str:
             buf = io.BytesIO()
             im.save(buf, "JPEG", quality=82, optimize=True)
         data = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        # 缓存键带文件修改时间，换图后自动失效，不用手动清缓存
         _缩略图缓存[int(dish_id)] = (mtime, data)
         return data
     except Exception:
@@ -214,12 +216,14 @@ TAG_DEFS = META["TAG_DEFS"]
 
 
 def parse_nutri_tags(value) -> list[str]:
+    """把库里逗号串形式的营养标签解析成列表，同时兼容中文逗号和顿号。"""
     if not value:
         return []
     return [x for x in str(value).replace("，", ",").replace("、", ",").split(",") if x]
 
 
 def _名称含(name: str, words) -> bool:
+    """判断菜名里是否包含关键词列表中的任意一个，标签初筛用的小工具。"""
     return any(w and w in name for w in words)
 
 
@@ -341,6 +345,7 @@ def _估计营养(d: dict) -> dict:
 
 
 def _拼音(name: str) -> tuple[str, str]:
+    """把菜名转成全拼和首字母（如 宫保鸡丁 → gongbaojiding / gbjd）；没装 pypinyin 时返回两个空串，搜索自动退化只按中文匹配。"""
     if not lazy_pinyin:
         return "", ""
     try:
@@ -461,6 +466,7 @@ def 补充缺失菜品() -> int:
 
 # 启动时一次性补数据（main.py 已捕获异常，失败不影响服务）
 def 初始化菜品数据() -> None:
+    """启动时的一次性补数据入口，按顺序执行：补列 → 补 JSON 里新增的菜 → 补过敏原和特殊人群标签 → 补胆固醇等微量营养素和拼音。整体由主程序 try 包住，失败不阻断服务。"""
     确保标签字段()
     补充缺失菜品()
     补充标签()
@@ -468,6 +474,7 @@ def 初始化菜品数据() -> None:
 
 
 def to_item(d: dict) -> dict:
+    """把 菜品 表的一行转成前端结构：下划线字段改驼峰、标签拆成数组、数值统一成数字，再把 份量估算.一份营养 的结果（一份大概多少克、多少千卡）叠上去。"""
     base = {
         "id": d["id"], "name": d["name"], "category": d["category"], "kind": d.get("kind") or "",
         "nutriTags": parse_nutri_tags(d.get("nutri_tags")),
@@ -491,6 +498,7 @@ def to_item(d: dict) -> dict:
 
 @router.get("/meta")
 def meta(user_id: int = Depends(current_user_id)):
+    """菜品库元信息：种类、营养标签、过敏原、特殊人群四组固定口径，每组带当前库里的实际菜数，前端筛选面板直接照着渲染；同时带免责声明。"""
     data = rows("SELECT kind, nutri_tags, allergens, special_tags FROM `菜品`")
     kind_count: dict[str, int] = {}
     tag_count: dict[str, int] = {}
@@ -550,6 +558,7 @@ def suggest(q: str = Query("", min_length=1, max_length=30), limit: int = Query(
 
 
 def _拼音关键词(keyword: str) -> bool:
+    """判断搜索词是否纯字母数字，是的话按拼音匹配，否则按中文匹配。"""
     return bool(re.fullmatch(r"[A-Za-z0-9 ]+", keyword or ""))
 
 
@@ -569,6 +578,7 @@ def list_dishes(
     page_size: int = Query(0, ge=0, le=100, alias="pageSize", description="0=返回全部（兼容旧页面）"),
     user_id: int = Depends(current_user_id),
 ):
+    """菜单主接口：先用 SQL 按分类和关键词取基础池，再在 Python 里做健康档案硬过滤（safe 模式下列出不能吃的菜并计数）、种类/营养标签/特殊人群/过敏原筛选；每个筛选按钮的数量都按“除自己以外”的条件重算，保证点任意按钮后的数字都真实；最后按价格区间统计分布、按价格或推荐分排序、可选分页返回。"""
     sql = "SELECT * FROM `菜品` WHERE 1 = 1"
     params: dict = {}
 
@@ -593,6 +603,7 @@ def list_dishes(
 
     pool, hidden = [], []
     for d in rows(sql, params):
+        # 按健康档案硬过滤：不能吃的菜单独计数，前端提示“为你隐藏 N 道”
         if strict:
             ok, bonus, notes, reason = 健康限制.评估菜(d, ctx)
             if not ok:
@@ -702,6 +713,7 @@ def list_dishes(
 
 
 def _提交标签(value) -> list[str]:
+    """把前端传来的标签（数组或逗号/顿号串）统一成去空的字符串列表，用户提交菜品时用。"""
     if isinstance(value, list):
         items = value
     else:
@@ -710,6 +722,7 @@ def _提交标签(value) -> list[str]:
 
 
 def to_submission(row: dict) -> dict:
+    """把 菜品提交 表的一行（含关联出来的用户名、昵称）转成前端结构，标签字段兼容 JSON 串和逗号串两种历史写法。"""
     def list_value(value):
         if isinstance(value, list):
             return value
@@ -854,6 +867,7 @@ def my_submissions(user_id: int = Depends(current_user_id)):
 
 @router.get("/{dish_id}")
 def detail(dish_id: int, user_id: int = Depends(current_user_id)):
+    """菜品详情：整行返回，Decimal 等数值字段统一转成 float，标签拆成数组，附带图片地址，供菜品详情页和“这份有多少”浮层使用。"""
     d = one("SELECT * FROM `菜品` WHERE id = :id", {"id": dish_id})
     if not d:
         raise HTTPException(404, "菜品不存在")

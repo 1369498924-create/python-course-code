@@ -1,4 +1,8 @@
+<!-- 界面结构：本文件是「同学主页」页的视图层。事件（bindtap/bindinput 等）全部指向 同学主页.js 里的同名方法，
+     样式在同目录 同学主页.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.user-page -->
 <view class="user-page">
+  <!-- 分区：.blocked-page -->
   <view class="blocked-page" wx:if="{{blocked}}">
     <view class="blocked-card">
       <view class="blocked-seal">隐</view>
@@ -10,6 +14,7 @@
   </view>
 
   <block wx:else>
+  <!-- 分区：.profile-hero -->
   <view class="profile-hero">
     <view class="hero-top">
       <view class="hero-avatar-wrap">
@@ -68,6 +73,7 @@
     <view class="hero-self" wx:else>这是你自己的主页</view>
   </view>
 
+  <!-- 分区：.social-card -->
   <view class="social-card" wx:if="{{!user.isSelf && (privacy.showFollowing || privacy.showFollowers || privacy.showLikes)}}">
     <view class="social-head">
       <view class="social-head-copy">
@@ -137,6 +143,7 @@
     <text>TA 选择了低调展示，关注、粉丝和点赞内容已隐藏</text>
   </view>
 
+  <!-- 分区：.section-head -->
   <view class="section-head">
     <view class="section-title">TA 的饮食分享</view>
     <text class="section-count">{{total}} 条</text>
@@ -184,11 +191,14 @@
     <text>TA 还没有发布饮食分享</text>
   </view>
 
+  <!-- 分区：.load-tip -->
   <view class="load-tip" wx:if="{{loading}}">加载中…</view>
   <view class="load-tip" wx:elif="{{hasMore}}" bindtap="onReachBottom" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">上拉加载更多</view>
   <view class="load-tip" wx:elif="{{posts.length > 0}}">已经到底了</view>
 
+  <!-- 分区：.remark-mask -->
   <view class="remark-mask" wx:if="{{showRemark}}" bindtap="取消备注"></view>
+  <!-- 分区：.remark-sheet -->
   <view class="remark-sheet" wx:if="{{showRemark}}">
     <view class="remark-title">设置好友备注</view>
     <view class="remark-sub">只对你可见，留空保存会恢复对方原昵称</view>

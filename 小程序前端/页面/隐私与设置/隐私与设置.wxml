@@ -1,4 +1,8 @@
+<!-- 界面结构：本文件是「隐私与设置」页的视图层。事件（bindtap/bindinput 等）全部指向 隐私与设置.js 里的同名方法，
+     样式在同目录 隐私与设置.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.settings-page -->
 <view class="settings-page">
+  <!-- 分区：.settings-hero -->
   <view class="settings-hero">
     <view class="hero-orbit orbit-one"></view>
     <view class="hero-orbit orbit-two"></view>
@@ -16,6 +20,7 @@
     </view>
   </view>
 
+  <!-- 分区：.loading-panel -->
   <view class="loading-panel" wx:if="{{loading}}">
     <view class="loading-line"></view>
     <view class="loading-line short"></view>
@@ -273,6 +278,7 @@
     </view>
   </block>
 
+  <!-- 分区：.modal-mask -->
   <view class="modal-mask" wx:if="{{showPwdModal}}" catchtap="closePwdModal">
     <view class="pwd-modal" catchtap="noop">
       <view class="pwd-title">修改登录密码</view>

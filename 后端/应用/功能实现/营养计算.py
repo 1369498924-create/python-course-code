@@ -35,6 +35,7 @@ def tdee_of(bmr: float, activity_level: str = "light", goal: str = "maintain") -
 
 
 def bmi_of(weight: float, height_cm: float) -> float:
+    """BMI = 体重(kg) ÷ 身高(m)²，身高非法时返回 0，避免除零。"""
     if not weight or not height_cm:
         return 0.0
     h = height_cm / 100
@@ -150,6 +151,7 @@ def apply_compensation(targets: dict, items: list[dict] | None) -> dict:
 
 
 def get_targets(user_id: int) -> dict:
+    """用户的每日营养目标：档案算 BMR → 乘活动系数得 TDEE → 按增肌/减脂目标调整 → 套饮食风格和疾病规则（如高血压限钠、糖尿病控碳水）→ 叠加前一天的营养补偿 → 返回十个目标值。"""
     fallback = {"calories": 2000, "protein": 60, "carbs": 250, "fat": 65, **MICRO_TARGETS}
     p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not p or not p.get("height") or not p.get("weight") or not p.get("age"):
@@ -190,6 +192,7 @@ def get_targets(user_id: int) -> dict:
 
 
 def get_weight(user_id: int) -> float:
+    """取当前体重，档案里没填就返回默认 60kg，保证后续换算不会崩。"""
     p = one("SELECT weight FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     w = num((p or {}).get("weight"))
     return w if w > 0 else 65.0

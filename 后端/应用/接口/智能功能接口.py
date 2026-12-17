@@ -251,6 +251,7 @@ def _template_answer(user_id: int, parsed: dict, intake: dict, targets: dict, re
 
 @router.get("/status")
 def status():
+    """AI 能力总览：大模型是否就绪、视觉识别模型状态、知识库条数、意图规则清单，前端“智能问答”页顶部据此显示当前引擎。"""
     return {
         "data": {
             "llm": 大模型问答.info(),
@@ -328,6 +329,7 @@ def _记问答(user_id: int, question: str, data: dict, elapsed_ms: int) -> None
 
 @router.post("/chat")
 def chat(body: ChatBody, user_id: int = Depends(current_user_id)):
+    """问答入口：把问题交给 _chat_impl 得到回复，同时记录耗时并把这次问答写入 问答记录 表，方便后台查看谁问了什么、用哪套引擎答的。"""
     t0 = time.monotonic()
     data = _chat_impl((body.message or "").strip(), user_id)
     _记问答(user_id, body.message or "", data, int((time.monotonic() - t0) * 1000))
@@ -353,6 +355,7 @@ def history(limit: int = 60, after: str = "", user_id: int = Depends(current_use
 
 
 def _chat_impl(message: str, user_id: int) -> dict:
+    """问答主流程，按顺序做拦截和兜底：空问题→非食物（避免模型编热量）→日期天气（模型没有时钟）→把“昨天/前天”换成对应日期→“饿了”直接给两道推荐→菜名对不上就找最接近的菜或老实说没有→闲聊问题不塞饮食数据、正题才拼事实→问单道菜时数字由模板拼、模型只写点评→模型答案太短或空转就退回模板→最后统一组装返回结构。"""
     if not message:
         return {"answer": "想问什么就直接说，比如「今天吃了多少」「晚饭吃什么」。", "intent": "chat", "source": "rule"}
 

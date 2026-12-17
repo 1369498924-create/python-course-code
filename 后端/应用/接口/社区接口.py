@@ -75,11 +75,13 @@ def post_create(body: 发布内容, user_id: int = Depends(current_user_id)):
 
 @router.get("/posts/{post_id}/comments")
 def get_comments(post_id: int, user_id: int = Depends(current_user_id)):
+    """查某条帖子的评论列表：直接转发 社区功能.list_comments，返回评论树（顶层评论带回复）。"""
     return 社区功能.list_comments(post_id)
 
 
 @router.post("/posts/{post_id}/comments")
 def post_comment(post_id: int, body: 评论内容, user_id: int = Depends(current_user_id)):
+    """发表评论或回复：先写 社区评论，再分别给楼主发“评论”通知、给被回复的人发“回复”通知；通知整段用 try 包住，通知失败不能让评论本身失败。"""
     try:
         result = 社区功能.add_comment(user_id, post_id, body.content, body.parentId, body.imageUrl)
         content_text = body.content or ('[图片]' if body.imageUrl else '')
@@ -201,6 +203,7 @@ def read_followers(user_id: int = Depends(current_user_id)):
 
 @router.get("/my")
 def get_my(page: int = 1, size: int = 10, user_id: int = Depends(current_user_id)):
+    """我的分享列表：分页返回本人发过的帖子，个人主页和“我的动态”都用它。"""
     return 社区功能.my_posts(user_id, page=page, size=size)
 
 
@@ -225,11 +228,13 @@ async def upload_image(image: UploadFile = File(...), user_id: int = Depends(cur
 
 @router.get("/notifications")
 def list_notifications(limit: int = 50, user_id: int = Depends(current_user_id)):
+    """社区通知列表：评论、回复、关注等消息，按时间倒序取最近 N 条。"""
     return 通知功能.通知列表(user_id, limit)
 
 
 @router.post("/notifications/read")
 def read_notifications(body: dict = None, user_id: int = Depends(current_user_id)):
+    """把通知标记为已读：body 里带 id 就只标这一条，不带就全标已读，兼容前端两种调用方式。"""
     notice_id = None
     if isinstance(body, dict):
         try:
@@ -241,6 +246,7 @@ def read_notifications(body: dict = None, user_id: int = Depends(current_user_id
 
 @router.post("/reports")
 def report_content(body: 举报内容, user_id: int = Depends(current_user_id)):
+    """举报内容：targetType 只接受 post/comment/user，写入 内容举报 表等管理员处理，原因截断到 300 字。"""
     target_type = body.targetType if body.targetType in ("post", "comment", "user") else "post"
     if not body.targetId:
         raise HTTPException(400, "举报对象不正确")

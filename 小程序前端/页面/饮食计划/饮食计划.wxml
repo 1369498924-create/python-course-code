@@ -1,4 +1,8 @@
+<!-- 界面结构：本文件是「饮食计划」页的视图层。事件（bindtap/bindinput 等）全部指向 饮食计划.js 里的同名方法，
+     样式在同目录 饮食计划.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.plan-page -->
 <view class="plan-page">
+  <!-- 分区：.plan-hero -->
   <view class="plan-hero">
     <view class="hero-kicker">DAILY MEAL PLAN</view>
     <view class="hero-title">今天怎么吃</view>
@@ -6,6 +10,7 @@
     <view class="hero-date">{{date}}</view>
   </view>
 
+  <!-- 分区：.plan-toolbar -->
   <view class="plan-toolbar">
     <view class="toolbar-field">
       <text class="toolbar-label">每餐预算</text>
@@ -19,6 +24,7 @@
     </view>
   </view>
 
+  <!-- 分区：.loading-line -->
   <view class="loading-line" wx:if="{{loading}}">正在读取今天的计划…</view>
 
   <block wx:else>

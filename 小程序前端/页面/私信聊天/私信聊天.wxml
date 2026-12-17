@@ -1,6 +1,10 @@
+<!-- 界面结构：本文件是「私信聊天」页的视图层。事件（bindtap/bindinput 等）全部指向 私信聊天.js 里的同名方法，
+     样式在同目录 私信聊天.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
 <view class="chat-page chat-bg-{{chatBgKey}}">
   <image wx:if="{{chatBgImage}}" class="chat-bg-photo" src="{{chatBgImage}}" mode="aspectFill" />
+  <!-- 分区：.chat-bg-scrim -->
   <view wx:if="{{chatBgImage}}" class="chat-bg-scrim"></view>
+  <!-- 分区：.chat-scroll -->
   <scroll-view class="chat-scroll" scroll-y scroll-into-view="{{scrollTo}}">
     <view class="chat-top" wx:if="{{!missingPeer}}">
       <image class="peer-avatar peer-avatar-img" wx:if="{{avatar}}" src="{{avatar}}" mode="aspectFill" />
@@ -153,6 +157,7 @@
     <view class="chat-loading" wx:if="{{loading}}">加载中...</view>
   </scroll-view>
 
+  <!-- 分区：.chat-panel -->
   <view class="chat-panel" wx:if="{{showPanel}}">
     <scroll-view class="emoji-scroll" scroll-y>
       <view class="emoji-grid">
@@ -161,6 +166,7 @@
     </scroll-view>
   </view>
 
+  <!-- 分区：.chat-input-bar -->
   <view class="chat-input-bar" wx:if="{{!missingPeer}}">
     <view class="chat-panel-toggle {{showPanel ? 'chat-panel-toggle-on' : ''}}" bindtap="切换表情" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">☺</view>
     <view class="chat-tool-btn chat-plus" bindtap="打开更多" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">＋</view>
@@ -176,7 +182,9 @@
     </block>
   </view>
 
+  <!-- 分区：.remark-mask -->
   <view class="remark-mask" wx:if="{{showRemark}}" bindtap="取消备注"></view>
+  <!-- 分区：.remark-box -->
   <view class="remark-box" wx:if="{{showRemark}}">
     <text class="remark-title">设置好友备注</text>
     <text class="remark-sub">{{peerRealName}}</text>
@@ -189,7 +197,9 @@
     </view>
   </view>
 
+  <!-- 分区：.bg-mask -->
   <view class="bg-mask" wx:if="{{showBgPanel}}" bindtap="关闭聊天背景"></view>
+  <!-- 分区：.bg-sheet -->
   <view class="bg-sheet" wx:if="{{showBgPanel}}">
     <view class="bg-sheet-head">
       <view>

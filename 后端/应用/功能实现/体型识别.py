@@ -47,6 +47,7 @@ CONDITIONS = [
 
 
 def 选项() -> dict:
+    """返回可选身材清单（苹果型、梨型、沙漏型、矩形、倒三角）以及每种身材的一句话特征，前端选择器直接用。"""
     return {
         "goals": [
             {"key": "lose", "label": "减脂", "desc": "每天少 15% 热量，优先低卡高纤维"},
@@ -136,6 +137,7 @@ def _形状(比例: dict | None, bmi: float) -> dict:
 
 
 def 识别(user_id: int, 照片路径: list[str] | None = None, 手动身材: str = "") -> dict:
+    """身材识别：优先采用用户手动选择的结果；没有手选就走照片——从人像轮廓算肩宽、腰宽、胯宽的比例，再结合 BMI 判断属于哪种身材，返回当前身材、目标身材和一句说明。照片缺失或轮廓提取失败时退回按 BMI 粗判，不会报错。"""
     profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not profile:
         return {"ready": False, "message": "请先登录并完善身高体重"}
@@ -189,6 +191,7 @@ def 识别(user_id: int, 照片路径: list[str] | None = None, 手动身材: st
 
 
 def 保存(user_id: int, body_shape: str = "", target_shape: str = "") -> dict:
+    """把选定的当前身材和目标身材写进 健康档案，推荐和首页身材卡片之后都按这份数据走。"""
     if body_shape and body_shape not in SHAPE_LABEL:
         return {"ok": False, "message": "身材类型不认识"}
     if target_shape and target_shape not in TARGET_LABEL:

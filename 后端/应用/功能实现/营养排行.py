@@ -16,6 +16,7 @@ from .营养计算 import get_targets
 
 
 def _日期(day: str | None) -> str:
+    """把前端传的日期规整成 YYYY-MM-DD，非法或空则取今天。"""
     if not day:
         return date.today().isoformat()
     try:
@@ -25,6 +26,7 @@ def _日期(day: str | None) -> str:
 
 
 def _档案完整(user_id: int) -> dict | None:
+    """检查该用户健康档案是否够算目标值（身高体重年龄齐全），不齐全就不参与排行榜，避免拿默认值刷分。"""
     p = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not p or not p.get("height") or not p.get("weight") or not p.get("age"):
         return None
@@ -32,6 +34,7 @@ def _档案完整(user_id: int) -> dict | None:
 
 
 def _某日记录(day: str):
+    """取某一天全部用户的三餐记录合计，作为当日榜的原始数据。"""
     return rows(
         """SELECT mr.user_id, u.nickname, u.avatar_url, mr.meal_date,
                   SUM(mr.total_calories) AS calories, SUM(mr.total_protein) AS protein,
@@ -44,6 +47,7 @@ def _某日记录(day: str):
 
 
 def _有记录日期(limit: int = 30):
+    """最近有数据的日期列表（最多 limit 天），历史榜下拉和趋势用。"""
     result = rows(
         """SELECT meal_date, COUNT(DISTINCT user_id) AS people, COUNT(*) AS records
            FROM `三餐记录`
@@ -57,6 +61,7 @@ def _有记录日期(limit: int = 30):
 
 
 def _日榜(day: str, user_id: int, limit: int = 10):
+    """日榜打分：每人按热量、蛋白、碳水、脂肪、纤维与目标值的接近程度算达成率，加权总分后排名，返回前 N 名和当前用户名次。"""
     day = _日期(day)
     按人: dict[int, dict] = {}
     targets_cache: dict[int, dict | None] = {}
@@ -130,6 +135,7 @@ def _日榜(day: str, user_id: int, limit: int = 10):
 
 
 def _总榜(days: int, user_id: int):
+    """总榜打分：把最近 N 天每天的达成分累加平均，记录天数不足的按实际天数折算，衡量长期习惯。"""
     dates = _有记录日期(days)
     if not dates:
         empty = {"userId": user_id, "rank": 0, "nickname": "", "avatar": "", "days": 0,
@@ -188,6 +194,7 @@ def _总榜(days: int, user_id: int):
 
 
 def 日榜(day: str | None, user_id: int) -> dict:
+    """对外包装的日榜：规整日期后调 _日榜，附上日期与统计人数。"""
     data = _日榜(_日期(day), user_id)
     data["tips"] = {
         "calorieGap": "热量缺口越大越靠前：按当天目标热量减去实际摄入，只算正缺口。",
@@ -197,11 +204,13 @@ def 日榜(day: str | None, user_id: int) -> dict:
 
 
 def 历史(limit: int = 30) -> dict:
+    """历史日榜：列出最近 N 天每天的榜单快照，供前后翻页看往日成绩。"""
     dates = _有记录日期(limit)
     return {"list": dates, "today": date.today().isoformat()}
 
 
 def 总榜(days: int, user_id: int) -> dict:
+    """对外包装的总榜：按天数窗口调 _总榜，附上窗口说明。"""
     data = _总榜(days, user_id)
     data["tips"] = {
         "calorieGap": "总榜先取每个有记录日期的日榜前 10，再按累计热量缺口排前 10。",

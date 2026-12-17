@@ -204,6 +204,7 @@ def _dish_vector(dish: dict, targets: dict) -> np.ndarray:
 
 
 def _cosine(a: np.ndarray, b: np.ndarray) -> float:
+    """两个营养向量的夹角余弦：把「今日还缺什么」和「这道菜能补什么」都归一成向量后比贴合程度，结果 0~1，越接近 1 越对症。"""
     na, nb = np.linalg.norm(a), np.linalg.norm(b)
     if na == 0 or nb == 0:
         return 0.0
@@ -278,6 +279,7 @@ def _搭配均衡(scored: list[dict]) -> list[dict]:
 
 
 def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool: bool = False) -> dict:
+    """全天推荐主流程：读健康档案和忌口规则 → 菜品池按健康限制打分并剔除不能吃的 → 用今日已摄入算营养缺口向量 → 每道菜综合余弦贴合度、协同过滤（常一起点的菜互相加分）和静态推荐度打分 → 按早午晚名额分配并去重 → 最后做搭配均衡，避免一餐全荤或全是主食。with_pool 为真时把候选池一起返回，便于调试和答辩演示。"""
     profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id})
     if not profile or not profile.get("height"):
         return {
@@ -529,6 +531,7 @@ def recommend(user_id: int, extra_allergies: list[str] | None = None, with_pool:
 
 
 def _餐次记录(user_id: int):
+    """读该用户最近几天的餐次明细（菜名 + 餐次），用来避免连续推荐同一道菜、也用来算协同过滤的共现次数。"""
     today = today_str()
     data = {}
     for r in rows(
@@ -569,6 +572,7 @@ def _顺延(user_id: int, meal_type: str, skip: set[str], now_hour: int):
 
 
 def _餐次加分(dish: dict, meal_type: str) -> tuple[float, list[str]]:
+    """按餐次偏好给菜加分：早餐偏粥、面、蛋、奶，午餐晚餐偏荤素搭配，命中就给正分并附一句推荐理由。"""
     name = dish.get("name") or ""
     tags = dish.get("tags") or []
     cal = num(dish.get("calories"))

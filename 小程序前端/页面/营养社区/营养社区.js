@@ -1,3 +1,6 @@
+// 【模块职责】职责：饮食分享社区，含最新/最热/排行榜三个流、发帖、评论（文字/表情/语音/图片）、点赞关注、举报、分享给互关好友与转发微信。
+// 上游：底部导航第 3 个 Tab；私信里的帖子卡片、分享卡片带 postId 进来定位。
+// 下游：getCommunityPosts / createCommunityPost / deleteCommunityPost / likeCommunityPost / shareCommunityPost、getCommunityComments / addCommunityComment、reportCommunity、getCommunityRank / getCommunityRankHistory、uploadCommunityImage / transcribeVoice、getChatUsers / sendMessage（分享给好友）；写库落到社区帖子、评论、点赞、通知表。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 
@@ -10,6 +13,7 @@ function 图片全地址(url) {
   return 根地址 + (url.charAt(0) === '/' ? url : '/' + url);
 }
 
+// 给帖子/评论列表批量补上完整图片地址和头像地址。
 function 补全图片(list) {
   return list.map(item => ({
     ...item,
@@ -72,6 +76,7 @@ Page({
     shareSendingId: 0
   },
 
+  // 统一控制自定义底部导航的显示/隐藏（弹层要盖住导航时先收起）。
   设底栏(hidden) {
     try {
       const bar = this.getTabBar && this.getTabBar();
@@ -79,10 +84,12 @@ Page({
     } catch (e) {}
   },
 
+  // 离开页面恢复底部导航。
   onHide() {
     this.设底栏(false);
   },
 
+  // 记录从分享卡片带进来的目标帖子 id，初始化评论录音，并打开右上角“发送给朋友 / 分享到朋友圈”菜单。
   onLoad(options) {
     this.__目标帖子 = Number(options && options.postId) || 0;
     this.初始化评论录音();
@@ -93,6 +100,7 @@ Page({
     });
   },
 
+  // 从私信里的帖子卡片点过来时（switchTab 不能带参数，用 globalData 传目标帖子）先切回最新流并加载；其余情况按当前 tab 刷新列表或排行榜。
   onShow() {
     // 从私信里的帖子卡片点过来：switchTab 不能带参数，用全局变量传目标帖子
     const 私信目标 = Number((getApp().globalData || {}).社区目标帖子) || 0;
@@ -114,6 +122,7 @@ Page({
     }
   },
 
+  // 下拉刷新：排行榜刷榜单，其它刷第一页帖子，最后一定收起刷新动画。
   onPullDownRefresh() {
     const done = () => wx.stopPullDownRefresh();
     if (this.data.sort === 'rank') {
@@ -123,6 +132,7 @@ Page({
     }
   },
 
+  // 触底加载下一页帖子（排行榜和加载中都忽略）。
   onReachBottom() {
     if (this.data.sort === 'rank' || this.data.loading || !this.data.hasMore) return;
     this.loadPosts(false);
@@ -139,6 +149,7 @@ Page({
     }
   },
 
+  // 拉帖子列表（每页 10 条，重置时从第 1 页开始）：补图片地址、算还有没有更多，加载完顺便去定位要跳转的目标帖子。
   loadPosts(reset) {
     const page = reset ? 1 : this.data.page + 1;
     this.setData({ loading: true });
@@ -161,6 +172,7 @@ Page({
     });
   },
 
+  // 定位从分享/私信点进来的那条帖子：找到就高亮并滚过去；找不到就继续翻页，翻到底还没有就提示帖子可能已删除。
   定位分享帖子() {
     const id = Number(this.__目标帖子) || 0;
     if (!id) return;
@@ -190,6 +202,7 @@ Page({
     }, 2600);
   },
 
+  // 加载排行榜：并行拉今日榜和前 30 天可查日期，保证日期切换和“今天”标记一致。
   loadRank() {
     this.setData({ rankLoading: true });
     const current = api.getCommunityRank({ limit: 10 });
@@ -208,6 +221,7 @@ Page({
     });
   },
 
+  // 把榜单结果铺开：列表补图、记日期文案、是否今天、是否老库/缺数据标记。
   applyRank(res) {
     const d = res || {};
     this.setData({
@@ -221,6 +235,7 @@ Page({
     });
   },
 
+  // 切到某个历史日期的榜单。
   switchRankDate(e) {
     const date = e.currentTarget.dataset.date;
     if (!date || date === this.data.selectedRankDate || this.data.rankLoading) return;
@@ -288,6 +303,7 @@ Page({
     });
   },
 
+  // 点图片全屏预览。
   预览社区图片(e) {
     const url = e.currentTarget.dataset.url;
     if (!url) return;
@@ -382,11 +398,13 @@ Page({
     });
   },
 
+  // 关闭分享弹层并恢复底部导航。
   关闭分享() {
     this.setData({ showShare: false, shareSendingId: 0, sharePostImage: '' });
     this.设底栏(false);
   },
 
+  // 把帖子以结构化卡片（帖子 id、标题、作者、菜名、图）发给某个互关好友；只有真正发送成功后才给帖子加一次分享数，不在点按钮时虚增。
   分享给好友(e) {
     if (this.data.shareSendingId) return;
     const friendId = Number(e.currentTarget.dataset.id);
@@ -429,6 +447,7 @@ Page({
     });
   },
 
+  // 转发给微信好友：优先用转发按钮上的 data-id，取不到用点按时记下的 id；带 postId 让好友点开能直接定位这条帖子。
   onShareAppMessage(options) {
     // 优先用转发按钮上的 data-id，取不到再用点按时记下的
     const fromButton = options && options.target && options.target.dataset && options.target.dataset.id;
@@ -453,6 +472,7 @@ Page({
     };
   },
 
+  // 分享到朋友圈：带上帖子 id 和图片。
   onShareTimeline() {
     const postId = Number(this.__分享帖子) || 0;
     this.__分享帖子 = 0;
@@ -471,6 +491,7 @@ Page({
     this.__分享帖子 = Number(e.currentTarget.dataset.id) || 0;
   },
 
+  // 删除自己的帖子：确认后删除，点赞评论一起清空，然后刷新列表。
   deletePost(e) {
     const id = Number(e.currentTarget.dataset.id);
     wx.showModal({
@@ -492,29 +513,36 @@ Page({
     this.设底栏(true);
   },
 
+  // 关闭发布弹层。
   closePublish() {
     this.setData({ showPublish: false });
     this.设底栏(false);
   },
 
+  // 空函数，吞掉弹层遮罩上的点击/滚动。
   noop() {},
 
+  // 发布内容输入同步。
   inputContent(e) {
     this.setData({ publishContent: e.detail.value });
   },
 
+  // 发布里的菜名输入同步。
   inputDish(e) {
     this.setData({ publishDish: e.detail.value });
   },
 
+  // 发布里的热量输入同步。
   inputCalories(e) {
     this.setData({ publishCalories: e.detail.value });
   },
 
+  // 选这顿是早餐/午餐/晚餐/加餐。
   chooseMealType(e) {
     this.setData({ publishMealType: e.currentTarget.dataset.type });
   },
 
+  // 发布时选一张图（压缩图）。
   chooseImage() {
     wx.chooseMedia({
       count: 1,
@@ -527,10 +555,12 @@ Page({
     });
   },
 
+  // 移除发布图片。
   removeImage() {
     this.setData({ publishImage: '' });
   },
 
+  // 发布帖子：内容必填，有图先上传再发帖；成功后清空表单、切到最新流并刷新列表。
   submitPost() {
     const content = (this.data.publishContent || '').trim();
     if (!content) {
@@ -584,15 +614,18 @@ Page({
     }).catch(() => wx.showToast({ title: '评论加载失败', icon: 'none' }));
   },
 
+  // 关闭评论弹层并恢复底部导航。
   closeComments() {
     this.setData({ showComments: false, replyTo: null, showCommentEmoji: false, commentImageLocal: '', commentImageUrl: '' });
     this.设底栏(false);
   },
 
+  // 评论输入同步。
   inputComment(e) {
     this.setData({ commentInput: e.detail.value });
   },
 
+  // 开关表情面板：键盘和表情面板不能同时占底部，展开表情前先收起键盘。
   切换评论表情() {
     const 展开 = !this.data.showCommentEmoji;
     // 键盘和表情面板不能同时占底部，先收起键盘再展开表情
@@ -600,16 +633,19 @@ Page({
     this.setData({ showCommentEmoji: 展开 });
   },
 
+  // 点输入框时收起表情面板。
   评论输入聚焦() {
     if (this.data.showCommentEmoji) this.setData({ showCommentEmoji: false });
   },
 
+  // 点表情追加到评论内容后面，并保持表情面板开着方便连续选。
   选择评论表情(e) {
     const emoji = e.currentTarget.dataset.emoji || '';
     if (!emoji) return;
     this.setData({ commentInput: (this.data.commentInput || '') + emoji, showCommentEmoji: true });
   },
 
+  // 对某条评论发起回复，记住回复对象 id 和昵称。
   startReply(e) {
     const id = Number(e.currentTarget.dataset.id);
     const name = e.currentTarget.dataset.name || '';
@@ -618,10 +654,12 @@ Page({
     this.setData({ replyTo: { id, name: name || target.author }, commentInput: '' });
   },
 
+  // 取消回复状态。
   cancelReply() {
     this.setData({ replyTo: null });
   },
 
+  // 初始化评论语音输入的录音管理器：录完上传转文字追加到输入框；太短、听不清、超过 15 秒都给出对应提示。
   初始化评论录音() {
     if (this._评论录音) return;
     try {
@@ -662,6 +700,7 @@ Page({
     } catch (e) {}
   },
 
+  // 点麦克风开始/结束录音：先申请麦克风权限，被拒时弹窗引导去设置里打开。
   切换评论录音() {
     if (this.data.commentTranscribing) return;
     if (this.data.commentRecording) {
@@ -695,6 +734,7 @@ Page({
     });
   },
 
+  // 给评论配一张图：选完立即上传，上传中禁止重复选择。
   选择评论图片() {
     if (this.data.commentUploadingImage) return;
     wx.chooseMedia({
@@ -718,15 +758,18 @@ Page({
     });
   },
 
+  // 移除评论图片。
   移除评论图片() {
     this.setData({ commentImageLocal: '', commentImageUrl: '', commentUploadingImage: false });
   },
 
+  // 全屏预览评论图片。
   预览评论图片(e) {
     const src = e.currentTarget.dataset.src;
     if (src) wx.previewImage({ current: src, urls: [src] });
   },
 
+  // 发评论：内容或图片至少有一个，图片还在上传就先拦下；成功后追加到评论列表并把这条帖子的评论数 +1。
   sendComment() {
     const content = (this.data.commentInput || '').trim();
     const imageUrl = this.data.commentImageUrl || '';
@@ -759,6 +802,7 @@ Page({
     }));
   },
 
+  // 举报帖子或评论：选举报理由后提交，供后台治理使用。
   reportPost(e) {
     const id = Number(e.currentTarget.dataset.id);
     const type = e.currentTarget.dataset.type || 'post';

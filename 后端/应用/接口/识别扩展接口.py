@@ -32,6 +32,7 @@ class 常用菜请求(BaseModel):
 
 @router.get("/recognition/history")
 def recognition_history(limit: int = 20, user_id: int = Depends(current_user_id)):
+    """识别历史：取最近 N 条（1~100）识别记录，把 nutrition_json 里的 dishes 数组解出来一起返回，前端历史列表和纠错入口都用它。"""
     data = rows("""
         SELECT id, predicted_name, corrected_name, confidence, nutrition_json, created_at
         FROM `识别历史` WHERE user_id=:uid
@@ -57,6 +58,7 @@ def recognition_history(limit: int = 20, user_id: int = Depends(current_user_id)
 
 @router.put("/recognition/{history_id}/correct")
 def correct_recognition(history_id: int, body: 纠错请求, user_id: int = Depends(current_user_id)):
+    """纠正识别结果：把用户填的正确菜名写进 corrected_name，人工修正的营养以 corrected 字段合进 nutrition_json 保留原始识别结果；saveFavorite 为真时顺带写入常用菜。"""
     name = (body.name or "").strip()[:100]
     if not name:
         raise HTTPException(400, "请填写正确的菜名")
@@ -81,6 +83,7 @@ def correct_recognition(history_id: int, body: 纠错请求, user_id: int = Depe
 
 
 def 保存常用菜(user_id: int, name: str, nutrition: dict, source: str) -> None:
+    """写 收藏菜品 表：以菜品名去重，重复时用新营养覆盖并刷新 last_used_at，拍照识别、纠错、手动添加三处共用这一个入口。"""
     execute("""
         INSERT INTO `收藏菜品`
             (user_id, dish_name, calories, protein, carbs, fat, fiber, sodium, price, source)
@@ -100,6 +103,7 @@ def 保存常用菜(user_id: int, name: str, nutrition: dict, source: str) -> No
 
 @router.get("/favorites")
 def list_favorites(user_id: int = Depends(current_user_id)):
+    """我的常用菜列表：按最近使用时间倒序，记录页选菜时置顶展示。"""
     return {"data": rows("""
         SELECT id, dish_name, calories, protein, carbs, fat, fiber, sodium, price, source, use_count, last_used_at
         FROM `收藏菜品` WHERE user_id=:uid ORDER BY last_used_at DESC
@@ -108,6 +112,7 @@ def list_favorites(user_id: int = Depends(current_user_id)):
 
 @router.post("/favorites")
 def add_favorite(body: 常用菜请求, user_id: int = Depends(current_user_id)):
+    """手动把一道菜加进常用菜，菜名为空直接 400。"""
     name = (body.dishName or "").strip()[:100]
     if not name:
         raise HTTPException(400, "请填写菜名")
@@ -117,6 +122,7 @@ def add_favorite(body: 常用菜请求, user_id: int = Depends(current_user_id))
 
 @router.delete("/favorites/{favorite_id}")
 def delete_favorite(favorite_id: int, user_id: int = Depends(current_user_id)):
+    """从常用菜里移除一条，带 user_id 条件防止删别人的。"""
     result = execute("DELETE FROM `收藏菜品` WHERE id=:id AND user_id=:uid",
                      {"id": favorite_id, "uid": user_id})
     if not result["rowcount"]:
@@ -125,6 +131,7 @@ def delete_favorite(favorite_id: int, user_id: int = Depends(current_user_id)):
 
 
 def _归一化条码营养(p: dict) -> dict:
+    """把 OpenFoodFacts 返回的 nutriments（按每 100 克）整理成本项目统一的 6 个营养键，缺失字段按 0 处理，脏数据不抛异常。"""
     n = p.get("nutriments") or {}
 
     def g(key, default=0):
@@ -142,6 +149,7 @@ def _归一化条码营养(p: dict) -> dict:
 
 @router.get("/barcode/{code}")
 def barcode(code: str, user_id: int = Depends(current_user_id)):
+    """条形码查包装食品：先查 条码食品 本地缓存，命中直接返回；未命中回源 OpenFoodFacts，取到产品后写入缓存供下次秒回；国内商品覆盖有限，查不到时明确返回 404 让用户手动输入。"""
     code = "".join(ch for ch in code if ch.isdigit())[:40]
     if len(code) < 8:
         raise HTTPException(400, "条形码格式不正确")

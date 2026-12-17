@@ -1,3 +1,6 @@
+// 【模块职责】职责：菜品库检索页，按种类/营养标签/特殊人群/价格/过敏原/关键词筛选，并支持把菜直接加进早午晚餐。
+// 上游：底部导航第 2 个 Tab、首页快捷入口、推荐页“去食堂看看”。
+// 下游：getDishMeta（筛选字典）、getDishes（分页与 facet 计数）、getDishThumbs（缩略图）、suggestDishes（联想）、getBudgetSummary、getMeals/createMeal（今日三餐累计与加菜）。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 
@@ -25,6 +28,7 @@ const PRICE_RANGES = [
   { label: '17元以上', min: 17, max: 999 }
 ];
 
+// 判断价格是否落在某个区间里（“全部”区间恒成立）。
 function priceHit(price, range) {
   const p = Number(price) || 0;
   if (range.min === null) return true;
@@ -83,6 +87,7 @@ Page({
     mealDetailList: []
   },
 
+  // 每次进页面先同步恢复上次“避开过敏原”的选择（否则列表会先闪一下未过滤结果），再并行拉分类字典、菜品、预算、今日三餐。
   onShow() {
     // 先同步恢复上次「避开过敏原」的选择，否则首次列表会先闪一下未过滤结果
     const saved = wx.getStorageSync('excludeAllergens') || [];
@@ -170,17 +175,20 @@ Page({
     });
   },
 
+  // 关闭餐次弹层并恢复底部导航。
   关闭餐次明细() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
     this.setData({ mealDetailOpen: false });
   },
 
+  // 离开页面时恢复底部导航（防止弹层没关就切走导致导航一直隐藏）。
   onHide() {
     const tabbar = this.getTabBar && this.getTabBar();
     if (tabbar) tabbar.setData({ hidden: false });
   },
 
+  // 弹层遮罩上的空函数，吞掉点击和滚动。
   餐次弹层占位() {},
 
   // 菜单里直接加一道菜到早/午/晚，后端按份量累加营养与价格
@@ -224,6 +232,7 @@ Page({
     });
   },
 
+  // 读午餐预算概览，页面顶部显示今天还剩多少额度。
   loadBudget() {
     api.getBudgetSummary('lunch').then(res => {
       const d = (res && res.data) || res || {};
@@ -231,6 +240,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 去饮食预算页。
   goBudget() {
     wx.navigateTo({ url: '/页面/饮食预算/饮食预算' });
   },
@@ -267,6 +277,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 按当前全部筛选条件拉菜品：带上范围、排序、分页、价格区间、种类、营养标签、特殊人群、排除过敏原、搜索词；用请求序号丢弃过期响应，并把返回的分面计数（各筛选项还剩多少道）刷到界面上；收起时 5 道、展开后每页 10 道。
   loadDishes() {
     this.setData({ isLoading: true });
     const size = this.data.expanded ? PAGE_SIZE : COLLAPSED_SIZE;
@@ -374,6 +385,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 点种类筛选（再点一次取消），回到第一页并重新请求。
   onKindTap(e) {
     const kind = e.currentTarget.dataset.kind;
     this._筛选提示 = true;
@@ -384,6 +396,7 @@ Page({
     }, () => this.loadDishes());
   },
 
+  // 点营养标签筛选（再点一次取消）。
   onTagTap(e) {
     const tag = e.currentTarget.dataset.tag;
     this._筛选提示 = true;
@@ -394,6 +407,7 @@ Page({
     }, () => this.loadDishes());
   },
 
+  // 点特殊人群筛选（清真/低糖/痛风友好等），再点一次取消。
   onSpecialTap(e) {
     const tag = e.currentTarget.dataset.tag;
     this._筛选提示 = true;
@@ -404,6 +418,7 @@ Page({
     }, () => this.loadDishes());
   },
 
+  // 点价格区间筛选，再点一次回到“全部”。
   onPriceTap(e) {
     const label = e.currentTarget.dataset.label;
     const next = label === this.data.currentPrice ? '全部' : label;
@@ -411,6 +426,7 @@ Page({
     this.setData({ currentPrice: next, page: 1, expanded: false }, () => this.loadDishes());
   },
 
+  // 勾选要避开的过敏原：选择写本地缓存（下次进来仍生效），并同步到界面上的勾选态。
   onAllergenTap(e) {
     const key = e.currentTarget.dataset.key;
     const selected = this.data.excludeAllergens.indexOf(key) >= 0;
@@ -487,10 +503,12 @@ Page({
     this.setData({ keyword: q, suggestions: [], page: 1, expanded: false }, () => this.loadDishes());
   },
 
+  // 键盘回车等同点搜索。
   onSearchConfirm() {
     this.onSearchTap();
   },
 
+  // 点联想词：把词填进输入框并立即搜索。
   onSuggestionTap(e) {
     const name = e.currentTarget.dataset.name;
     if (suggestTimer) clearTimeout(suggestTimer);
@@ -505,18 +523,21 @@ Page({
     this.loadDishes();
   },
 
+  // 展开成每页 10 道的完整列表，并滚到菜品区。
   expandList() {
     this.setData({ expanded: true, page: 1 });
     this.loadDishes();
     this.scrollToDishList();
   },
 
+  // 收起成只显示 5 道。
   collapseList() {
     this.setData({ expanded: false, page: 1 });
     this.loadDishes();
     this.scrollToDishList();
   },
 
+  // 翻页：到首页/末页就不再翻，翻完滚回菜品区顶部。
   changePage(e) {
     const dir = e.currentTarget.dataset.dir;
     const page = this.data.page;
@@ -529,10 +550,12 @@ Page({
     this.scrollToDishList();
   },
 
+  // 滚动到菜品列表区。
   scrollToDishList() {
     wx.pageScrollTo({ selector: '#dishList', duration: 260 });
   },
 
+  // 一键重置所有筛选（种类/标签/特殊人群/价格/过敏原/搜索词/范围）并清掉本地的过敏原记忆。
   resetFilter() {
     wx.removeStorageSync('excludeAllergens');
     this._筛选提示 = true;
@@ -552,6 +575,7 @@ Page({
     }, () => this.loadDishes());
   },
 
+  // 展开/收起某道菜的营养详情。
   toggleExpand(e) {
     const id = e.currentTarget.dataset.id;
     this.setData({ expandedId: this.data.expandedId === id ? null : id });
@@ -565,6 +589,7 @@ Page({
     this.setData({ dishes: 更新(this.data.dishes) });
   },
 
+  // 去“提交菜品”页给菜品库补菜。
   goSubmitDish() {
     wx.navigateTo({ url: '/页面/提交菜品/提交菜品' });
   }

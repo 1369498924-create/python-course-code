@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「拍照识别」页的视图层。事件（bindtap/bindinput 等）全部指向 拍照识别.js 里的同名方法，
+     样式在同目录 拍照识别.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container">
   <!-- 拍照区域 -->
+  <!-- 分区：.photo-area -->
   <view class="photo-area" bindtap="chooseImage" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
     <block wx:if="{{!imagePath}}">
       <view class="photo-placeholder">
@@ -14,6 +18,7 @@
     </block>
   </view>
 
+  <!-- 分区：.quick-tools -->
   <view class="quick-tools">
     <view class="quick-btn" bindtap="scanBarcode" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
       <text class="quick-icon">▥</text>
@@ -25,6 +30,7 @@
     </view>
   </view>
 
+  <!-- 分区：.history-panel -->
   <view class="history-panel" wx:if="{{showHistory}}">
     <view class="history-head">最近识别</view>
     <view class="history-empty" wx:if="{{!history.length}}">还没有识别记录，拍一张餐盘试试。</view>
@@ -38,6 +44,7 @@
   </view>
 
   <!-- 识别中 -->
+  <!-- 分区：.recognizing -->
   <view class="recognizing" wx:if="{{recognizing}}">
     <text>正在识别菜品和营养...</text>
   </view>
@@ -196,6 +203,7 @@
   </block>
 
   <!-- 没识别到结果 -->
+  <!-- 分区：.empty-result -->
   <view class="empty-result" wx:if="{{recognized && dishes.length === 0}}">
     <text>没有识别出菜品</text>
     <text class="empty-sub">换一个角度、把餐盘拍完整，或者换一张光线更好的照片</text>

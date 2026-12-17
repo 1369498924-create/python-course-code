@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「身材识别」页的视图层。事件（bindtap/bindinput 等）全部指向 身材识别.js 里的同名方法，
+     样式在同目录 身材识别.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container">
   <!-- 身体基础数据 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">身体基础数据</view>
     <view class="metab-row" wx:if="{{metabolism.ready}}">
@@ -27,6 +31,7 @@
   </view>
 
   <!-- currentShape -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">我现在是什么身材</view>
     <view class="hint">可以直接选一个，也可以按提示拍照让小程序估算。</view>
@@ -63,6 +68,7 @@
   </view>
 
   <!-- targetShape -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">我想变成什么身材</view>
     <view class="hint">这个会影响推荐：选「更瘦一点」会多推低卡菜，选「更结实 / 更壮一些」会多推高蛋白菜。</view>

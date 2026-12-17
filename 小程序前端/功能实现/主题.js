@@ -107,6 +107,7 @@ const PRESETS = {
 
 const TAB_ICONS = ['首页', '菜单', '社区', '消息', '我的'];
 
+// 把主题资源里的相对路径拼成可访问的完整地址（自定义壁纸走 baseUrl，内置素材走本地包内路径）。
 function fullUrl(path) {
   if (!path) return '';
   if (/^https?:\/\//.test(path) || /^data:/.test(path)) return path;
@@ -116,6 +117,7 @@ function fullUrl(path) {
   return base.replace(/\/api\/?$/, '') + path;
 }
 
+// 按主题键取得完整主题状态：配色、导航栏、页面背景、TabBar 皮肤；键不存在时退回 forest 默认主题，保证永远不会取到空。
 function stateOf(theme, imageUrl, imageData) {
   const key = theme === 'custom' || PRESETS[theme] ? theme : 'forest';
   const preset = PRESETS[key];
@@ -139,6 +141,7 @@ function stateOf(theme, imageUrl, imageData) {
   };
 }
 
+// 按主题设置当前页导航栏的前景色和背景色，深色/最简主题下不会出现白底黑字的突兀效果。
 function applyNavigationBar(state) {
   if (!state) return;
   wx.setNavigationBarColor({
@@ -148,6 +151,7 @@ function applyNavigationBar(state) {
   });
 }
 
+// 给当前页面铺主题背景（纯色或壁纸图），页面自己没写背景时也有一致底色。
 function applyPageBackground(state) {
   if (!state || !wx.setBackgroundColor) return;
   wx.setBackgroundColor({
@@ -157,6 +161,7 @@ function applyPageBackground(state) {
   });
 }
 
+// 把主题外观写给自定义 TabBar（皮肤类名、图标目录、选中态），没有 TabBar 的页面自动跳过。
 function applyTabBar(state) {
   if (!state || !state.tab) return;
   // 自定义 TabBar 已接管底部导航；此时再调原生 setTabBarStyle/Item 会和自定义组件冲突
@@ -180,16 +185,19 @@ function applyTabBar(state) {
   });
 }
 
+// 把底栏恢复成默认主题外观，退出自定义主题或页面不参与主题时调用。
 function resetTabBar() {
   applyTabBar(stateOf('forest', ''));
 }
 
+// 一次性把导航栏、页面背景、TabBar 按当前主题刷一遍；app.js 包装的 Page 在 onShow 时自动调用，所以任意 Tab 回来都能立刻恢复主题。
 function applyHomeChrome(state) {
   applyNavigationBar(state);
   applyTabBar(state);
   applyPageBackground(state);
 }
 
+// 把当前主题状态写进内存并落本地缓存，跨页面共享，避免每个页面自己重新算一遍。
 function cacheState(state) {
   if (!state) return;
   try {
@@ -202,6 +210,7 @@ function cacheState(state) {
   } catch (e) {}
 }
 
+// 读缓存的主题状态，没缓存返回 null，调用方自己兜底默认主题。
 function cachedState() {
   try {
     const cached = wx.getStorageSync('homeThemeState');

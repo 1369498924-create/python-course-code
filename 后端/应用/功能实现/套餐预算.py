@@ -50,6 +50,7 @@ def 确保字段():
 
 
 def _预算详情(user_id: int) -> dict:
+    """读该用户的预算行（总预算 + 三餐预算），没设过就给默认结构。"""
     p = one(
         "SELECT meal_budget, meal_budget_breakfast, meal_budget_lunch, meal_budget_dinner "
         "FROM `健康档案` WHERE user_id = :uid",
@@ -70,6 +71,7 @@ def _预算详情(user_id: int) -> dict:
 
 
 def _预算(user_id: int) -> float:
+    """取总预算金额，取不到返回 0。"""
     return _预算详情(user_id)["total"]
 
 
@@ -119,6 +121,7 @@ def 设置预算(user_id: int, budget: float | None = 0,
 
 
 def 概况(user_id: int, meal_type: str = "lunch") -> dict:
+    """某餐的预算概况：本餐预算、今日这餐已花多少、还剩多少、当前可选套餐数量，前端预算卡片直接用。"""
     detail = _预算详情(user_id)
     budget = detail["total"]
     meal_budgets = detail["meals"]
@@ -159,6 +162,7 @@ def 概况(user_id: int, meal_type: str = "lunch") -> dict:
 
 
 def _菜单池(user_id: int):
+    """按健康档案硬过滤后的可用菜品池，套餐搭配只在这个池子里挑，保证推荐出来的菜是能吃的。"""
     profile = one("SELECT * FROM `健康档案` WHERE user_id = :uid", {"uid": user_id}) or {}
     rules = 个性化推荐._健康规则(profile)
     dishes = []
@@ -198,6 +202,7 @@ def _菜单池(user_id: int):
 
 
 def _挑(pool: list[dict], 打分) -> dict | None:
+    """按打分函数从池子里挑当前最优且本套餐还没用过的菜，挑不到返回 None 让上层放宽条件。"""
     最优, 最高 = None, None
     for d in pool:
         s = 打分(d)
@@ -207,6 +212,7 @@ def _挑(pool: list[dict], 打分) -> dict | None:
 
 
 def _套餐行(style: str, 名: str, 图标: str, 说明: str, 菜: list[dict], targets: dict, 比例: float, 本餐预算: float):
+    """把一组菜组装成一条套餐：总价、总热量、蛋白碳水脂肪合计、占本餐目标的比例，外加风格名和一句说明。"""
     菜 = [c for c in 菜 if c]
     合计 = {
         "price": round(sum(c["_价格"] for c in 菜), 1),
@@ -241,6 +247,7 @@ def _套餐行(style: str, 名: str, 图标: str, 说明: str, 菜: list[dict], 
 
 
 def 套餐(user_id: int, meal_type: str = "lunch") -> dict:
+    """生成多种风格的套餐候选（如均衡、高蛋白、低脂、省钱），每种风格按不同打分偏好从池子里挑菜，返回给前端横向对比。"""
     概 = 概况(user_id, meal_type)
     if not 概["ready"]:
         return {**概, "packages": [], "filters": []}
@@ -341,6 +348,7 @@ def 套餐(user_id: int, meal_type: str = "lunch") -> dict:
 
 
 def 应用套餐(user_id: int, meal_type: str, style: str) -> dict:
+    """用户选中某个风格后，把那一套菜按当前克重写入 三餐记录 和 餐次明细，并返回更新后的预算概况。"""
     结果 = 套餐(user_id, meal_type)
     if not 结果.get("ready"):
         return {"ok": False, "message": 结果.get("message") or "先设置每日餐费预算"}

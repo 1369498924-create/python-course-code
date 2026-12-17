@@ -24,6 +24,7 @@ _model = None
 
 
 def _加载模型():
+    """懒加载 Vosk 中文模型：第一次调用时真正加载，之后常驻内存；用双检锁保证并发请求下只加载一次。模型目录为空时直接报错，提示用户等下载完成。"""
     global _model
     if _model is not None:
         return _model
@@ -79,6 +80,7 @@ def _解码(audio_bytes: bytes, suffix: str):
 
 @router.post("/transcribe")
 async def transcribe(audio: UploadFile = File(...)):
+    """语音转文字主入口：先校验有没有文件、是否为空、是否超过 12MB，再解码成波形；波形太短直接返回空文本，否则交给 Vosk 识别并去掉分词空格，返回纯中文文本。"""
     if not audio.filename:
         raise HTTPException(400, "没有收到录音文件")
     data = await audio.read()

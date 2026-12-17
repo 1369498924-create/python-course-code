@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「智能推荐」页的样式表，class 与 智能推荐.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .ai-card {
   background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
   border-left: 8rpx solid #2e7d32;
@@ -9,6 +11,8 @@
   color: #333;
 }
 
+
+/* ---- profile 相关样式 ---- */
 .profile-tip {
   margin-top: 18rpx;
   padding: 16rpx 20rpx;
@@ -65,6 +69,8 @@
 }
 
 /* 按目标/疾病过滤的依据 */
+
+/* ---- filter 相关样式 ---- */
 .filter-card {
   padding-top: 18rpx;
   padding-bottom: 18rpx;
@@ -108,6 +114,8 @@
   background: #fff3e0;
 }
 
+
+/* ---- dish 相关样式 ---- */
 .dish-reason {
   font-size: 21rpx;
   color: #888;
@@ -144,6 +152,8 @@
   color: #ef6c00;
 }
 
+
+/* ---- score 相关样式 ---- */
 .score-num {
   font-size: 36rpx;
 }
@@ -179,6 +189,8 @@
   background: #b0bec5;
 }
 
+
+/* ---- loading 相关样式 ---- */
 .loading {
   display: flex;
   justify-content: center;
@@ -205,6 +217,8 @@
 }
 
 /* ===== 本轮：三餐切换立体卡 / 本餐目标 / 加进这餐 ===== */
+
+/* ---- rec 相关样式 ---- */
 .rec-page { padding-bottom: calc(190rpx + env(safe-area-inset-bottom)); }
 .meal-tabs-3d {
   display: flex;
@@ -235,6 +249,8 @@
 .meal-tab-3d.active .meal-tab-name { color: #fff; }
 .meal-tab-3d.active .meal-tab-hint { color: rgba(255,255,255,0.78); }
 
+
+/* ---- skip 相关样式 ---- */
 .skip-card { display: flex; align-items: center; justify-content: space-between; padding: 18rpx 22rpx; }
 .skip-card.skipped { background: linear-gradient(135deg, #fff3e0, #fffaf2); border-left: 8rpx solid #ef8f2f; }
 .skip-title { font-size: 27rpx; font-weight: 700; color: #2f4a38; }
@@ -242,6 +258,8 @@
 .skip-sub.warn { color: #d97706; }
 .skip-switch { transform: scale(0.82); }
 
+
+/* ---- meal 相关样式 ---- */
 .meal-target-card {
   background: linear-gradient(140deg, #f7fbf7, #edf6ee);
   border: 1rpx solid rgba(255,255,255,0.92);
@@ -260,14 +278,20 @@
 }
 .target-big { display: block; font-size: 31rpx; font-weight: 800; color: #275a3b; }
 .target-unit { display: block; margin-top: 2rpx; font-size: 18rpx; color: #839286; }
+
+/* ---- progress 相关样式 ---- */
 .progress-line { height: 12rpx; margin-top: 18rpx; border-radius: 12rpx; background: rgba(47,124,75,0.1); overflow: hidden; }
 .progress-fill { height: 100%; border-radius: 12rpx; background: linear-gradient(90deg, #8ccc9a, #2f7c4b); transition: width 0.35s ease; }
 .progress-tip { margin-top: 8rpx; font-size: 19rpx; color: #849387; }
 
+
+/* ---- carry 相关样式 ---- */
 .carry-card { display: flex; gap: 14rpx; align-items: flex-start; background: linear-gradient(135deg, #fff8e8, #fffdf7); border-left: 8rpx solid #e9a83c; }
 .carry-icon { font-size: 34rpx; color: #c47b16; line-height: 1.2; }
 .carry-text { flex: 1; font-size: 23rpx; line-height: 1.65; color: #79551d; }
 
+
+/* ---- dish 相关样式 ---- */
 .dish-card-3d {
   border: 1rpx solid rgba(255,255,255,0.95);
   box-shadow: 0 6rpx 0 rgba(193, 209, 194, 0.55), 0 14rpx 24rpx rgba(39, 74, 49, 0.07);

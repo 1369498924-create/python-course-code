@@ -234,6 +234,7 @@ def friendly_time(value: Any) -> str:
 
 
 def _显示学号(row: dict) -> bool:
+    """按该用户的隐私设置决定是否在帖子里显示学号，默认不显示。"""
     return bool(row.get("show_username", 1))
 
 
@@ -247,10 +248,12 @@ def _显示名(row: dict) -> str:
 
 
 def _author_name(row: dict) -> str:
+    """作者显示名：对方给我设了备注就用备注，否则用昵称，最后兜底用户名。"""
     return _显示名(row)
 
 
 def _post_dict(row: dict, user_id: int) -> dict:
+    """帖子行转前端结构：作者信息、正文、图片列表、热度、点赞评论分享数、我是否已赞、我是否已关注作者、发布时间的人话版本。"""
     return {
         "id": row["id"],
         "content": row["content"],
@@ -307,6 +310,7 @@ def _记录浏览(data: list[dict], viewer_id: int) -> None:
 
 
 def _是否隐身(user_id: int) -> bool:
+    """判断该用户的访客隐身开关是否打开，隐身时访问别人主页不留下访客记录。"""
     row = one(
         "SELECT profile_incognito FROM `用户账号` WHERE id = :uid",
         {"uid": user_id},
@@ -330,6 +334,7 @@ def _记录主页浏览(viewer_id: int, target_id: int) -> None:
 
 
 def _主页浏览统计(owner_id: int) -> dict:
+    """主页被看统计：今日访客数、总访客数、最近访客预览，主页头部的数据条用。"""
     row = one(
         "SELECT COALESCE(SUM(visit_count), 0) AS total_views, COUNT(*) AS visitor_count "
         "FROM `主页访客` WHERE profile_user_id = :uid",
@@ -506,6 +511,7 @@ def _点赞预览(owner_id: int, viewer_id: int, limit: int = 6) -> list[dict]:
 
 
 def _点赞总数(owner_id: int) -> int:
+    """统计该用户所有帖子累计收到的点赞数，个人主页展示用。"""
     row = one(
         "SELECT COUNT(*) AS c FROM `社区点赞` WHERE user_id = :uid",
         {"uid": owner_id},
@@ -714,6 +720,7 @@ def delete_post(user_id: int, post_id: int) -> dict:
 
 
 def _日期文本(d: date) -> str:
+    """把日期格式化成 月-日 文本，榜单分组标题用。"""
     if d.year == date.today().year:
         return f"{d.month}月{d.day}日"
     return f"{d.year}年{d.month}月{d.day}日"
@@ -782,6 +789,7 @@ def _保存榜单快照(d: date, items: list[dict], metric: str = "heat") -> Non
 
 
 def _读取榜单快照(d: date) -> dict | None:
+    """按日期读榜单快照（榜单条目 JSON），没有快照返回 None，由上层决定是否现算。"""
     row = one(
         "SELECT rank_date, metric, items FROM `榜单历史` "
         "WHERE rank_date = :d",

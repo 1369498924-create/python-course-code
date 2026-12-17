@@ -33,6 +33,7 @@ router = APIRouter(prefix="/api/admin", tags=["admin"], dependencies=[Depends(ad
 
 
 def 记录审计(action: str, target: str = "", detail: str = "") -> None:
+    """往 管理员审计 表写一条操作记录（动作、对象、详情、操作人固定 admin），整段吞异常，审计失败不能影响业务操作本身。"""
     try:
         execute("""
             INSERT INTO `管理员审计` (action, target, detail, operator)
@@ -49,11 +50,13 @@ class AdminLoginBody(BaseModel):
 
 @login_router.post("/login")
 def admin_login(body: AdminLoginBody, request: Request):
+    """管理端登录：同一 IP 15 分钟内错满 5 次直接锁 429；账号和密码都用 hmac.compare_digest 定长比较，防时序侧信道；成功后清空失败计数、记一条审计并签发管理员 token。"""
     if not ADMIN_ACCOUNT or not ADMIN_PASSWORD:
         raise HTTPException(503, "后端还没有配置管理账号或密码")
     ip = request.client.host if request.client else "unknown"
     now = time.time()
     _登录失败[ip] = [t for t in _登录失败[ip] if now - t < 900]
+    # 同 IP 15 分钟内错 5 次就锁，防暴力猜管理密码
     if len(_登录失败[ip]) >= 5:
         raise HTTPException(429, "密码错误次数过多，请 15 分钟后再试")
     account_ok = hmac.compare_digest((body.account or "").strip(), ADMIN_ACCOUNT)
@@ -68,6 +71,7 @@ def admin_login(body: AdminLoginBody, request: Request):
 
 @login_router.get("/audit-logs")
 def audit_logs(limit: int = 50, _: dict = Depends(admin_auth)):
+    """管理端操作审计列表：最近 N 条（上限 200），后台“审计日志”页用。"""
     return {"data": rows("""
         SELECT id, action, target, detail, operator, created_at
         FROM `管理员审计` ORDER BY id DESC LIMIT :limit
@@ -150,6 +154,7 @@ class 举报处理请求(BaseModel):
 
 @router.get("/reports")
 def list_reports(status: str = "pending"):
+    """内容举报列表：默认只看待处理（pending），可切换已处理状态。"""
     return {"data": rows("""
         SELECT r.*, u.nickname AS reporter_name
         FROM `内容举报` r LEFT JOIN `用户账号` u ON u.id = r.reporter_id
@@ -160,6 +165,7 @@ def list_reports(status: str = "pending"):
 
 @router.put("/reports/{report_id}")
 def handle_report(report_id: int, body: 举报处理请求):
+    """处理一条举报：更新处理状态与处理说明，并记一条审计。"""
     status = body.status if body.status in ("pending", "resolved", "ignored") else "resolved"
     result = execute("""
         UPDATE `内容举报` SET status=:status, handled_at=NOW()
@@ -173,6 +179,7 @@ def handle_report(report_id: int, body: 举报处理请求):
 
 @router.get("/dishes/search")
 def search_dishes(keyword: str = "", limit: int = 50):
+    """菜品快速搜索：按菜名模糊匹配，给后台做关联选择时用，最多返回 limit 条。"""
     kw = (keyword or "").strip()
     if not kw:
         return {"data": [], "total": 0}
@@ -274,6 +281,7 @@ def list_user_activities(user_id: int = 0, days: int = 0, keyword: str = "",
 @router.get("/overview")
 def overview():
 
+    """管理台首页总览：一次查出用户数、用餐记录数、菜品数、待审核提交、被限制账号数，外加每个用户的用餐数/总热量/活跃度/最近动作、菜品分类分布、热量区间分布和点单次数 Top10，前端图表直接用。"""
     stat = {
         "users": one("SELECT COUNT(*) AS c FROM `用户账号`")["c"],
         "meals": one("SELECT COUNT(*) AS c FROM `三餐记录`")["c"],
@@ -372,6 +380,7 @@ def overview():
 
 @router.post("/clear-meals")
 def clear_meals():
+    """清空全部用餐记录（三餐记录 + 餐次明细），危险操作，管理台需二次确认。"""
     count = one("SELECT COUNT(*) AS c FROM `三餐记录`")["c"]
     execute("DELETE FROM `餐次明细`")
     execute("DELETE FROM `三餐记录`")
@@ -397,10 +406,12 @@ async def clear_user_meals_body(request: Request):
 
 @router.post("/clear-user-meals/{user_id}")
 def clear_user_meals(user_id: int):
+    """按路径参数清空某个用户的用餐记录。"""
     return _clear_user_meals(user_id)
 
 
 def _clear_user_meals(user_id: int) -> dict:
+    """真正执行单个用户用餐清理：先在事务里删该用户所有记录的 餐次明细，再删 三餐记录 主表。"""
     with transaction() as conn:
         conn.execute(text("""
             DELETE mi FROM `餐次明细` mi
@@ -424,6 +435,7 @@ def _清空数据表(表名: str) -> None:
 
 @router.post("/clear-users")
 def clear_users():
+    """清空全部账号及其关联数据：按依赖顺序清社区、私信、打卡、补偿、运动、评测、餐次、健康档案到 用户账号，避免留下孤儿数据；菜品库不动。"""
     count = one("SELECT COUNT(*) AS c FROM `用户账号`")["c"]
     # 社区、私信、打卡、补偿、运动、评测、装修都跟账号绑定；只删 users 会留下孤儿数据
     for 表 in ("社区分享", "社区浏览", "社区评论",
@@ -438,6 +450,7 @@ def clear_users():
 
 @router.post("/reset")
 def reset():
+    """恢复到初始状态：等价于清空所有账号与业务数据，让用户重新注册，菜品库保留。"""
     count = one("SELECT COUNT(*) AS c FROM `用户账号`")["c"]
     for 表 in ("社区分享", "社区浏览", "社区评论",
                "社区点赞", "社区关注", "社区帖子",
@@ -800,6 +813,7 @@ def admin_mute_user(user_id: int, body: 禁言请求):
 
 @router.post("/users/{user_id}/unmute")
 def admin_unmute_user(user_id: int):
+    """解除某个账号的禁言。"""
     try:
         result = 账号限制.解除禁言(user_id)
     except LookupError as exc:
@@ -819,6 +833,7 @@ def admin_dm_ban_user(user_id: int, body: 私信封禁请求):
 
 @router.post("/users/{user_id}/dm-unban")
 def admin_dm_unban_user(user_id: int):
+    """解除某个账号的私信封禁。"""
     try:
         result = 账号限制.解除私信封禁(user_id)
     except LookupError as exc:

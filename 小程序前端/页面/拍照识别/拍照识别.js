@@ -1,6 +1,10 @@
+// 【模块职责】职责：拍照识别这一餐吃了什么，支持多菜重算营养、纠正菜名、扫包装食品条码，并把结果记进用餐记录。
+// 上游：首页“拍照识别”快捷入口、饮食记录页的补录入口。
+// 下游：recognizeImage（后端四级识别链路）、getRecognitionHistory / correctRecognition、getBarcode、addFavorite、createMeal（写用餐记录与明细）。
 const api = require('../../接口/接口请求.js');
 const util = require('../../功能实现/工具.js');
 
+// 保留一位小数，营养数值统一用这个精度。
 function round1(value) {
   return Math.round((Number(value) || 0) * 10) / 10;
 }
@@ -11,12 +15,14 @@ const 默认份克 = {
   蔬果: 150, 水果: 150, 零食: 50, 甜品: 100, 饮品: 400, 泥糊: 150, 其他: 150
 };
 
+// 取这道菜“一份”是多少克：后端给了 servingsGrams 就用它，否则按菜品大类取默认值（汤 300g、面食 100g 等）。
 function 取份克(dish) {
   const sent = Number(dish.servingGrams) || 0;
   if (sent > 0) return sent;
   return 默认份克[dish.kind] || 150;
 }
 
+// 按“份数 × 一份克重”重算这道菜的实际克重和全部营养：菜品库营养按每 100 克存，先换算克重再乘系数；点了“半只/一只”这类固定克重时用指定克重，普通加减份数则始终跟着份数走。
 function recalcDish(dish) {
   const portion = Math.max(0.5, Math.min(10, Number(dish.portion) || 1));
   dish.portion = Math.round(portion * 10) / 10;
@@ -48,6 +54,7 @@ function recalcDish(dish) {
   return dish;
 }
 
+// 汇总这一餐：总热量、蛋白、碳水、脂肪、纤维、钠，以及“营养靠估算的菜数”“库里没有的新菜数”。
 function summarize(dishes) {
   return {
     totalCalories: Math.round(dishes.reduce((sum, d) => sum + (Number(d.totalCalories) || 0), 0)),
@@ -85,23 +92,27 @@ Page({
     barcodeLoading: false
   },
 
+  // 进页面把用餐日期默认成今天，并拉历史识别记录。
   onLoad() {
     this.setData({ mealDate: util.todayStr() });
     this.loadHistory();
   },
 
+  // 拉最近 20 条识别历史，供“历史记录”弹层使用。
   loadHistory() {
     api.getRecognitionHistory(20).then(res => {
       this.setData({ history: (res && res.data) || [] });
     }).catch(() => {});
   },
 
+  // 展开/收起历史记录弹层，展开时重新拉一次。
   toggleHistory() {
     this.setData({ showHistory: !this.data.showHistory }, () => {
       if (this.data.showHistory) this.loadHistory();
     });
   },
 
+  // 把一条历史识别结果拉回当前编辑区：有营养明细就按原克重重算；老记录没明细就补一条零营养的占位菜并提示可手动调整。
   useHistory(e) {
     const id = Number(e.currentTarget.dataset.id);
     const item = this.data.history.find(x => Number(x.id) === id);
@@ -137,6 +148,7 @@ Page({
     }
   },
 
+  // 纠正菜名：弹窗让用户改名字，本地立刻改；如果这条来自识别历史，同时把更正和营养一起提交后端（用于沉淀成常用菜/纠正样本）。
   correctDish(e) {
     const index = Number(e.currentTarget.dataset.index);
     const dish = this.data.dishes[index];
@@ -169,6 +181,7 @@ Page({
     });
   },
 
+  // 把这道菜存进“常用菜”，下次可直接选。
   saveFavorite(e) {
     const index = Number(e.currentTarget.dataset.index);
     const dish = this.data.dishes[index];
@@ -182,6 +195,7 @@ Page({
       .catch(err => wx.showToast({ title: (err && err.message) || '保存失败', icon: 'none' }));
   },
 
+  // 扫包装食品条码查营养：只取数字部分，按每 100g 加一条“包装食品”进当前餐，弹窗说明每 100g 热量蛋白并提示按实际克数调份量。
   scanBarcode() {
     if (this.data.barcodeLoading) return;
     wx.scanCode({
@@ -225,6 +239,7 @@ Page({
     });
   },
 
+  // 选一张照片识别：超过 2MB 先压到质量 72 再上传，避免弱网上传超时和后端内存吃紧；压缩失败就用原图。
   chooseImage() {
     wx.chooseMedia({
       count: 1,
@@ -256,6 +271,7 @@ Page({
     });
   },
 
+  // 调识别接口：把返回的菜品逐条重算营养，并显示“AI 识别 · 耗时 · 平均置信度”，让用户看到模型真的跑过；没识别出菜品时提示换角度重拍。
   doRecognize(filePath) {
     this.setData({ recognizing: true, recognized: false, dishes: [] });
     wx.showLoading({ title: '正在识别营养…', mask: true });
@@ -295,6 +311,7 @@ Page({
     });
   },
 
+  // 加减份数（0.5–10 份），并切回“按份重算”模式。
   changePortion(e) {
     const index = Number(e.currentTarget.dataset.index);
     const delta = Number(e.currentTarget.dataset.delta) || 0;
@@ -323,6 +340,7 @@ Page({
     this.setData({ dishes, ...summarize(dishes) });
   },
 
+  // 展开/收起单道菜的营养明细。
   toggleDetail(e) {
     const index = Number(e.currentTarget.dataset.index);
     const dishes = this.data.dishes.slice();
@@ -331,10 +349,12 @@ Page({
     this.setData({ dishes });
   },
 
+  // 切换这餐是早餐/午餐/晚餐/加餐。
   onMealTypeChange(e) {
     this.setData({ mealType: e.currentTarget.dataset.type });
   },
 
+  // 把当前这餐写进用餐记录：逐项带上菜名、份数、克重和十七项营养，成功后清空页面并切回首页（首页进度条会立刻反映）。
   saveMeal() {
     if (this.data.dishes.length === 0) {
       wx.showToast({ title: '请先识别菜品', icon: 'none' });
@@ -382,6 +402,7 @@ Page({
     });
   },
 
+  // 备注输入同步。
   onNoteInput(e) {
     this.setData({ note: e.detail.value });
   }

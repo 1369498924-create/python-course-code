@@ -1,10 +1,15 @@
+<!-- 界面结构：本文件是「提交菜品」页的视图层。事件（bindtap/bindinput 等）全部指向 提交菜品.js 里的同名方法，
+     样式在同目录 提交菜品.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.page -->
 <view class="page">
+  <!-- 分区：.hero -->
   <view class="hero">
     <view class="hero-badge">菜品审核</view>
     <view class="hero-title">没找到想吃的菜？</view>
     <view class="hero-desc">把菜名、照片和营养信息提交给管理员；通过后会连同图片和标签一起进入菜单。</view>
   </view>
 
+  <!-- 分区：.card -->
   <view class="card">
     <view class="card-title">提交菜品信息</view>
     <view class="form-note">营养数据请按每100克填写；热量单位是千卡，蛋白质、碳水、脂肪、纤维按克，钠按毫克。</view>
@@ -175,6 +180,7 @@
     <view class="tip">不用把营养填得非常精确，管理员会按窗口实际情况复核；通过后才会进入正式菜单库。</view>
   </view>
 
+  <!-- 分区：.card -->
   <view class="card history-card" wx:if="{{history.length}}">
     <view class="card-title">我的最近提交</view>
     <view class="history-item" wx:for="{{history}}" wx:key="id">
@@ -190,6 +196,7 @@
     </view>
   </view>
 
+  <!-- 分区：.empty-history -->
   <view class="empty-history" wx:if="{{!loadingHistory && !history.length}}">
     还没有提交记录，填一条试试
   </view>

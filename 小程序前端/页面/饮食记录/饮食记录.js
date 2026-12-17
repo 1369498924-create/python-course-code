@@ -1,3 +1,6 @@
+// 【模块职责】职责：按日期查每餐吃了什么，支持最近 7 天/30 天/本月切换、删除记录与导出 Excel。
+// 上游：首页“饮食记录”快捷入口、拍照识别保存后的回看。
+// 下游：getMeals（读用餐记录与明细）、deleteMeal（删除）、导出走表格接口；单条明细来自 createMeal 写入的菜品项。
 const api = require('../../接口/接口请求.js');
 const util = require('../../功能实现/工具.js');
 
@@ -23,6 +26,7 @@ Page({
     today: ''
   },
 
+  // 每次显示都以今天为当前日期重新拉记录；导出区间第一次进入默认最近 30 天，之后保留用户上次选的。
   onShow() {
     const today = util.todayStr();
     const patch = { currentDate: today, today };
@@ -33,6 +37,7 @@ Page({
     this.loadMeals(today);
   },
 
+  // 拉某天的用餐记录，按早/午/晚/加餐分好组并累加当天总热量，模板直接按组渲染。
   loadMeals(date) {
     this.setData({ isLoading: true });
     api.getMeals({ date }).then(res => {
@@ -56,11 +61,13 @@ Page({
     });
   },
 
+  // 日期选择器变化后按新日期重新拉记录。
   onDateChange(e) {
     this.setData({ currentDate: e.detail.value });
     this.loadMeals(e.detail.value);
   },
 
+  // 删除一条用餐记录：弹窗确认后调接口，成功再重新拉当天数据。
   deleteMeal(e) {
     const id = e.currentTarget.dataset.id;
     wx.showModal({
@@ -77,6 +84,7 @@ Page({
     });
   },
 
+  // 跳拍照识别页记一餐。
   goRecognize() {
     wx.navigateTo({ url: '/页面/拍照识别/拍照识别' });
   },
@@ -95,14 +103,17 @@ Page({
     this.setData({ exportStart: start, exportEnd: end });
   },
 
+  // 导出区间一键设为最近 7 天。
   选最近7天() {
     this.setData({ exportStart: 日期偏移(6), exportEnd: util.todayStr() });
   },
 
+  // 导出区间一键设为最近 30 天。
   选最近30天() {
     this.setData({ exportStart: 日期偏移(29), exportEnd: util.todayStr() });
   },
 
+  // 导出区间一键设为本月 1 号到今天。
   选本月() {
     const today = util.todayStr();
     this.setData({ exportStart: today.slice(0, 7) + '-01', exportEnd: today });
@@ -124,6 +135,7 @@ Page({
     this.下载Excel(start, end);
   },
 
+  // 带 token 下载后端生成的 Excel，再用 openDocument 打开；后端返回非 200（区间内没记录）时提示先记一餐，允许右上角再转发保存。
   下载Excel(start, end) {
     const app = getApp();
     const url = app.globalData.baseUrl + '/export/meals?start=' + encodeURIComponent(start) + '&end=' + encodeURIComponent(end);

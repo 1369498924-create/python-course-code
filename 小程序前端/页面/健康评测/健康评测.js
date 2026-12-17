@@ -1,3 +1,6 @@
+// 【模块职责】职责：营养健康自测，答题后给总分与五维雷达图，并留历史记录可回看。
+// 上游：首页“健康评测”、健康档案的测评卡片。
+// 下游：getAssessments（可测清单）、getAssessment（题目）、submitAssessment（提交评分并写测评记录）、getAssessmentHistory（历史）、getProfile（答题前确认基础信息）。
 const api = require('../../接口/接口请求.js');
 
 Page({
@@ -23,14 +26,17 @@ Page({
     showHistory: false
   },
 
+  // 从别的页面回来（比如去改档案后返回），只有停在列表态才刷新列表，避免打断答题。
   onShow() {
     if (this.data.mode === 'list') this.loadList();
   },
 
+  // 下拉刷新评测列表。
   onPullDownRefresh() {
     this.loadList().then(() => wx.stopPullDownRefresh());
   },
 
+  // 拉可做的测评列表，补上“多少人已测 / 新上线”、最近一次得分和日期。
   loadList() {
     this.setData({ isLoading: true });
     return api.getAssessments().then(res => {
@@ -80,6 +86,7 @@ Page({
       });
   },
 
+  // 去健康档案改资料；“我的”是 tabBar 页面，只能用 switchTab，navigateTo 会报错。
   editProfile() {
     // 「我的」是 tabBar 页面，只能 switchTab，navigateTo 会报错
     wx.switchTab({ url: '/页面/健康档案/健康档案' });
@@ -104,6 +111,7 @@ Page({
     });
   },
 
+  // 选某一题的选项：同时写进 answers（提交用）和 questions[i].selected（回看用）。
   chooseOption(e) {
     const index = Number(e.currentTarget.dataset.index);
     const qid = this.data.current.questions[this.data.qi].id;
@@ -120,6 +128,7 @@ Page({
     });
   },
 
+  // 上一题；已经在第一题就退回基础信息确认。
   prevQuestion() {
     if (this.data.qi === 0) {
       this.setData({ mode: 'base' });
@@ -133,6 +142,7 @@ Page({
     });
   },
 
+  // 下一题：这题没选先拦下，最后一题点了就直接提交。
   nextQuestion() {
     const q = this.data.current.questions[this.data.qi];
     if (q.selected < 0) {
@@ -152,6 +162,7 @@ Page({
     });
   },
 
+  // 提交答卷：先把进度拉满，成功后按分数分成 great/good/fair/poor 四档，再画五维雷达图。
   submitTest() {
     const current = this.data.current;
     if (this.data.qi < current.questions.length - 1) {
@@ -183,6 +194,7 @@ Page({
   },
 
   /* ---------- 雷达图（五维） ---------- */
+  // 在 canvas 上画五维雷达图：4 圈网格 + 轴线 + 数据多边形 + 顶点圆点 + 维度名 + 中心总分。
   drawRadar(axes) {
     if (!axes || !axes.length) return;
     const ctx = wx.createCanvasContext('radarCanvas', this);
@@ -263,6 +275,7 @@ Page({
   },
 
   /* ---------- 历史 ---------- */
+  // 查看这套题的历史记录（列表页、答题页、结果页三个入口都能调）。
   viewHistory(e) {
     const key = (e && e.currentTarget && e.currentTarget.dataset.key)
       || (this.data.result && this.data.result.key)
@@ -278,20 +291,24 @@ Page({
     });
   },
 
+  // 关闭历史弹层。
   closeHistory() {
     this.setData({ showHistory: false });
   },
 
+  // 再测一次：拿同一个 key 重新走 startTest。
   retest() {
     const key = (this.data.result && this.data.result.key) || (this.data.current && this.data.current.key);
     if (!key) return this.backToList();
     this.startTest({ currentTarget: { dataset: { key } } });
   },
 
+  // 回到列表态并清空本次答题状态，然后重新拉列表。
   backToList() {
     this.setData({ mode: 'list', result: null, current: null, showHistory: false, qi: 0, answers: {} });
     this.loadList();
   },
 
+  // 空函数，用来吞掉弹层遮罩上的点击/滚动事件。
   noop() {}
 });

@@ -1,3 +1,6 @@
+// 【模块职责】职责：隐私开关（主页是否可访问、是否显示点赞/关注/粉丝/用户名、是否允许关注、隐身访问）、访客清空、缓存清理、改密码、绑定微信、订阅消息、注销账号。
+// 上游：健康档案右上角设置入口。
+// 下游：getPrivacySettings / updatePrivacySettings、getProfileVisitors / clearProfileVisitors、getWechatBindings / bindWechat、getNotificationConfig / saveNotificationSubscriptions、changePassword、deleteAccount。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 
@@ -29,6 +32,7 @@ Page({
     confirmPwd: ''
   },
 
+  // 进页面并行拉五块数据：隐私开关、访客数、本地缓存大小、账号安全（是否绑微信）、订阅消息模板状态。
   onLoad() {
     wx.setNavigationBarTitle({ title: '隐私与设置' });
     this.loadSettings();
@@ -38,11 +42,13 @@ Page({
     this.loadNotification();
   },
 
+  // 离开页面清掉“保存成功提示回退”和“访客数字闪动”两个定时器。
   onUnload() {
     if (this.saveTimer) clearTimeout(this.saveTimer);
     if (this.visitorTimer) clearTimeout(this.visitorTimer);
   },
 
+  // 读取隐私开关（点赞/关注/粉丝可见、主页可访问、显示用户名、允许关注、隐身），失败时把提示条切成错误态。
   loadSettings() {
     this.setData({ loading: true, saveState: 'idle', saveHint: '读取你的设置…' });
     api.getPrivacySettings().then(res => {
@@ -67,6 +73,7 @@ Page({
     });
   },
 
+  // 拉主页访客人数（只要总数，size=1 省流量），有访客时数字闪一下，加载失败显示破折号。
   loadVisitors() {
     api.getProfileVisitors({ page: 1, size: 1 }).then(res => {
       const count = Number(res && res.visitorCount) || 0;
@@ -81,6 +88,7 @@ Page({
     });
   },
 
+  // 访客数字的高亮闪动动画：先复位，50ms 后点亮，720ms 后熄灭。
   pulseVisitor() {
     if (this.visitorTimer) clearTimeout(this.visitorTimer);
     this.setData({ visitorFlash: false });
@@ -90,6 +98,7 @@ Page({
     }, 50);
   },
 
+  // 点开关：加载中或正在保存时忽略；关“允许关注”“主页可访问”这两个敏感项要先弹二次确认，其余项直接保存。
   onToggle(e) {
     if (this.data.loading || this.data.saving) return;
     const key = e.currentTarget.dataset.key;
@@ -126,6 +135,7 @@ Page({
     this.saveOne(key, nextValue);
   },
 
+  // 保存单个开关：乐观更新界面，失败整体回滚成保存前的状态并提示，成功显示“已保存到云端”并在 1.8 秒后自动回到常规提示。
   saveOne(key, value) {
     const previous = { ...this.data.settings };
     const next = { ...this.data.settings, [key]: value };
@@ -155,6 +165,7 @@ Page({
     });
   },
 
+  // 清空访客记录：没有记录就提示；有记录先确认（说明不可恢复），清完后人数归零并提示。
   清空访客() {
     if (this.data.saving) return;
     if (!this.data.visitorCount) {
@@ -184,6 +195,7 @@ Page({
     });
   },
 
+  // 清理本地临时缓存：保留 token 和 userInfo 不删（不掉登录），只删其它本地键，清完刷新缓存大小显示。
   onClearCache() {
     const info = wx.getStorageInfoSync ? wx.getStorageInfoSync() : { keys: [] };
     const keys = (info.keys || []).filter(k => k !== 'token' && k !== 'userInfo');
@@ -208,6 +220,7 @@ Page({
     });
   },
 
+  // 读本地缓存占用，超过 1024KB 显示成 MB。
   readCache() {
     try {
       const info = wx.getStorageInfoSync();
@@ -218,13 +231,16 @@ Page({
     }
   },
 
+  // 空函数，用来吞掉弹层遮罩上的点击/滚动。
   noop() {},
 
+  // 密码弹层里的通用输入：按 data-field 写回字段。
   onInput(e) {
     const field = e.currentTarget.dataset.field;
     if (field) this.setData({ [field]: e.detail.value });
   },
 
+  // 读账号安全信息：登录账号名、是否已绑微信。
   loadSecurity() {
     api.getWechatBindings().then(res => {
       const data = (res && res.data) || res || {};
@@ -232,6 +248,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 读订阅消息配置：可用的模板列表、后端是否启用、每个模板当前是否已授权，转成按模板 ID 索引的勾选态。
   loadNotification() {
     api.getNotificationConfig().then(res => {
       const data = (res && res.data) || res || {};
@@ -244,14 +261,17 @@ Page({
     }).catch(() => {});
   },
 
+  // 打开改密码弹层并清空三个输入框。
   openPwdModal() {
     this.setData({ showPwdModal: true, oldPwd: '', newPwd: '', confirmPwd: '' });
   },
 
+  // 关闭改密码弹层。
   closePwdModal() {
     this.setData({ showPwdModal: false });
   },
 
+  // 提交改密码：原密码和新密码必填、两次新密码一致，成功后关闭弹层并给成功震动。
   submitPassword() {
     const { oldPwd, newPwd, confirmPwd } = this.data;
     if (!oldPwd || !newPwd) {
@@ -271,6 +291,7 @@ Page({
     });
   },
 
+  // 绑定微信：已绑过直接提示；先查后端微信是否可用（不可用弹窗说明要配 AppID/Secret），再 wx.login 拿 code 换绑定。
   bindWechat() {
     if (this.data.security.hasWechat) {
       wx.showToast({ title: '当前账号已绑定微信', icon: 'none' });
@@ -295,6 +316,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 开关某个订阅消息：后端未启用就弹窗说明要先在公众平台建模板；启用则调 wx.requestSubscribeMessage 拿用户授权结果，再把“要/不要”存到后端。
   toggleNotify(e) {
     const scene = e.currentTarget.dataset.scene;
     const templateId = e.currentTarget.dataset.id;
@@ -321,6 +343,7 @@ Page({
     });
   },
 
+  // 注销账号：先弹可编辑弹窗要求输入密码，再二次确认（说明数据不可恢复），成功后清掉本地 token 和用户信息并跳登录页。
   deleteAccount() {
     wx.showModal({
       title: '注销账号？',
@@ -357,16 +380,19 @@ Page({
     });
   },
 
+  // 去主页装扮页换主题。
   打开主题装扮() {
     haptic.light();
     wx.navigateTo({ url: '/页面/主页装扮/主页装扮' });
   },
 
+  // 打开隐私政策页。
   openAgreement() {
     haptic.light();
     wx.navigateTo({ url: '/页面/隐私政策/隐私政策' });
   },
 
+  // 关于弹窗，说明隐私开关存在服务器、换设备登录同样生效。
   showAbout() {
     wx.showModal({
       title: '校园食堂营养助手',

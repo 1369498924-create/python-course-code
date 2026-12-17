@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「营养排行榜」页的样式表，class 与 营养排行榜.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .hero {
   background: linear-gradient(135deg, #2e7d32, #66bb6a);
   border-radius: 24rpx;
@@ -18,6 +20,8 @@
   margin: 8rpx 0 26rpx;
 }
 
+
+/* ---- tabs 相关样式 ---- */
 .tabs {
   display: flex;
   gap: 12rpx;
@@ -38,6 +42,8 @@
   font-weight: 600;
 }
 
+
+/* ---- me 相关样式 ---- */
 .me-card {
   display: flex;
   justify-content: space-between;
@@ -74,6 +80,8 @@
   color: #2e7d32;
 }
 
+
+/* ---- rank 相关样式 ---- */
 .rank-row {
   display: flex;
   align-items: center;
@@ -141,6 +149,8 @@
   margin-left: 12rpx;
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty {
   text-align: center;
   color: #999;
@@ -206,6 +216,8 @@
   line-height: 1.6;
 }
 
+
+/* ---- tabs 相关样式 ---- */
 .tabs {
   position: relative;
   z-index: 2;
@@ -228,6 +240,8 @@
   box-shadow: 0 -4rpx 12rpx rgba(13, 46, 27, 0.1);
 }
 
+
+/* ---- me 相关样式 ---- */
 .me-card {
   padding: 26rpx 28rpx;
   border-radius: 26rpx;
@@ -258,6 +272,8 @@
   font-size: 31rpx;
 }
 
+
+/* ---- rank 相关样式 ---- */
 .rank-row {
   padding: 22rpx 0;
   border-bottom: 1rpx dashed rgba(67, 112, 77, 0.12);
@@ -317,6 +333,8 @@
   font-size: 27rpx;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip-card {
   padding: 24rpx 26rpx;
   border-radius: 22rpx;
@@ -367,6 +385,8 @@
   letter-spacing: 0.5rpx;
 }
 
+
+/* ---- tab 相关样式 ---- */
 .tab {
   padding: 18rpx 0;
   border-radius: 12rpx 12rpx 0 0;
@@ -394,6 +414,8 @@
   font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
 }
 
+
+/* ---- rank 相关样式 ---- */
 .rank-row {
   padding: 20rpx 0;
   border-bottom-color: rgba(183, 146, 58, 0.14);
@@ -426,6 +448,8 @@
   font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip-card {
   border-radius: 16rpx;
   border-color: rgba(183, 146, 58, 0.1);
@@ -460,6 +484,8 @@
   line-height: 1.45;
 }
 
+
+/* ---- tabs 相关样式 ---- */
 .tabs {
   margin-top: 16rpx;
 }
@@ -496,6 +522,8 @@
   font-size: 28rpx;
 }
 
+
+/* ---- rank 相关样式 ---- */
 .rank-row {
   padding: 13rpx 0;
 }
@@ -529,6 +557,8 @@
 }
 
 .tip-card,
+
+/* ---- link 相关样式 ---- */
 .link-card {
   padding: 16rpx 18rpx;
   border-radius: 13rpx;
@@ -553,6 +583,8 @@
 }
 .hero-title { margin-top: 8rpx; font-size: 38rpx; }
 .hero-sub { margin: 8rpx 0 20rpx; line-height: 1.5; }
+
+/* ---- scope 相关样式 ---- */
 .scope-tabs { display: flex; gap: 12rpx; margin-bottom: 18rpx; }
 .scope-tab {
   flex: 1;
@@ -573,6 +605,8 @@
 .scope-tab.active .scope-tab-main { color: #1c5034; }
 .scope-tab.active .scope-tab-sub { color: #7d8f81; }
 
+
+/* ---- date 相关样式 ---- */
 .date-strip {
   width: 100%;
   margin: 0 0 18rpx;
@@ -600,6 +634,8 @@
 .date-chip.active .date-chip-day { color: #244e34; }
 .date-chip.active .date-chip-people { color: #8b988b; }
 
+
+/* ---- rule 相关样式 ---- */
 .rule-card { background: rgba(255, 253, 246, 0.86); }
 .rule-title { font-size: 25rpx; font-weight: 700; color: #314535; margin-bottom: 8rpx; }
 .rule-item { font-size: 21rpx; line-height: 1.65; color: #77847a; }

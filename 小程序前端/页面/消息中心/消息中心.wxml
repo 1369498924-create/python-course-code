@@ -1,5 +1,9 @@
+<!-- 界面结构：本文件是「消息中心」页的视图层。事件（bindtap/bindinput 等）全部指向 消息中心.js 里的同名方法，
+     样式在同目录 消息中心.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.page -->
 <view class="page">
   <!-- 顶部：未读提示 + 发起私信 -->
+  <!-- 分区：.msg-head -->
   <view class="msg-head">
     <view class="msg-title">
       <text>私信</text>
@@ -9,6 +13,7 @@
   </view>
 
   <!-- 互动通知：评论 / 回复 / 新粉丝 -->
+  <!-- 分区：.notice-entry -->
   <view class="notice-entry" wx:if="{{notices.length > 0}}" bindtap="打开通知">
     <view class="notice-icon">🔔</view>
     <view class="notice-body">
@@ -20,6 +25,7 @@
   </view>
 
   <!-- 新粉丝提醒：别人关注你后会在这里出现 -->
+  <!-- 分区：.fans-entry -->
   <view class="fans-entry" wx:if="{{followers.length > 0}}" bindtap="打开粉丝">
     <view class="fans-icon">❤️</view>
     <view class="fans-body">
@@ -31,6 +37,7 @@
   </view>
 
   <!-- 会话列表 -->
+  <!-- 分区：.conv-list -->
   <view class="conv-list" wx:if="{{conversations.length > 0}}">
     <view class="conv" wx:for="{{conversations}}" wx:key="peerId" data-id="{{item.peerId}}" data-name="{{item.peerName}}" bindtap="打开会话" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
       <image class="conv-avatar conv-avatar-img" wx:if="{{item.avatarFull}}" src="{{item.avatarFull}}" mode="aspectFill" />
@@ -55,9 +62,11 @@
     <text class="empty-tip">点右上角发起，或从社区帖子进入</text>
   </view>
 
+  <!-- 分区：.loading -->
   <view class="loading" wx:if="{{loading}}">加载中...</view>
 
   <!-- 发起私信：选人弹层 -->
+  <!-- 分区：.mask -->
   <view class="mask" wx:if="{{showPicker}}" bindtap="关闭选人"></view>
   <view class="picker {{showPicker ? 'picker-show' : ''}}">
     <view class="picker-head">
@@ -86,6 +95,7 @@
   </view>
 
   <!-- 粉丝列表弹层 -->
+  <!-- 分区：.mask -->
   <view class="mask" wx:if="{{showFans}}" bindtap="关闭粉丝"></view>
   <view class="fans-sheet {{showFans ? 'fans-show' : ''}}">
     <view class="fans-head">
@@ -109,6 +119,7 @@
   </view>
 
   <!-- 互动通知弹层 -->
+  <!-- 分区：.mask -->
   <view class="mask" wx:if="{{showNotices}}" bindtap="关闭通知"></view>
   <view class="notice-sheet {{showNotices ? 'notice-show' : ''}}">
     <view class="fans-head">

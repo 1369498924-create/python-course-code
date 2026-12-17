@@ -1,4 +1,7 @@
+<!-- 界面结构：本文件是「index」页的视图层。事件（bindtap/bindinput 等）全部指向 index.js 里的同名方法，
+     样式在同目录 index.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
 <view class="tabbar {{themeClass}} tab-style-{{tabStyle}} {{hidden ? 'is-hidden' : ''}}">
+  <!-- 分区：.tabbar-shell -->
   <view class="tabbar-shell">
     <view class="tabbar-theme-emblem" aria-hidden="true">{{themeMark}}</view>
     <view
@@ -21,5 +24,6 @@
       <view class="tab-active-bar"></view>
     </view>
   </view>
+  <!-- 分区：.tabbar-safe -->
   <view class="tabbar-safe" style="height: {{safeBottom}}px;"></view>
 </view>

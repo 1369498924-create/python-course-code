@@ -23,6 +23,7 @@ from . import 微信服务
 
 def 创建通知(user_id: int, type_: str, actor_id: int | None = None, post_id: int | None = None,
              comment_id: int | None = None, content: str = "") -> None:
+    """往 社区通知 写一条：类型、触发人、关联帖子、文案，通知失败不能影响主业务。"""
     if not user_id or (actor_id and int(actor_id) == int(user_id)):
         return
     execute("""
@@ -35,6 +36,7 @@ def 创建通知(user_id: int, type_: str, actor_id: int | None = None, post_id:
 
 
 def 通知列表(user_id: int, limit: int = 50) -> dict:
+    """我的通知列表：带未读总数、触发人昵称头像，按时间倒序。"""
     data = rows("""
         SELECT n.*, u.nickname, u.username, u.avatar_url,
                p.content AS post_content, p.image_url AS post_image
@@ -51,6 +53,7 @@ def 通知列表(user_id: int, limit: int = 50) -> dict:
 
 
 def 标记已读(user_id: int, notice_id: int | None = None) -> dict:
+    """传了通知 id 就只标记这一条，没传就全部标记已读。"""
     if notice_id:
         result = execute("UPDATE `社区通知` SET is_read=1 WHERE id=:id AND user_id=:uid",
                          {"id": notice_id, "uid": user_id})
@@ -61,12 +64,14 @@ def 标记已读(user_id: int, notice_id: int | None = None) -> dict:
 
 
 def 未读数(user_id: int) -> int:
+    """我的未读通知数，底部导航红点用。"""
     row = one("SELECT COUNT(*) AS c FROM `社区通知` WHERE user_id=:uid AND is_read=0",
               {"uid": user_id})
     return int((row or {}).get("c") or 0)
 
 
 def 记录订阅(user_id: int, template_id: str, scene: str, accepted: bool) -> None:
+    """记录用户对某个订阅模板的授权结果（同意/拒绝），推送前先查这里再决定发不发。"""
     execute("""
         INSERT INTO `通知订阅` (user_id, template_id, scene, accepted, expires_at)
         VALUES (:uid, :tid, :scene, :accepted, :expires)

@@ -26,6 +26,7 @@ class MessageBody(BaseModel):
 
 
 def _转错误(exc: Exception) -> HTTPException:
+    """统一异常翻译：service 层抛 PermissionError 表示没权限（403）、LookupError 表示找不到人/消息（404），其余业务异常都按 400 返回，避免前端一律看到 500。"""
     if isinstance(exc, PermissionError):
         return HTTPException(403, str(exc))
     if isinstance(exc, LookupError):

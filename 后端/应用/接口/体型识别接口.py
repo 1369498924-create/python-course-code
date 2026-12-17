@@ -63,4 +63,5 @@ async def analyze_shape(
 
 @router.post("/save")
 def save_shape(body: ShapeBody, user_id: int = Depends(current_user_id)):
+    """保存用户手动选定的当前身材和目标身材（比如苹果型想练成沙漏型），后续推荐和首页身材卡片都用这份数据。"""
     return 体型识别.保存(user_id, body.bodyShape, body.targetShape)

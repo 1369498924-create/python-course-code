@@ -1,3 +1,6 @@
+<!-- 界面结构：本文件是「运动消耗」页的视图层。事件（bindtap/bindinput 等）全部指向 运动消耗.js 里的同名方法，
+     样式在同目录 运动消耗.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.container -->
 <view class="container" wx:if="{{!isLoading}}">
   <!-- 今日热量账 -->
   <view class="card summary-card {{statusType}}">
@@ -27,6 +30,7 @@
   </view>
 
   <!-- 运动方案：按分组动态渲染 -->
+  <!-- 分区：.card -->
   <view class="card" wx:for="{{groups}}" wx:key="name" wx:for-item="group">
     <view class="section-title">{{group.name}}</view>
 
@@ -51,6 +55,7 @@
   </view>
 
   <!-- 我的运动参数：全部强度都能改 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">我的运动参数</view>
 
@@ -71,6 +76,7 @@
   </view>
 
   <!-- 今日运动记录 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">今日运动（共消耗 {{totalBurnedText}} 千卡）</view>
     <view class="log-item" wx:for="{{logList}}" wx:key="id">
@@ -86,11 +92,13 @@
     <view class="empty" wx:if="{{logList.length === 0}}">今天还没有运动记录，运动完点上面的「记录」</view>
   </view>
 
+  <!-- 分区：.foot-note -->
   <view class="foot-note">
     换算依据：有氧按 MET 公式（每分钟 ≈ MET × 3.5 × 体重 ÷ 200），MET 随你填的速度/频率变化；自重按每次动作的参考消耗并按体重缩放；负重按做功量估算（每组 ≈ 0.06 × 重量 × 次数）。均为科学估算，实际消耗因人而异。
   </view>
 </view>
 
+<!-- 分区：.loading -->
 <view class="loading" wx:if="{{isLoading}}">
   <text>加载中...</text>
 </view>

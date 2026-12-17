@@ -33,6 +33,7 @@ def lan_ip() -> str:
 
 
 def port_in_use(port: int) -> bool:
+    """探测 8000 端口是否已被占用，用来判断是不是已经有一个后端在跑。"""
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=1):
             return True
@@ -41,6 +42,7 @@ def port_in_use(port: int) -> bool:
 
 
 def backend_alive(port: int) -> bool:
+    """检查已有后端是否真的健康（不只是端口通，还要 /api/health 返回正常），决定是复用还是重启。"""
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=2) as r:
             data = json.loads(r.read().decode("utf-8"))
@@ -50,6 +52,7 @@ def backend_alive(port: int) -> bool:
 
 
 def _http_ok(url: str, timeout: float = 2) -> bool:
+    """带短超时的 GET 请求，返回是否 2xx，探测端口和健康接口的底层实现。"""
     try:
         with urllib.request.urlopen(url, timeout=timeout) as r:
             return 200 <= r.status < 300

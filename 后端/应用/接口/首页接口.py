@@ -22,6 +22,7 @@ router = APIRouter(prefix="/api/home", tags=["home"])
 
 
 def _问候(hour: int) -> str:
+    """按当前钟点换算成中文问候语：5 点前算夜深，9 点前早上好，12 点前上午好，14 点前午安，18 点前下午好，23 点前晚上好，之后又回到夜深。"""
     if hour < 5:
         return "夜深了"
     if hour < 9:
@@ -38,10 +39,12 @@ def _问候(hour: int) -> str:
 
 
 def _日期差(now: date, before: date) -> int:
+    """求两个日期相差几天，负数一律按 0 处理，避免库里时间字段脏数据算出负的“多久没见”。"""
     return max(0, (now - before).days)
 
 
 def _登录间隔文案(gap: int, 首次: bool) -> str:
+    """把“距上次登录多少天”翻译成一句人话：首次登录说第一次见面，30 天以上、7 天以上、2 天以上、正好昨天各有一句，当天再来就是又见面了。"""
     if 首次:
         return "第一次见面"
     if gap >= 30:

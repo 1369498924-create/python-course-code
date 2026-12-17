@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「隐私政策」页的样式表，class 与 隐私政策.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 page {
   background: #f4f6ef;
 }
@@ -34,6 +36,8 @@ page {
   color: rgba(245, 247, 236, 0.7);
 }
 
+
+/* ---- policy 相关样式 ---- */
 .policy-card {
   margin-top: 22rpx;
   padding: 28rpx 30rpx;

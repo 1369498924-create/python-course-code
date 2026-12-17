@@ -18,6 +18,7 @@ const PAGES = [
   { route: '页面/健康档案/健康档案', url: '/页面/健康档案/健康档案', text: '我的', icon: '我的', tabKey: 'mine' }
 ];
 
+// 计算屏幕底部安全区高度（刘海屏的 Home 指示条），拿不到时按 12px 兜底，保证自定义底栏不被 Home 条压住。
 function safeAreaBottom() {
   try {
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
@@ -46,6 +47,7 @@ Component({
   },
 
   lifetimes: {
+    // 组件挂载：先算安全区，再同步主题皮肤和当前选中项，首次渲染就显示正确的图标和选中态。
     attached() {
       this.setData({ safeBottom: safeAreaBottom() });
       this.syncTheme();
@@ -54,6 +56,7 @@ Component({
   },
 
   methods: {
+    // 按当前主题切换底栏图标目录（浅色 / 云海 / 暮光 / 深色）、右上角主题标记和 3D 样式（orbit 等），主题一换底栏图标跟着换色。
     syncTheme() {
       const state = theme.cachedState() || theme.stateOf('forest');
       const TAB_DIRS = {
@@ -81,6 +84,7 @@ Component({
       });
     },
 
+    // 按当前页面路由反查该高亮第几个 Tab；app.js 包装过的 Page 在每次 onShow 时会调它，所以切 Tab、返回页面选中态都不会错。
     syncRoute(route) {
       const current = route || (getCurrentPages().slice(-1)[0] || {}).route || '';
       const index = PAGES.findIndex(p => p.route === current);
@@ -88,6 +92,7 @@ Component({
       this.syncTheme();
     },
 
+    // 点击底栏：同一 Tab 只播一次弹跳动画不重新加载；切换 Tab 先播动画再 switchTab，并触发轻震动反馈。
     onTap(e) {
       const index = Number(e.currentTarget.dataset.index);
       if (!Number.isFinite(index) || index < 0 || index >= PAGES.length) return;

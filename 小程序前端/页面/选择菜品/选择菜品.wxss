@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「选择菜品」页的样式表，class 与 选择菜品.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .picker-page {
   min-height: 100vh;
   background: #f5f8f5;
@@ -23,6 +25,8 @@
   color: #8a9a94;
 }
 
+
+/* ---- search 相关样式 ---- */
 .search-bar {
   display: flex;
   align-items: center;
@@ -51,6 +55,8 @@
   border-radius: 12rpx;
 }
 
+
+/* ---- picker 相关样式 ---- */
 .picker-count {
   padding: 16rpx 4rpx;
   font-size: 22rpx;
@@ -115,6 +121,8 @@
 }
 
 .picker-empty,
+
+/* ---- picker 相关样式 ---- */
 .picker-loading {
   text-align: center;
   color: #9aa9a2;

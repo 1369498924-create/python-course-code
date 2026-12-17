@@ -27,6 +27,7 @@ _状态查询 = """
 
 
 def _存在(user_id: int) -> dict:
+    """确认账号存在，不存在抛 LookupError，避免对不存在的人设置限制。"""
     row = one("SELECT id, username, nickname FROM `用户账号` WHERE id = :uid", {"uid": int(user_id)})
     if not row:
         raise LookupError("账号不存在")
@@ -121,6 +122,7 @@ def 设置禁言(user_id: int, days: int, reason: str = "", operator: str = "adm
 
 
 def 解除禁言(user_id: int, operator: str = "admin") -> dict:
+    """清空禁言到期时间和原因，记一条审计。"""
     user = _存在(user_id)
     execute("UPDATE `用户账号` SET mute_until = NULL, mute_reason = '' WHERE id = :uid", {"uid": int(user_id)})
     _审计("解除禁言", int(user_id), f"{user.get('username') or ''}#{user_id}", "管理员解除禁言")
@@ -156,6 +158,7 @@ def 设置私信封禁(user_id: int, days: int = 0, reason: str = "", operator: 
 
 
 def 解除私信封禁(user_id: int, operator: str = "admin") -> dict:
+    """清空私信封禁标记和到期时间，记一条审计。"""
     user = _存在(user_id)
     execute("""
         UPDATE `用户账号` SET dm_ban = 0, dm_ban_until = NULL, dm_ban_reason = ''

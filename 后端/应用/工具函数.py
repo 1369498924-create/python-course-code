@@ -24,10 +24,12 @@ def r1(value: Any) -> float:
 
 
 def today_str() -> str:
+    """今天的日期字符串（YYYY-MM-DD），全项目统计口径统一用它，避免各处自己取时间。"""
     return date.today().isoformat()
 
 
 def day_str(offset: int = 0) -> str:
+    """把任意日期/时间对象格式化成 YYYY-MM-DD 字符串。"""
     return (date.today() + timedelta(days=offset)).isoformat()
 
 
@@ -67,6 +69,7 @@ def month_day(value: str) -> str:
 
 
 def clamp(value: Any, low: float, high: float, default: float) -> float:
+    """把数值夹在上下限之间，营养目标、预算、分页大小这类地方都用它兜底，防止前端传极端值算出离谱结果。"""
     try:
         v = float(value)
     except (TypeError, ValueError):

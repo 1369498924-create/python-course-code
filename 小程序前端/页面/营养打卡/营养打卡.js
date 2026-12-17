@@ -1,3 +1,6 @@
+// 【模块职责】职责：每日打卡与徽章墙，展示连续天数、已获得/未解锁徽章，并提供徽章海报保存。
+// 上游：首页打卡卡片、健康档案的徽章区（可带 badge 参数直接检视某枚）。
+// 下游：getCheckinSummary（打卡状态与徽章）、doCheckin（写打卡表并结算徽章）、markBadgesSeen（新徽章已读）；海报用 canvas 本地生成，不占服务端。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 
@@ -11,15 +14,18 @@ Page({
     celebrationReview: false
   },
 
+  // 记录从“我的徽章”点进来时要直接检视的那枚徽章 key，页面加载完再打开它的检视态。
   onLoad(options) {
     // 从「我的徽章」点进来时，直接打开这枚徽章的检视态
     this.待检视徽章 = (options && options.badge) || '';
   },
 
+  // 每次显示都重新拉打卡汇总。
   onShow() {
     this.load();
   },
 
+  // 拉打卡汇总：加载完先判断是要检视指定徽章，还是展示新获得的徽章动画。
   load() {
     this.setData({ isLoading: true });
     api.getCheckinSummary().then(res => {
@@ -39,6 +45,7 @@ Page({
     });
   },
 
+  // 一次获得多枚时只弹含金量最高的一枚（按解锁门槛排序），其余提示已放进徽章墙，避免连续弹好几个。
   展示新徽章(d) {
     const 新 = ((d && d.newBadges) || []).filter(b => b && b.key);
     if (!新.length || this.data.celebration) return;
@@ -51,6 +58,7 @@ Page({
     });
   },
 
+  // 点徽章墙里的某枚：没获得就提示还差几天解锁，已获得就打开检视态。
   查看徽章(e) {
     const key = e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.key;
     if (!key || this.data.celebration) return;
@@ -68,6 +76,7 @@ Page({
     this.打开徽章检视(key);
   },
 
+  // 打开某枚已获得徽章的检视弹层（大图 + 条件 + 解锁时间），并给一次轻震动。
   打开徽章检视(key) {
     const badges = (this.data.summary && this.data.summary.badges) || [];
     const badge = badges.find(item => item.key === key && item.earned);
@@ -80,6 +89,7 @@ Page({
     });
   },
 
+  // 用 canvas 画一张 600×800 的成就海报（渐变底、放射装饰、奖章、条件、解锁时间、项目名），画完转成图片存进相册；没有相册权限时弹窗引导去设置里打开。
   保存徽章海报() {
     const badge = this.data.celebration;
     if (!badge) return;
@@ -202,6 +212,7 @@ Page({
     });
   },
 
+  // 关闭弹层；如果这次是新获得（不是检视旧徽章），顺便把新徽章标记为已展示，下次不再弹。
   关闭徽章展示() {
     haptic.light();
     const 是检视 = this.data.celebrationReview;
@@ -211,8 +222,10 @@ Page({
     }
   },
 
+  // 弹层遮罩上的空函数，用来吞掉 touchmove 事件，防止背景跟着滑动。
   拦截背景滚动() {},
 
+  // 今日打卡：已打过或正在请求都直接返回；成功刷新汇总、弹新徽章、给一次成功震动并提示连续天数。
   打卡() {
     if (this.data.checking || (this.data.summary && this.data.summary.todayDone)) {
       return;
@@ -235,6 +248,7 @@ Page({
     });
   },
 
+  // 跳到饮食预算页。
   goBudget() {
     wx.navigateTo({ url: '/页面/饮食预算/饮食预算' });
   }

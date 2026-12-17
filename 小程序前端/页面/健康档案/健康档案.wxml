@@ -1,6 +1,9 @@
+<!-- 界面结构：本文件是「健康档案」页的视图层。事件（bindtap/bindinput 等）全部指向 健康档案.js 里的同名方法，
+     样式在同目录 健康档案.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
 <!-- 引入独立功能模块：身体数据（功能实现/功能组件/身体数据） -->
 <import src="../../功能实现/功能组件/身体数据/身体数据.wxml" />
 
+<!-- 分区：.container -->
 <view class="container">
   <!-- 个人信息 + avatar：整块加大，可换自己的主页壁纸 -->
   <view class="card user-card {{profileWallpaper ? 'has-wallpaper' : ''}}">
@@ -40,6 +43,7 @@
   </view>
 
   <!-- 我的徽章：选择是否在主页佩戴 -->
+  <!-- 分区：.card -->
   <view class="card badge-own-card">
     <view class="card-head">
       <view>
@@ -94,6 +98,7 @@
   </view>
 
   <!-- 主页访客：总浏览量 / 谁看过 / 隐身访问 -->
+  <!-- 分区：.card -->
   <view class="card visitor-card">
     <view class="card-head visitor-head">
       <view class="visitor-title-wrap">
@@ -155,6 +160,7 @@
   </view>
 
   <!-- 全部访客弹层：点访客人数展开完整名单 -->
+  <!-- 分区：.visitor-modal-mask -->
   <view class="visitor-modal-mask" wx:if="{{visitorModalOpen}}" catchtap="关闭访客列表">
     <view class="visitor-modal-sheet" catchtap="访客弹层滚动穿透">
       <view class="visitor-modal-head">
@@ -187,6 +193,7 @@
   </view>
 
   <!-- 每日营养目标（本页主内容） -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="card-head">
       <view class="section-title">每日营养目标</view>
@@ -236,6 +243,7 @@
   <template is="身体数据" data="{{body, goal, metabolism, expandedBody, saving, activityOptions, goalOptions, dietOptions, conditionOptions, currentBodyText, targetBodyText}}" />
 
   <!-- 营养测评数据 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="card-head">
       <view class="section-title">营养测评</view>
@@ -279,6 +287,7 @@
   </view>
 
   <!-- 运动数据 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="card-head">
       <view class="section-title">运动数据</view>
@@ -303,6 +312,7 @@
   </view>
 
   <!-- 社交数据 -->
+  <!-- 分区：.card -->
   <view class="card" bindtap="去社区" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
     <view class="card-head">
       <view class="section-title">我的社区</view>
@@ -332,13 +342,18 @@
     </view>
   </view>
 
+  <!-- 分区：.logout -->
   <view class="logout" bindtap="logout" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">退出登录</view>
 </view>
 
 <!-- 修改昵称 -->
+<!-- 分区：.nick-mask -->
 <view class="nick-mask" wx:if="{{showNickname}}" bindtap="取消昵称"></view>
+<!-- 分区：.nick-sheet -->
 <view class="nick-sheet" wx:if="{{showNickname}}" style="bottom: {{nickKb ? nickKb + 'px' : '0'}}">
+  <!-- 分区：.nick-sheet-title -->
   <view class="nick-sheet-title">修改昵称</view>
+  <!-- 分区：.nick-sheet-sub -->
   <view class="nick-sheet-sub">最多 20 个字，保存后社区、私信里都会同步显示</view>
   <input
     class="nick-input"
@@ -353,6 +368,7 @@
     bindconfirm="保存昵称"
     bindkeyboardheightchange="键盘高度变化"
   />
+  <!-- 分区：.nick-actions -->
   <view class="nick-actions">
     <view class="nick-cancel" bindtap="取消昵称" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">取消</view>
     <view class="btn-3d btn-3d-green nick-save" bindtap="保存昵称" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{nicknameSaving ? '保存中…' : '保存'}}</view>

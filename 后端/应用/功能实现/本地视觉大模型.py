@@ -19,10 +19,12 @@ VLM_TIMEOUT = float(os.environ.get("VLM_TIMEOUT", "180"))
 
 
 def _root() -> str:
+    """本地视觉模型服务（Ollama 风格接口）的根地址，来自配置而不是写死。"""
     return VLM_BASE_URL[:-3] if VLM_BASE_URL.endswith("/v1") else VLM_BASE_URL
 
 
 def available() -> bool:
+    """探测本地视觉服务是否在线（短超时），离线时识别链路直接跳过这一级。"""
     try:
         with urllib.request.urlopen(_root() + "/health", timeout=3) as r:
             return r.status == 200
@@ -31,12 +33,14 @@ def available() -> bool:
 
 
 def info() -> dict:
+    """本地视觉模型的名称、地址、是否可用，供状态页展示。"""
     tag = "7B" if "7b" in VLM_MODEL.lower() else "3B"
     return {"available": available(), "baseUrl": VLM_BASE_URL, "model": VLM_MODEL,
             "providerName": f"本地 Qwen2.5-VL-{tag}"}
 
 
 def _post(payload: dict) -> str | None:
+    """向本地模型服务发一次 JSON POST（带图片 base64），超时或报错返回 None，绝不抛到接口层。"""
     req = urllib.request.Request(
         VLM_BASE_URL + "/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -56,6 +60,7 @@ def _post(payload: dict) -> str | None:
 
 
 def _json_from_text(text: str | None) -> dict | None:
+    """从模型自由文本回答里抠出第一段合法 JSON，模型爱带解释文字时的容错处理。"""
     if not text:
         return None
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()

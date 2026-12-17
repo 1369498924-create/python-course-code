@@ -57,6 +57,7 @@ _SYNONYM = {
 
 
 def _hit(text: str, word: str) -> bool:
+    """关键词命中判断：先归一化，再看是否包含关键词或它的同义写法，问答意图分流用。"""
     body = _norm(text)
     target = _norm(word)
     if target in body:
@@ -70,6 +71,7 @@ def provider() -> str:
 
 
 def provider_name() -> str:
+    """当前生效模型的展示名（本地部署 / 云端接口），前端状态条显示用。"""
     tag = (LLM_MODEL or "").lower()
     if "3b" in tag:
         return "本地 Qwen2.5-3B（营养问答微调）"
@@ -83,6 +85,7 @@ def available() -> bool:
 
 
 def info() -> dict:
+    """模型信息汇总：厂商、模型名、上下文长度、是否可用，供 /api/ai/status 返回。"""
     return {
         "configured": available(),
         "provider": provider(),
@@ -94,6 +97,7 @@ def info() -> dict:
 
 
 def _call(user_text: str, temperature: float, system: str | None = None) -> str | None:
+    """统一的大模型调用入口：按 OpenAI 兼容协议发请求，超时、HTTP 错误、返回空都返回 None 交给上层兜底，绝不把异常抛到接口层。"""
     url = LLM_BASE_URL.rstrip("/") + "/chat/completions"
     payload = {
         "model": LLM_MODEL,

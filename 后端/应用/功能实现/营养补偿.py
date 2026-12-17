@@ -45,6 +45,7 @@ from .营养计算 import get_targets
 
 
 def 建表():
+    """建 营养补偿计划 表（IF NOT EXISTS），启动时调用。"""
     execute("""
         CREATE TABLE IF NOT EXISTS `营养补偿计划` (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -62,6 +63,7 @@ def 建表():
 
 
 def _取整(value: float, unit: str) -> int:
+    """按单位取整：克取整到 1、毫克取整到 1、微克取整到 10，避免出现小数点后一堆零。"""
     if unit == "千卡":
         return int(round(value / 10.0) * 10)
     if unit == "mg":
@@ -78,6 +80,7 @@ _摄入字段 = {
 
 
 def _昨日摄入(user_id: int, 日期: str) -> dict:
+    """取指定日期的营养合计，用来算昨天缺了什么、今天该怎么补。"""
     intake = {k: 0.0 for k in _摄入字段}
     for r in rows("""SELECT total_calories, total_protein, total_carbs, total_fat, total_fiber,
                             total_vitamin_a, total_vitamin_c, total_calcium, total_iron, total_sodium
@@ -161,6 +164,7 @@ def 评估(user_id: int) -> dict:
 
 
 def 今日记录(user_id: int) -> dict | None:
+    """查今天是否已经有补偿计划记录，有就返回，没有返回 None。"""
     try:
         return one("SELECT * FROM `营养补偿计划` WHERE user_id = :uid AND plan_date = CURDATE()",
                    {"uid": user_id})

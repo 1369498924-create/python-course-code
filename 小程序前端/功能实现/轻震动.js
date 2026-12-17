@@ -5,6 +5,7 @@ function light() {
   } catch (e) {}
 }
 
+// 中等强度震动，用于操作成功或需要确认的提示；模拟器不支持震动时静默忽略。
 function success() {
   try {
     wx.vibrateShort({ type: 'medium', fail: () => {} });

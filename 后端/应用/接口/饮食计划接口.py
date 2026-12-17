@@ -26,6 +26,7 @@ class 生成计划请求(BaseModel):
 
 
 def _日期(value: str) -> str:
+    """把前端传来的日期规整成 YYYY-MM-DD：空值或格式非法都退回今天，保证入库和查询用的是同一个日期口径。"""
     value = (value or "").strip()[:10]
     try:
         date.fromisoformat(value)
@@ -35,6 +36,7 @@ def _日期(value: str) -> str:
 
 
 def _解析(row: dict) -> dict:
+    """把 饮食计划 表的一行转成前端要的结构：items_json 反序列化成菜品数组，餐次英文键翻成中文名，价格和总热量做数值化。"""
     try:
         items = json.loads(row.get("items_json") or "[]")
     except Exception:
@@ -49,6 +51,7 @@ def _解析(row: dict) -> dict:
 
 @router.get("/plans")
 def list_plans(day: str = "", user_id: int = Depends(current_user_id)):
+    """查某一天已保存的计划：按早餐、午餐、晚餐的顺序返回，前端计划卡片直接用。"""
     day = _日期(day)
     return {"data": [_解析(r) for r in rows("""
         SELECT * FROM `饮食计划` WHERE user_id=:uid AND plan_date=:d
@@ -58,6 +61,7 @@ def list_plans(day: str = "", user_id: int = Depends(current_user_id)):
 
 @router.post("/plans/generate")
 def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_id)):
+    """按目标热量和预算生成一餐搭配：先按 餐次比例（早 3 午 4 晚 3）从每日目标热量里切出本餐上限，把菜品库每道菜按标准份换算营养，再依次挑主食、荤菜、素菜，每道菜同时受剩余预算和剩余热量约束，严格条件挑不到就逐级放宽，最后不足三道时不再强凑；同一天同一餐重复生成会覆盖旧计划。"""
     meal = body.mealType if body.mealType in 餐次比例 else "lunch"
     day = _日期(body.date)
     targets = get_targets(user_id)
@@ -80,6 +84,7 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
     slots = ["主食", "荤菜", "素菜"]
 
     def 选一道(分类: str, 剩余预算: float, 剩余热量: float, 每道预算: float, 每道热量: float):
+        # 先严格按预算和热量挑，挑不到再放宽同一分类的条件
         for strict in (True, False):
             for d in dishes:
                 if d["id"] in used:
@@ -87,6 +92,7 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
                 if 分类 and (d.get("category") or "") != 分类:
                     continue
                 tags = str(d.get("nutri_tags") or "")
+                # 午晚餐避开高糖和油炸，早餐不限制
                 if meal in ("lunch", "dinner") and ("高糖" in tags or "油炸" in tags):
                     continue
                 price = num(d.get("price"))
@@ -150,6 +156,7 @@ def generate_plan(body: 生成计划请求, user_id: int = Depends(current_user_
 
 @router.post("/plans/{plan_id}/apply")
 def apply_plan(plan_id: int, user_id: int = Depends(current_user_id)):
+    """把选中的计划标记为 applied，并把菜品明细回给前端；真正写入三餐记录由前端再调 /api/meals，两边职责分开。"""
     row = one("SELECT * FROM `饮食计划` WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
     if not row:
         raise HTTPException(404, "饮食计划不存在")
@@ -163,6 +170,7 @@ def apply_plan(plan_id: int, user_id: int = Depends(current_user_id)):
 
 @router.delete("/plans/{plan_id}")
 def delete_plan(plan_id: int, user_id: int = Depends(current_user_id)):
+    """删除本人的某条饮食计划，带 user_id 条件，删不到别人的数据。"""
     result = execute("DELETE FROM `饮食计划` WHERE id=:id AND user_id=:uid", {"id": plan_id, "uid": user_id})
     if not result["rowcount"]:
         raise HTTPException(404, "饮食计划不存在")

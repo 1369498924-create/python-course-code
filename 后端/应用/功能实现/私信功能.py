@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS `私信消息` (
 
 
 def 建表():
+    """建 私信消息 表（IF NOT EXISTS），启动时调用。"""
     execute(建表语句)
 
 
@@ -47,6 +48,7 @@ def 确保字段():
 
 
 def _是否关注(user_id: int, peer_id: int) -> bool:
+    """判断我有没有关注对方，单向。"""
     return bool(one(
         "SELECT 1 AS ok FROM `社区关注` "
         "WHERE follower_id = :uid AND following_id = :pid",
@@ -55,6 +57,7 @@ def _是否关注(user_id: int, peer_id: int) -> bool:
 
 
 def _是否互关(user_id: int, peer_id: int) -> bool:
+    """判断双方是否互相关注；只有互关或对方放开了设置，才允许给陌生人发私信。"""
     return _是否关注(user_id, peer_id) and _是否关注(peer_id, user_id)
 
 
@@ -91,6 +94,7 @@ def _名字(row: dict) -> str:
 
 
 def unread_count(user_id: int) -> int:
+    """我的私信未读总数，底部导航和消息中心红点用。"""
     row = one(
         "SELECT COUNT(*) AS c FROM `私信消息` WHERE receiver_id = :uid AND is_read = 0",
         {"uid": user_id},

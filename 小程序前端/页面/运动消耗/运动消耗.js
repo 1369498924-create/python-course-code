@@ -1,3 +1,6 @@
+// 【模块职责】职责：运动消耗页，看今天吃多少、练多少、净摄入，按 MET 公式给出“要把盈余消耗掉需要做多少”的方案，并可记录/删除运动。
+// 上游：首页“运动”快捷入口、健康档案的运动卡片。
+// 下游：getExerciseOverview（总览与方案）、saveExerciseSettings（体重等参数）、addExerciseLog / deleteExerciseLog（运动记录表）。
 const api = require('../../接口/接口请求.js');
 
 Page({
@@ -20,14 +23,17 @@ Page({
     totalBurnedText: '0'
   },
 
+  // 每次进页面重新拉运动总览（吃多少、练多少、净摄入）。
   onShow() {
     this.loadData();
   },
 
+  // 下拉刷新总览，拉完收起刷新动画。
   onPullDownRefresh() {
     this.loadData().then(() => wx.stopPullDownRefresh());
   },
 
+  // 请求运动总览并交给 applyOverview 渲染。
   loadData() {
     this.setData({ isLoading: true });
     return api.getExerciseOverview().then(res => {
@@ -37,6 +43,7 @@ Page({
     });
   },
 
+  // 渲染总览：先按盈余分成三种状态文案（超出目标 / 还有额度 / 刚好达标），再把运动方案、参数分组、最近记录都补上展示字段。
   applyOverview(d) {
     if (!d) {
       this.setData({ isLoading: false });
@@ -93,6 +100,7 @@ Page({
     });
   },
 
+  // 给单个运动方案算展示文案：按模式（按时长 / 按个数 / 按组）算出需要做多少、大约多久，量大时提示分多次或多天；输入框默认值做限幅，避免把“2050 个”直接填进去。
   decoratePlan(p, surplus) {
     const needed = Number(p.unitsNeeded) || 0;
     const perUnit = Number(p.kcalPerUnit) || 0;
@@ -139,6 +147,7 @@ Page({
   },
 
   /* ---------- 参数编辑（动态字段） ---------- */
+  // 参数区动态字段输入：按分组下标和字段下标定位后更新。
   onSettingInput(e) {
     const gi = Number(e.currentTarget.dataset.gi);
     const fi = Number(e.currentTarget.dataset.fi);
@@ -154,6 +163,7 @@ Page({
     this.setData({ settingGroups });
   },
 
+  // 保存运动参数：把所有强度字段收集起来，空值或非正数保留原值，越界自动夹到上下限并提示，保存成功后直接用返回的总览刷新页面。
   saveSettings() {
     // 把页面上的所有强度字段收集起来
     const payload = {};
@@ -183,6 +193,7 @@ Page({
   },
 
   /* ---------- 记录运动 ---------- */
+  // 修改某个运动方案要做的量。
   onAmountInput(e) {
     const key = e.currentTarget.dataset.key;
     const value = e.detail.value;
@@ -193,6 +204,7 @@ Page({
     this.setData({ groups });
   },
 
+  // 记录一次运动：量为 0 直接拦下，成功用返回的总览刷新（今日消耗和净摄入会变）。
   record(e) {
     const key = e.currentTarget.dataset.key;
     let amount = 0;
@@ -215,6 +227,7 @@ Page({
     });
   },
 
+  // 删除一条运动记录：确认后调接口，删除后今日消耗相应减少。
   deleteLog(e) {
     const id = e.currentTarget.dataset.id;
     wx.showModal({

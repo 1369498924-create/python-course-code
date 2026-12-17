@@ -1,20 +1,27 @@
+<!-- 界面结构：本文件是「隐私政策」页的视图层。事件（bindtap/bindinput 等）全部指向 隐私政策.js 里的同名方法，
+     样式在同目录 隐私政策.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.privacy-page -->
 <view class="privacy-page">
+  <!-- 分区：.policy-hero -->
   <view class="policy-hero">
     <view class="hero-kicker">PRIVACY & TERMS</view>
     <view class="hero-title">用户协议与隐私说明</view>
     <view class="hero-sub">校园食堂营养助手 · 更新于 {{updatedAt}}</view>
   </view>
 
+  <!-- 分区：.policy-card -->
   <view class="policy-card">
     <view class="policy-title">一、我们收集什么</view>
     <view class="policy-text">为了提供饮食记录、营养分析、健康评测和社区功能，我们会收集你主动填写的账号信息、身高体重、疾病与饮食限制、用餐记录、菜品图片、社区内容，以及必要的设备与登录状态信息。</view>
   </view>
 
+  <!-- 分区：.policy-card -->
   <view class="policy-card">
     <view class="policy-title">二、信息怎么用</view>
     <view class="policy-text">这些信息只用于生成你的营养目标、饮食报告、菜品推荐和社区互动；不会用于广告画像，也不会出售给第三方。菜品图片仅用于识别菜品和完成你发起的记录。</view>
   </view>
 
+  <!-- 分区：.policy-card -->
   <view class="policy-card">
     <view class="policy-title">三、权限说明</view>
     <view class="policy-list">
@@ -24,21 +31,25 @@
     </view>
   </view>
 
+  <!-- 分区：.policy-card -->
   <view class="policy-card">
     <view class="policy-title">四、存储与安全</view>
     <view class="policy-text">账号密码经过加盐哈希后存储，登录凭证有有效期；管理端使用独立强口令和会话，并记录敏感操作。我们会在合理期限内保留你的数据，你可以随时在“隐私与设置”里注销账号，注销后账号与个人记录会被清除。</view>
   </view>
 
+  <!-- 分区：.policy-card -->
   <view class="policy-card">
     <view class="policy-title">五、你的权利</view>
     <view class="policy-text">你可以查看、修改健康档案，撤回订阅授权，删除自己的饮食记录和社区内容，或注销账号。发现内容侵权、隐私泄露或违规信息时，可以在社区内举报，也可以联系管理员处理。</view>
   </view>
 
+  <!-- 分区：.policy-card -->
   <view class="policy-card">
     <view class="policy-title">六、联系我们</view>
     <view class="policy-text">隐私相关问题可发送邮件至下方地址；我们会在收到后尽快处理。</view>
     <view class="policy-mail" bindtap="copyContact" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">{{contactEmail}}</view>
   </view>
 
+  <!-- 分区：.policy-foot -->
   <view class="policy-foot">继续使用本小程序，即表示你已阅读并同意以上说明。</view>
 </view>

@@ -24,6 +24,7 @@ _鱼香豁免词 = ("鱼香",)
 
 @lru_cache(maxsize=1)
 def 字典() -> dict:
+    """把 健康限制.json 里的疾病、过敏原、特殊人群三套口径读进内存并缓存，避免每次评估菜品都读文件。"""
     path = DATA_DIR / "健康选项.json"
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -57,6 +58,7 @@ def 选项() -> dict:
 
 
 def _列表(kind: str) -> list[dict]:
+    """按 kind（疾病 / 过敏原 / 特殊人群）取对应的限制清单。"""
     key = {
         "disease": "diseases",
         "diet": "dietStyles",
@@ -188,6 +190,7 @@ def 归一化标签(profile: dict) -> dict:
 
 
 def _规则表(kind: str, keys: list[str]) -> list[dict]:
+    """按 kind 和用户选中的若干 key，取出这些限制对应的规则条目（该少吃什么、该多补什么、忌口关键词）。"""
     items = {x["key"]: x for x in _列表(kind)}
     return [items[k] for k in keys if k in items]
 
@@ -241,6 +244,7 @@ def _名称命中(name: str, words: list[str]) -> str:
 
 
 def _标签集合(d: dict) -> set[str]:
+    """把一道菜的 tags、allergens、special_tags 合成一个集合，后面判断命中用它做交集。"""
     tags = set(parse_tags(d.get("tags")))
     tags |= set(parse_tags(d.get("nutri_tags")))
     tags |= set(parse_tags(d.get("special_tags")))
@@ -304,10 +308,12 @@ def 评估菜(d: dict, ctx: dict) -> tuple[bool, float, list[str], str]:
 
 
 def 适合(d: dict, ctx: dict) -> bool:
+    """布尔包装：调 评估菜 判断这道菜该用户能不能吃，菜单硬过滤和推荐过滤都用这一个入口。"""
     return 评估菜(d, ctx)[0]
 
 
 def 摘要(ctx: dict) -> dict:
+    """把当前用户的限制规则汇总成前端提示：有忌口时说明会隐藏哪些菜，没有则提示可开启个性化过滤。"""
     return {
         "dietStyle": ctx.get("styles") or [],
         "conditions": ctx.get("conditions") or [],

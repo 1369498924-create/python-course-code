@@ -15,6 +15,7 @@ def get_recommendation(
     skipMeals: str = Query(""),
     user_id: int = Depends(current_user_id),
 ):
+    """智能推荐入口：前端用 mealType 区分全天（all）还是早/午/晚单餐；excludeAllergen 是逗号分隔的忌口标签，解析成列表后透传给 个性化推荐，单餐走 recommend_meal，全天走 recommend。"""
     allergies = parse_tags(exclude_allergen)
     if mealType in ("breakfast", "lunch", "dinner"):
         return recommend_meal(user_id, mealType, allergies, skipMeals)

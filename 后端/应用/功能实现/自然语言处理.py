@@ -41,6 +41,7 @@ _ALIAS = (
 
 
 def _归一(text: str) -> str:
+    """文本归一：去首尾空白、全角转半角、统一常见同义词写法，后续关键词匹配都基于它。"""
     out = text
     for old, new in _ALIAS:
         out = out.replace(old, new)
@@ -85,10 +86,12 @@ def 近菜(name: str) -> tuple[str, float]:
 
 
 def 是非食物(name: str) -> bool:
+    """判断一个词明显不是食物（如数学题、人名、设备名），命中就拒绝回答热量，防止模型瞎编。"""
     return any(w in name for w in _非食物)
 
 
 def dish_names() -> list[str]:
+    """菜品名列表（带缓存），近菜匹配和猜菜名都从这份清单里找。"""
     global _dish_names
     if _dish_names is None:
         _dish_names = [r["name"] for r in rows("SELECT name FROM `菜品` ORDER BY LENGTH(name) DESC")]
@@ -96,6 +99,7 @@ def dish_names() -> list[str]:
 
 
 def parse(text: str) -> dict:
+    """把一句自然语言解析成结构：意图（问热量 / 记录饮食 / 查营养 / 闲聊）、菜名、餐次、数量、克重，识别不了就返回空结构交给上层兜底。"""
     text = (text or "").strip()
     tokens = [t for t in jieba.lcut(text) if t.strip()]
 

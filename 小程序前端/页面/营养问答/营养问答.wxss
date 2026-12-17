@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「营养问答」页的样式表，class 与 营养问答.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 page {
   background: #f5f8f5;
   height: 100%;
@@ -30,6 +32,8 @@ page {
   line-height: 1.5;
 }
 
+
+/* ---- chat 相关样式 ---- */
 .chat-list {
   flex: 1;
   overflow: hidden;
@@ -45,6 +49,8 @@ page {
   flex-direction: row-reverse;
 }
 
+
+/* ---- avatar 相关样式 ---- */
 .avatar {
   width: 64rpx;
   height: 64rpx;
@@ -74,6 +80,8 @@ page {
   margin-left: 16rpx;
 }
 
+
+/* ---- bubble 相关样式 ---- */
 .bubble {
   max-width: 74%;
   border-radius: 20rpx;
@@ -101,6 +109,8 @@ page {
   margin-top: 14rpx;
 }
 
+
+/* ---- meta 相关样式 ---- */
 .meta-chip {
   font-size: 20rpx;
   color: #999;
@@ -131,6 +141,8 @@ page {
   padding: 10rpx 22rpx;
 }
 
+
+/* ---- input 相关样式 ---- */
 .input-bar {
   display: flex;
   align-items: center;
@@ -190,6 +202,8 @@ page {
   background-attachment: fixed;
 }
 
+
+/* ---- ai 相关样式 ---- */
 .ai-page {
   padding: 22rpx 22rpx 0;
 }
@@ -278,6 +292,8 @@ page {
   color: rgba(255, 250, 235, .68);
 }
 
+
+/* ---- chat 相关样式 ---- */
 .chat-list {
   padding: 2rpx 0;
 }
@@ -301,6 +317,8 @@ page {
     inset 0 1rpx 0 rgba(255, 255, 255, .24);
 }
 
+
+/* ---- bubble 相关样式 ---- */
 .bubble {
   border-radius: 24rpx;
   padding: 22rpx 24rpx;
@@ -336,6 +354,8 @@ page {
   line-height: 1.75;
 }
 
+
+/* ---- meta 相关样式 ---- */
 .meta-chip {
   color: #78857a;
   background: #f4f1e6;
@@ -363,6 +383,8 @@ page {
     inset 0 1rpx 0 rgba(255, 255, 255, .9);
 }
 
+
+/* ---- input 相关样式 ---- */
 .input-bar {
   padding: 12rpx 14rpx 18rpx;
   margin-bottom: calc(10rpx + env(safe-area-inset-bottom));
@@ -399,6 +421,8 @@ page {
   color: #fffdf3;
 }
 
+
+/* ---- send 相关样式 ---- */
 .send-btn {
   width: 136rpx;
   height: 76rpx;

@@ -62,6 +62,7 @@ from ..工具函数 import today_str
 
 
 def 建表():
+    """建 打卡记录 和 用户勋章 两张表（IF NOT EXISTS），并补字段，启动时调用。"""
     execute("""
         CREATE TABLE IF NOT EXISTS `打卡记录` (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -105,6 +106,7 @@ def 徽章信息(key: str | None) -> dict | None:
 
 
 def _获得记录(user_id: int) -> dict[str, dict]:
+    """把该用户已获得的徽章读成 key → 记录 的字典，判断新徽章、佩戴状态都基于它。"""
     try:
         data = rows(
             "SELECT badge_key, earned_at, notified FROM `用户勋章` WHERE user_id = :uid",
@@ -219,6 +221,7 @@ def _打卡日(user_id: int) -> list[str]:
 
 
 def _连续(days: list[str], start: date) -> int:
+    """从指定日期往回数连续打卡天数，中间断一天就停。"""
     集合 = set(days)
     n = 0
     日 = start
@@ -229,6 +232,7 @@ def _连续(days: list[str], start: date) -> int:
 
 
 def _最长连续(days: list[str]) -> int:
+    """遍历全部打卡日期求历史最长连续天数，徽章评级用。"""
     if not days:
         return 0
     ordered = sorted(set(days))
@@ -243,6 +247,7 @@ def _最长连续(days: list[str]) -> int:
 
 
 def 汇总(user_id: int) -> dict:
+    """打卡页总览：今天是否已打、当前连续、历史最长、累计天数、已获得与未获得徽章、当前佩戴徽章、待展示的新徽章。"""
     days = _打卡日(user_id)
     今天 = date.today()
     今天已打卡 = 今天.isoformat() in set(days)
@@ -330,6 +335,7 @@ def 汇总(user_id: int) -> dict:
 
 
 def 打卡(user_id: int) -> dict:
+    """写一条今日打卡记录（唯一索引保证一天一条），然后按新的连续天数和累计天数结算徽章，返回最新汇总。"""
     try:
         execute("""INSERT INTO `打卡记录` (user_id, check_date) VALUES (:uid, :d)
                    ON DUPLICATE KEY UPDATE check_date = VALUES(check_date)""",

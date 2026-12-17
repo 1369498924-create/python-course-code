@@ -47,6 +47,7 @@ class DeleteAccountBody(BaseModel):
 
 @router.post("/register")
 def register(body: LoginBody):
+    """注册账号：先校验账号名（非空、≤40 字符、不重复）和密码规则，再写入 用户账号 表并为新用户初始化一条空 健康档案，最后直接签发 token 返回，前端注册完即视为登录。"""
     username = (body.username or "").strip()
     password = _密码检查(body.password or "")
     if not username:
@@ -71,6 +72,7 @@ def register(body: LoginBody):
 
 @router.post("/login")
 def login(body: LoginBody):
+    """账号密码登录：按账号名查 用户账号，用 安全.verify_password 校验散列密码；若 account_status 不是 active 则按运营/管理员停用处理并带出停用原因，成功则更新登录时间并签发 token。"""
     username = (body.username or "").strip()
     password = body.password or ""
     user = one("SELECT * FROM `用户账号` WHERE username = :u", {"u": username})
@@ -101,6 +103,7 @@ def wechat_status():
 
 @router.get("/me")
 def me(user_id: int = Depends(current_user_id)):
+    """返回当前登录用户的基本信息，并统计该用户已有多少条 三餐记录（前端首页用来判断是否新用户、是否要引导记录第一餐）。"""
     user = one("SELECT id, username, nickname FROM `用户账号` WHERE id = :uid", {"uid": user_id})
     if not user:
         raise HTTPException(404, "用户不存在")
@@ -109,6 +112,7 @@ def me(user_id: int = Depends(current_user_id)):
 
 
 def _密码检查(password: str) -> str:
+    """统一的密码规则校验：去掉首尾空格后要求 6~64 位，不合格直接抛 400。注册、重置密码、修改密码三处共用，保证规则一致。"""
     value = (password or "").strip()
     if len(value) < 6:
         raise HTTPException(400, "密码至少 6 位")
@@ -118,6 +122,7 @@ def _密码检查(password: str) -> str:
 
 
 def _账号公开信息(user: dict) -> dict:
+    """把 用户账号 的数据库行裁剪成允许下发前端的字段，刻意不含 password 和 wechat_openid，只给一个 hasWechat 布尔，避免 openid 泄露。"""
     return {
         "id": user["id"], "username": user["username"],
         "nickname": user.get("nickname") or user["username"],
@@ -126,6 +131,7 @@ def _账号公开信息(user: dict) -> dict:
 
 
 def _微信会话(code: str) -> dict:
+    """把 微信服务.code换openid 的调用包一层：微信侧报错（未配置 AppID、code 失效等）统一转成 503，前端据此提示“微信登录暂不可用”。"""
     try:
         return 微信服务.code换openid(code)
     except RuntimeError as exc:
@@ -134,6 +140,7 @@ def _微信会话(code: str) -> dict:
 
 def _创建微信账号(openid: str, unionid: str, nickname: str) -> dict:
     # 用 openid 后 10 位生成一个不会撞车的账号名；用户以后可以自己改昵称
+    """首次微信登录自动建号：账号名取 wx_ + openid 后 10 位，重名时追加序号；初始密码用 secrets.token_urlsafe 随机生成（用户不需要知道），同时写入 wechat_openid/unionid 并建空 健康档案。"""
     base = "wx_" + openid[-10:]
     username = base
     for i in range(2, 30):
@@ -154,6 +161,7 @@ def _创建微信账号(openid: str, unionid: str, nickname: str) -> dict:
 
 
 def _记录登录(user_id: int, action: str = "登录", detail: str = "账号密码登录") -> None:
+    """登录/注册成功后统一调用：刷新 用户账号 的 last_login_at、last_seen_at，并往 用户操作日志 写一条动态。整段用 try 包住，日志写失败不影响登录。"""
     try:
         execute("UPDATE `用户账号` SET last_login_at=NOW(), last_seen_at=NOW() WHERE id=:uid", {"uid": user_id})
         记录用户动态(user_id, action, "个人账号", detail, "/api/auth/login", "POST")
@@ -184,6 +192,7 @@ def wechat_login(body: WeChatBody):
 
 @router.post("/bind-wechat")
 def bind_wechat(body: WeChatBody, user_id: int = Depends(current_user_id)):
+    """已登录账号绑定微信：先看该 openid 是否已被别的账号占用（占用返回 409），再回写 wechat_openid/wechat_unionid，实现“账号密码账号”与“微信一键登录”打通到同一个用户。"""
     session = _微信会话(body.code)
     openid, unionid = session["openid"], session.get("unionid") or ""
     exists = one("SELECT id FROM `用户账号` WHERE wechat_openid=:openid", {"openid": openid})
@@ -196,6 +205,7 @@ def bind_wechat(body: WeChatBody, user_id: int = Depends(current_user_id)):
 
 @router.get("/bindings")
 def bindings(user_id: int = Depends(current_user_id)):
+    """查询当前账号的绑定情况，只返回账号名和 hasWechat，供“隐私与设置”页展示绑定状态。"""
     user = one("SELECT username, wechat_openid FROM `用户账号` WHERE id=:uid", {"uid": user_id}) or {}
     return {"data": {"username": user.get("username") or "", "hasWechat": bool(user.get("wechat_openid"))}}
 
@@ -206,6 +216,7 @@ def forgot_password(body: ForgotBody):
     username = (body.username or "").strip()
     user = one("SELECT id FROM `用户账号` WHERE username=:u", {"u": username})
     if user:
+        # 生成 6 位数字验证码；写库时存散列，明文只用于开发环境回显
         code = f"{secrets.randbelow(900000) + 100000}"
         execute("""
             UPDATE `用户账号` SET password_reset_code=:code, password_reset_expires=:exp,
@@ -216,6 +227,7 @@ def forgot_password(body: ForgotBody):
             "uid": user["id"],
         })
         result = {"ok": True, "message": "验证码已生成，10 分钟内有效"}
+        # 没有短信/邮件通道，非生产环境把验证码直接回给前端，方便自测找回密码
         if APP_ENV != "production":
             result["debugCode"] = code
         return result
@@ -225,6 +237,7 @@ def forgot_password(body: ForgotBody):
 
 @router.post("/reset-password")
 def reset_password(body: ResetBody):
+    """用验证码重置密码：依次校验验证码尝试次数（≤5 次）、10 分钟有效期、验证码散列比对；验证码错一次就把 password_reset_attempts 加 1，成功后清空验证码字段并改写密码。"""
     username = (body.username or "").strip()
     new_password = _密码检查(body.newPassword)
     user = one("SELECT * FROM `用户账号` WHERE username=:u", {"u": username})
@@ -249,6 +262,7 @@ def reset_password(body: ResetBody):
 
 @router.post("/change-password")
 def change_password(body: ChangePasswordBody, user_id: int = Depends(current_user_id)):
+    """已登录状态下修改密码：必须先校验原密码，再按同一套密码规则校验新密码。"""
     user = one("SELECT password FROM `用户账号` WHERE id=:uid", {"uid": user_id})
     if not user or not verify_password(body.oldPassword or "", user["password"]):
         raise HTTPException(400, "原密码不正确")
@@ -264,6 +278,7 @@ def delete_account(body: DeleteAccountBody, user_id: int = Depends(current_user_
     user = one("SELECT password FROM `用户账号` WHERE id=:uid", {"uid": user_id})
     if not user or not verify_password(body.password or "", user["password"]):
         raise HTTPException(400, "密码不正确，无法注销账号")
+    # 注销账号要按外键依赖顺序逐表清理该用户的业务数据
     tables = [
         "餐次明细", "三餐记录", "打卡记录", "用户勋章", "健康评测",
         "运动记录", "运动设置", "营养补偿计划", "菜品提交",

@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「身材识别」页的样式表，class 与 身材识别.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 身材识别页 */
 .metab-row {
   display: flex;
@@ -32,6 +34,8 @@
   border-radius: 12rpx;
 }
 
+
+/* ---- hint 相关样式 ---- */
 .hint {
   font-size: 22rpx;
   color: #888;
@@ -59,6 +63,8 @@
   font-weight: 600;
 }
 
+
+/* ---- shape 相关样式 ---- */
 .shape-now {
   font-size: 24rpx;
   color: #2e7d32;
@@ -95,6 +101,8 @@
   color: #888;
 }
 
+
+/* ---- action 相关样式 ---- */
 .action-card {
   background: #f7fbf7;
   border-radius: 16rpx;
@@ -115,6 +123,8 @@
   margin-top: 6rpx;
 }
 
+
+/* ---- done 相关样式 ---- */
 .done-text {
   font-size: 22rpx;
   color: #666;
@@ -146,6 +156,8 @@
   margin-top: 6rpx;
 }
 
+
+/* ---- photo 相关样式 ---- */
 .photo-tip {
   font-size: 20rpx;
   color: #aaa;

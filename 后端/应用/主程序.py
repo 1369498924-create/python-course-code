@@ -255,16 +255,19 @@ def http_error(request: Request, exc: StarletteHTTPException):
 
 @app.exception_handler(RequestValidationError)
 def validation_error(request: Request, exc: RequestValidationError):
+    """全局参数校验异常处理：把 FastAPI 的 422 英文报错整理成一条中文提示（字段名 + 原因）返回 400，前端 toast 能直接显示。"""
     return JSONResponse(status_code=400, content={"message": "参数格式不正确", "detail": exc.errors()})
 
 
 @app.get("/")
 def root():
+    """根路径：返回一个简单的服务说明页（版本、接口前缀、文档地址），方便部署后浏览器直接确认服务活着。"""
     return {"message": "校园食堂营养助手（FastAPI 版）运行中", "docs": "/docs", "admin": "/admin"}
 
 
 @app.get("/api/health")
 def health():
+    """健康检查：返回服务状态、数据库连通性、菜品数量、模型是否就绪，/api/health 是前端探测和穿透脚本判断隧道可用的依据。"""
     try:
         one("SELECT 1 AS ok")
         db_status = "connected"
@@ -279,6 +282,7 @@ _管理页 = BASE_DIR / "管理控制台" / "管理控制台.html"
 
 
 def _登录失败次数(ip: str) -> int:
+    """统计某来源最近的登录失败次数（带时间窗清理），供登录限流判断是否已经错太多次。"""
     now = time.time()
     _管理端登录失败[ip] = [t for t in _管理端登录失败[ip] if now - t < 900]
     return len(_管理端登录失败[ip])
@@ -286,6 +290,7 @@ def _登录失败次数(ip: str) -> int:
 
 @app.get("/admin/login")
 def admin_login_page():
+    """管理端登录页：返回登录 HTML 表单，提交到 /api/admin/login 拿 token。"""
     if _登录页.exists():
         return FileResponse(_登录页, headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
     return JSONResponse(status_code=404, content={"message": "登录页缺失"})
@@ -319,6 +324,7 @@ def admin_login(account: str = Form(""), password: str = Form(""), request: Requ
 
 @app.get("/admin/logout")
 def admin_logout():
+    """管理端退出：清掉前端会话即可，服务端直接返回成功提示。"""
     response = RedirectResponse("/admin/login", status_code=303)
     response.delete_cookie("admin_session", path="/admin")
     return response

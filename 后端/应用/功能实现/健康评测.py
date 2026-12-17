@@ -10,6 +10,7 @@ ASSESSMENT_MAP = {a["key"]: a for a in ASSESSMENTS}
 
 
 def level_of(score: float) -> dict:
+    """分数转等级：按 60/75/85/95 等分档给出等级名、颜色和一句评价，前端结果页的进度条配色用它。"""
     if score >= 85:
         return {"level": "优秀", "type": "great"}
     if score >= 70:
@@ -20,6 +21,7 @@ def level_of(score: float) -> dict:
 
 
 def risk_of(score: float) -> dict:
+    """分数转风险区间：低分提示要重点关注，高分提示保持，给出风险标签供结果页顶部说明。"""
     if score >= 80:
         return {"level": "低", "type": "low"}
     if score >= 60:
@@ -28,6 +30,7 @@ def risk_of(score: float) -> dict:
 
 
 def advice_of(assessment: dict, score: float) -> str:
+    """按评测类型和得分生成建议文案，把该评测里得分最低的维度挑出来重点说。"""
     t = level_of(score)["type"]
     key = {"great": "excellent", "good": "good", "fair": "fair", "poor": "poor"}[t]
     return assessment.get("advice", {}).get(key, "")

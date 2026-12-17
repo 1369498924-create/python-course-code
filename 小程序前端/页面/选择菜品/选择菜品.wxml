@@ -1,17 +1,24 @@
+<!-- 界面结构：本文件是「选择菜品」页的视图层。事件（bindtap/bindinput 等）全部指向 选择菜品.js 里的同名方法，
+     样式在同目录 选择菜品.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
+<!-- 分区：.picker-page -->
 <view class="picker-page">
+  <!-- 分区：.picker-head -->
   <view class="picker-head">
     <text class="picker-title">选一道菜发给好友</text>
     <text class="picker-sub">点菜品卡片即可发送，带热量和价格</text>
   </view>
 
+  <!-- 分区：.search-bar -->
   <view class="search-bar">
     <input class="search-input" value="{{keyword}}" bindinput="输入搜索" bindconfirm="搜索"
            placeholder="搜索菜名，如鸡蛋、豆腐" confirm-type="search" />
     <view class="btn-3d btn-3d-green search-btn" bindtap="搜索" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">搜索</view>
   </view>
 
+  <!-- 分区：.picker-count -->
   <view class="picker-count">共 {{total}} 道 · 当前显示 {{visible.length}} 道</view>
 
+  <!-- 分区：.dish-scroll -->
   <scroll-view class="dish-scroll" scroll-y>
     <view class="dish-item" wx:for="{{visible}}" wx:key="id" data-id="{{item.id}}" bindtap="选菜品" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
       <view class="dish-left">

@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「消息中心」页的样式表，class 与 消息中心.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 消息页：会话列表 + 发起私信选人弹层 */
 .page {
   padding: 24rpx 24rpx 40rpx;
@@ -29,6 +31,8 @@
   padding: 2rpx 14rpx;
 }
 
+
+/* ---- start 相关样式 ---- */
 .start-btn {
   font-size: 24rpx;
   color: #2e7d32;
@@ -128,6 +132,8 @@
   background: #edf6ee;
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty {
   text-align: center;
   padding: 120rpx 0;
@@ -152,6 +158,8 @@
   margin-top: 10rpx;
 }
 
+
+/* ---- loading 相关样式 ---- */
 .loading {
   text-align: center;
   color: #999;
@@ -287,6 +295,8 @@
 }
 
 /* 关注我的：入口 + 粉丝列表 */
+
+/* ---- fans 相关样式 ---- */
 .fans-entry {
   display: flex;
   align-items: center;
@@ -442,6 +452,8 @@
 /* ============================================================
    消息页视觉层：深绿标题卡 + 独立会话卡片
    ============================================================ */
+
+/* ---- page 相关样式 ---- */
 .page {
   padding: 26rpx 24rpx calc(44rpx + env(safe-area-inset-bottom));
 }
@@ -490,6 +502,8 @@
   font-weight: 600;
 }
 
+
+/* ---- start 相关样式 ---- */
 .start-btn {
   position: relative;
   z-index: 2;
@@ -530,6 +544,8 @@
   color: #9a9273;
 }
 
+
+/* ---- conv 相关样式 ---- */
 .conv-list {
   background: transparent;
   border-radius: 0;
@@ -584,6 +600,8 @@
   border: 1rpx solid rgba(181, 146, 62, 0.12);
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty {
   padding: 110rpx 30rpx;
   border-radius: 26rpx;
@@ -605,6 +623,8 @@
   line-height: 1.6;
 }
 
+
+/* ---- loading 相关样式 ---- */
 .loading {
   color: #8f9d92;
 }
@@ -634,6 +654,8 @@
   color: #93a196;
 }
 
+
+/* ---- picker 相关样式 ---- */
 .picker-search {
   height: 78rpx;
   padding: 0 26rpx;
@@ -672,6 +694,8 @@
 }
 
 .fans-avatar,
+
+/* ---- fans 相关样式 ---- */
 .fans-avatar-img {
   background: linear-gradient(135deg, #fff1e2, #f6d9b5);
   color: #8a5a22;
@@ -696,6 +720,8 @@
   border: none;
 }
 
+
+/* ---- conv 相关样式 ---- */
 .conv:last-child {
   margin-bottom: 0;
   border: 1rpx solid rgba(67, 112, 77, 0.08);
@@ -731,6 +757,8 @@
   letter-spacing: 0.3rpx;
 }
 
+
+/* ---- start 相关样式 ---- */
 .start-btn {
   border-radius: 12rpx;
   padding: 10rpx 22rpx;
@@ -751,6 +779,8 @@
   border-radius: 14rpx;
 }
 
+
+/* ---- conv 相关样式 ---- */
 .conv-list {
   margin-top: 2rpx;
 }
@@ -794,6 +824,8 @@
 }
 
 .picker,
+
+/* ---- fans 相关样式 ---- */
 .fans-sheet {
   border-radius: 26rpx 26rpx 0 0;
   border: 1rpx solid rgba(233, 218, 177, 0.35);
@@ -805,6 +837,8 @@
   letter-spacing: 1rpx;
 }
 
+
+/* ---- picker 相关样式 ---- */
 .picker-search {
   border-radius: 12rpx;
   background: #f7f8f2;
@@ -816,6 +850,8 @@
   box-shadow: 0 5rpx 12rpx rgba(21, 72, 43, 0.14);
 }
 
+
+/* ---- fans 相关样式 ---- */
 .fans-go {
   border-radius: 10rpx;
 }
@@ -854,6 +890,8 @@
   font-size: 18rpx;
 }
 
+
+/* ---- start 相关样式 ---- */
 .start-btn {
   padding: 8rpx 18rpx;
   border-radius: 8rpx;
@@ -894,6 +932,8 @@
   font-size: 17rpx;
 }
 
+
+/* ---- conv 相关样式 ---- */
 .conv-list {
   margin-top: 0;
 }
@@ -950,6 +990,8 @@
   font-size: 17rpx;
 }
 
+
+/* ---- picker 相关样式 ---- */
 .picker {
   height: 66vh;
   border-radius: 22rpx 22rpx 0 0;
@@ -965,6 +1007,8 @@
   font-size: 27rpx;
 }
 
+
+/* ---- picker 相关样式 ---- */
 .picker-search {
   margin: 8rpx 22rpx;
   height: 62rpx;
@@ -978,6 +1022,8 @@
 }
 
 .picker-user,
+
+/* ---- fans 相关样式 ---- */
 .fans-user {
   padding: 13rpx 22rpx;
 }
@@ -995,6 +1041,8 @@
 }
 
 /* 互动通知 */
+
+/* ---- notice 相关样式 ---- */
 .notice-entry {
   display: flex;
   align-items: center;
@@ -1093,4 +1141,6 @@
 }
 
 /* 自定义底部导航悬浮，主 Tab 页留出按压区，避免最后一张卡被遮住 */
+
+/* ---- page 相关样式 ---- */
 .page { padding-bottom: calc(290rpx + env(safe-area-inset-bottom)); }

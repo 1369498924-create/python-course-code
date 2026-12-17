@@ -1,7 +1,10 @@
+<!-- 界面结构：本文件是「营养首页」页的视图层。事件（bindtap/bindinput 等）全部指向 营养首页.js 里的同名方法，
+     样式在同目录 营养首页.wxss；页面顺序一般是 弹层（wx:if 控制显隐）→ 主内容 → 分区卡片 → 底部操作。 -->
 <!-- 引入独立功能模块：营养小提示（功能实现/功能组件/营养小提示） -->
 <import src="../../功能实现/功能组件/营养小提示/营养小提示.wxml" />
 
 <!-- 昨日营养结余弹窗：第二天打开时弹，用户自己选「加进今天 / 不用」，底部确认 -->
+<!-- 分区：.comp-mask -->
 <view class="comp-mask" wx:if="{{compensation}}">
   <view class="comp-modal {{compensation.size === 'lg' ? 'comp-lg' : (compensation.size === 'md' ? 'comp-md' : 'comp-sm')}}">
     <view class="comp-emoji">{{compensation.emoji}}</view>
@@ -28,7 +31,9 @@
 
 <view class="home-page {{homeThemeClass}} season-{{seasonKey}} widget-style-{{widgetStyle}}" wx:if="{{!isLoading}}">
   <image wx:if="{{homeBg}}" class="home-bg" src="{{homeBg}}" mode="aspectFill" />
+  <!-- 分区：.home-bg-veil -->
   <view class="home-bg-veil"></view>
+  <!-- 分区：.home-ambient -->
   <view class="home-ambient" wx:if="{{homeTheme !== 'custom'}}">
     <view class="ambient-orb orb-a"></view>
     <view class="ambient-orb orb-b"></view>
@@ -76,6 +81,7 @@
   </view>
 
   <!-- 自定义照片直接当整页壁纸；裁剪在「主页装扮」里完成，不再用顶部小相框裁掉人脸 -->
+  <!-- 分区：.container -->
   <view class="container">
 
   <!-- 营养小提示：放在首页最顶上，进页面第一眼就能看到 -->
@@ -185,6 +191,7 @@
   </view>
 
   <!-- 营养打卡：放到小食堂上面 -->
+  <!-- 分区：.card -->
   <view class="card checkin-card" wx:if="{{checkin}}" bindtap="goCheckin" hover-class="tap-press" hover-start-time="0" hover-stay-time="90">
     <view class="checkin-head">
       <view>
@@ -239,6 +246,7 @@
   </view>
 
   <!-- 今日饮水：可自定义毫升，也可按瓶装水快捷记录 -->
+  <!-- 分区：.card -->
   <view class="card water-card">
     <view class="water-head">
       <view class="water-title-wrap">
@@ -292,6 +300,7 @@
   </view>
 
   <!-- 卡路里环形进度 -->
+  <!-- 分区：.card -->
   <view class="card ring-card">
     <view class="ring" style="background: conic-gradient(#d8b56a {{caloriePercent}}%, rgba(255,255,255,0.14) {{caloriePercent}}%);">
       <view class="ring-inner">
@@ -303,6 +312,7 @@
   </view>
 
   <!-- 今日营养摄入：默认只显示三大营养素，点「展开全部营养」看完整 9 项 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">今日营养摄入</view>
 
@@ -326,6 +336,7 @@
   </view>
 
   <!-- 快捷操作 -->
+  <!-- 分区：.card -->
   <view class="card">
     <view class="section-title">快捷操作</view>
     <view class="quick-grid">
@@ -381,6 +392,7 @@
   </view>
 
   <!-- 本周趋势 -->
+  <!-- 分区：.card -->
   <view class="card" wx:if="{{weekly.length > 0}}">
     <view class="section-title">本周热量趋势</view>
     <view class="chart">
@@ -395,7 +407,9 @@
 </view>
 
 <!-- 季节小食堂：点菜卡弹层，菜品数据 + 直接加入某一餐 -->
+<!-- 分区：.dish-sheet-mask -->
 <view class="dish-sheet-mask" wx:if="{{seasonSheetOpen}}" catchtouchmove="noop" catchtap="closeSeasonSheet">
+  <!-- 分区：.dish-sheet -->
   <view class="dish-sheet" catchtap="noop">
     <view class="dish-sheet-grabber"></view>
     <scroll-view class="dish-sheet-scroll" scroll-y="{{true}}" enhanced="{{true}}" show-scrollbar="{{false}}">
@@ -451,7 +465,9 @@
 </view>
 
 <!-- 整份季节菜单：标题点开就是全部菜，每道菜的营养和价钱都摊开 -->
+<!-- 分区：.season-menu-mask -->
 <view class="season-menu-mask" wx:if="{{seasonMenuOpen}}" catchtouchmove="noop" catchtap="closeSeasonMenu">
+  <!-- 分区：.season-menu-sheet -->
   <view class="season-menu-sheet" catchtap="noop">
     <view class="dish-sheet-grabber"></view>
     <view class="season-menu-head">
@@ -497,6 +513,7 @@
   </view>
 </view>
 
+<!-- 分区：.loading -->
 <view class="loading" wx:if="{{isLoading}}">
   <text>加载中...</text>
 </view>

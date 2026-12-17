@@ -1,13 +1,18 @@
+// 【模块职责】职责：换首页主题（预设皮肤、最简/深色壁纸、自定义照片壁纸裁剪上传）与首页快捷组件的四种花样。
+// 上游：首页主题按钮、健康档案设置里的“主题装扮”。
+// 下游：getHomeTheme / updateHomeTheme / uploadHomeThemeImage（主题存用户档案）、功能实现/主题.js（状态计算、全局外观应用与本地缓存）。
 ﻿const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 const theme = require('../../功能实现/主题.js');
 
 const 预设顺序 = ['forest', 'cloud', 'dusk'];
 
+// 拼出主题预览用的三张小图标地址（拍照识别/智能推荐/营养打卡）。
 function 预览图标(base) {
   return ['拍照识别', '智能推荐', '营养打卡'].map(name => base + '/' + name + '.png');
 }
 
+// 把主题配置里预设的几套皮肤转成页面要展示的列表（名字、标语、取色、封面类名、预览图标）。
 function 预设列表() {
   return 预设顺序.map(key => {
     const preset = theme.PRESETS[key];
@@ -60,18 +65,21 @@ Page({
     exportH: 1280
   },
 
+  // 进页面生成预设列表、读当前主题（先缓存后云端）、读上次选的组件花样。
   onLoad() {
     this.setData({ presets: 预设列表() });
     this.loadTheme();
     this.读取组件花样();
   },
 
+  // 从本地缓存读组件花样（浮岛/果冻/贴纸/胶囊），默认浮岛光环。
   读取组件花样() {
     let style = 'orbit';
     try { style = wx.getStorageSync('widgetStyle') || 'orbit'; } catch (e) {}
     this.setData({ widgetStyle: style });
   },
 
+  // 换组件花样：写本地缓存并提示，首页的快捷组件下次渲染就用新样式。
   选择组件花样(e) {
     const key = e.currentTarget.dataset.key;
     if (!key) return;
@@ -81,13 +89,16 @@ Page({
     wx.showToast({ title: '已换上新的组件花样', icon: 'none' });
   },
 
+  // 展开/收起主题说明。
   切换说明() {
     haptic.light();
     this.setData({ guideOpen: !this.data.guideOpen });
   },
 
+  // 空函数，用于吞掉弹层遮罩的点击。
   noop() {},
 
+  // 读当前主题：先用本地缓存立刻上屏，再问后端拿最新（含自定义壁纸的 base64 预览），失败就继续用缓存和默认。
   loadTheme() {
     const cached = theme.cachedState();
     if (cached) this.应用当前(cached, false);
@@ -111,6 +122,7 @@ Page({
     });
   },
 
+  // 把一套主题状态应用到本页并同步全局页面外观（导航栏、背景），需要提示时给一次成功震动。
   应用当前(state, 提示) {
     if (!state) return;
     const patch = {
@@ -131,6 +143,7 @@ Page({
     }
   },
 
+  // 点某一套预设皮肤：正在保存或上传时忽略、点当前这套就提示、其余直接保存到后端。
   选择预设(e) {
     if (this.data.saving || this.data.uploading) return;
     const key = e.currentTarget.dataset.key;
@@ -143,6 +156,7 @@ Page({
     this.保存主题(key, '', '');
   },
 
+  // 切换最简/深色壁纸：再点一次同一模式就关掉，回到默认的松林晨雾，行为像个开关。
   切换壁纸模式(e) {
     if (this.data.saving || this.data.uploading) return;
     const key = e.currentTarget.dataset.key;
@@ -152,6 +166,7 @@ Page({
     this.保存主题(this.data.currentKey === key ? 'forest' : key, '', '');
   },
 
+  // 保存主题到后端：成功后把状态写本地缓存、应用到本页并提示；失败保持原状态并提示重试。
   保存主题(key, imageUrl, imageData) {
     this.setData({ saving: true });
     api.updateHomeTheme({ theme: key, imageUrl: imageUrl || '' }).then(res => {
@@ -169,6 +184,7 @@ Page({
     });
   },
 
+  // 壁纸入口的总开关：已有自定义壁纸就直接切回自定义，没有就去选照片。
   壁纸操作() {
     if (this.data.saving || this.data.uploading) return;
     if (this.data.currentKey !== 'custom' && this.data.customPreview && this.data.customImageUrl) {
@@ -179,6 +195,7 @@ Page({
     this.选择照片();
   },
 
+  // 选一张照片（优先用新的 chooseMedia，老基础库回落到 chooseImage），拿到后进入裁剪。
   选择照片() {
     if (this.data.saving || this.data.uploading) return;
     haptic.light();
@@ -208,6 +225,7 @@ Page({
     选图(path => this.openCrop(path));
   },
 
+  // 打开裁剪弹层：按 9:16 的裁剪框和原图比例算出初始缩放与居中位置。
   openCrop(path) {
     if (!path) return;
     const 窗口 = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
@@ -243,6 +261,7 @@ Page({
     });
   },
 
+  // 更新裁剪状态：缩放后的显示尺寸和位移，并夹住边界不露出空白。
   updateCrop(scale, left, top) {
     const baseW = this.data.cropBaseW;
     const baseH = this.data.cropBaseH;
@@ -263,6 +282,7 @@ Page({
     });
   },
 
+  // 裁剪手势起点：两根手指记双指缩放（含缩放锚点），一根手指记拖动。
   cropTouchStart(e) {
     const touches = e.touches || [];
     if (!touches.length) return;
@@ -289,6 +309,7 @@ Page({
     };
   },
 
+  // 裁剪手势移动：双指缩放（1–4 倍）以锚点为中心，单指拖动位移；统一走 updateCrop 做边界夹取。
   cropTouchMove(e) {
     const g = this._手势;
     if (!g) return;
@@ -310,23 +331,28 @@ Page({
     }
   },
 
+  // 手势结束，清掉手势状态。
   cropTouchEnd() {
     this._手势 = null;
   },
 
+  // 取消裁剪并清空裁剪相关状态。
   cancelCrop() {
     this.setData({ cropOpen: false, cropStep: 'adjust', cropSrc: '', cropPreviewSrc: '' });
   },
 
+  // 关掉裁剪重新选一张照片。
   reselectCrop() {
     this.setData({ cropOpen: false, cropStep: 'adjust', cropSrc: '', cropPreviewSrc: '' });
     this.选择照片();
   },
 
+  // 从预览步骤退回调整步骤。
   backToAdjust() {
     this.setData({ cropStep: 'adjust' });
   },
 
+  // 生成裁剪预览：用 canvas 按裁剪框对应的原图区域绘制到 720×1280 输出，成功进预览步骤。
   previewCrop() {
     if (!this.data.cropSrc || !this.data.cropBaseW) return;
     wx.showLoading({ title: '生成预览' });
@@ -382,6 +408,7 @@ Page({
     });
   },
 
+  // 确认使用这张裁剪结果，开始上传壁纸。
   applyCrop() {
     const path = this.data.cropPreviewSrc;
     if (!path) {
@@ -392,6 +419,7 @@ Page({
     this.上传壁纸(path);
   },
 
+  // 上传壁纸并保存成自定义主题：先上传拿地址，再更新主题配置；成功把状态写缓存并上屏，失败回滚预览图。
   上传壁纸(path) {
     const 原预览 = this.data.customPreview;
     this.setData({ uploading: true, customPreview: path });
@@ -425,6 +453,7 @@ Page({
     });
   },
 
+  // 一键恢复默认主题（松林晨雾）。
   恢复默认() {
     if (this.data.saving || this.data.uploading) return;
     haptic.light();

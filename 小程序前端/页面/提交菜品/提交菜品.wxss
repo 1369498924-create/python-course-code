@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「提交菜品」页的样式表，class 与 提交菜品.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 page {
   background:
     radial-gradient(100% 70% at 50% -18%, rgba(255, 253, 243, .95), transparent 58%),
@@ -43,6 +45,8 @@ page {
   color: rgba(255, 255, 255, .82);
 }
 
+
+/* ---- card 相关样式 ---- */
 .card {
   background: #fff;
   border-radius: 24rpx;
@@ -57,6 +61,8 @@ page {
   margin-bottom: 22rpx;
 }
 
+
+/* ---- form 相关样式 ---- */
 .form-note {
   font-size: 22rpx;
   line-height: 1.6;
@@ -86,6 +92,8 @@ page {
   margin-bottom: 0;
 }
 
+
+/* ---- note 相关样式 ---- */
 .note-edit {
   font-size: 21rpx;
   color: #18a48f;
@@ -152,6 +160,8 @@ page {
   margin-top: 8rpx;
 }
 
+
+/* ---- uploading 相关样式 ---- */
 .uploading {
   font-size: 21rpx;
   color: #0f8f7f;
@@ -197,6 +207,8 @@ page {
   color: #8b6400;
 }
 
+
+/* ---- advanced 相关样式 ---- */
 .advanced-toggle {
   display: flex;
   align-items: center;
@@ -258,6 +270,8 @@ page {
   min-width: 0;
 }
 
+
+/* ---- submit 相关样式 ---- */
 .submit-btn {
   margin-top: 12rpx;
   background: linear-gradient(135deg, #18b7a0, #0f8f7f);
@@ -272,6 +286,8 @@ page {
   opacity: .65;
 }
 
+
+/* ---- tip 相关样式 ---- */
 .tip {
   margin-top: 18rpx;
   font-size: 22rpx;
@@ -323,6 +339,8 @@ page {
   color: #0b7d6e;
 }
 
+
+/* ---- resubmit 相关样式 ---- */
 .resubmit-btn {
   margin: 10rpx 0 0;
   padding: 0 18rpx;
@@ -358,6 +376,8 @@ page {
   color: #b33b3b;
 }
 
+
+/* ---- empty 相关样式 ---- */
 .empty-history {
   text-align: center;
   padding: 40rpx 20rpx;
@@ -422,6 +442,8 @@ page {
   border: 1rpx solid rgba(255, 247, 220, .18);
 }
 
+
+/* ---- card 相关样式 ---- */
 .card {
   border: 1rpx solid rgba(28, 143, 125, .1);
   background:

@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「健康评测」页的样式表，class 与 健康评测.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 page {
   background: #f5f8f5;
 }
@@ -11,6 +13,8 @@ page {
   margin: 8rpx 8rpx 24rpx;
 }
 
+
+/* ---- head 相关样式 ---- */
 .head-title {
   display: block;
   font-size: 38rpx;
@@ -25,6 +29,8 @@ page {
   margin-top: 8rpx;
 }
 
+
+/* ---- assess 相关样式 ---- */
 .assess-card {
   background: #fff;
   border-radius: 24rpx;
@@ -76,6 +82,8 @@ page {
   margin-left: 12rpx;
 }
 
+
+/* ---- score 相关样式 ---- */
 .score-num {
   font-size: 52rpx;
   font-weight: 700;
@@ -89,6 +97,8 @@ page {
   margin-left: 4rpx;
 }
 
+
+/* ---- card 相关样式 ---- */
 .card-foot {
   display: flex;
   justify-content: space-between;
@@ -128,6 +138,8 @@ page {
 }
 
 /* ---------- 基础信息 ---------- */
+
+/* ---- base 相关样式 ---- */
 .base-user {
   display: flex;
   align-items: center;
@@ -194,6 +206,8 @@ page {
   line-height: 96rpx;
 }
 
+
+/* ---- btn 相关样式 ---- */
 .btn-ghost {
   background: #fff;
   border: 1rpx solid #f0d6a8;
@@ -207,6 +221,8 @@ page {
   font-weight: 600;
 }
 
+
+/* ---- base 相关样式 ---- */
 .base-hint {
   text-align: center;
   font-size: 22rpx;
@@ -227,6 +243,8 @@ page {
   width: 120rpx;
 }
 
+
+/* ---- progress 相关样式 ---- */
 .progress-bar {
   flex: 1;
   height: 10rpx;
@@ -243,6 +261,8 @@ page {
   transition: width 0.2s;
 }
 
+
+/* ---- test 相关样式 ---- */
 .test-percent {
   font-size: 24rpx;
   color: #bbb;
@@ -305,6 +325,8 @@ page {
   font-size: 24rpx;
 }
 
+
+/* ---- next 相关样式 ---- */
 .next-btn {
   width: 100%;
   height: 96rpx;
@@ -332,6 +354,8 @@ page {
   margin-top: 8rpx;
 }
 
+
+/* ---- card 相关样式 ---- */
 .card {
   background: #fff;
   border-radius: 24rpx;
@@ -360,6 +384,8 @@ page {
   margin-top: 12rpx;
 }
 
+
+/* ---- dim 相关样式 ---- */
 .dim-chip {
   font-size: 22rpx;
   color: #888;
@@ -416,10 +442,14 @@ page {
   padding: 4rpx 18rpx;
 }
 
+
+/* ---- badge 相关样式 ---- */
 .badge-low { background: #4caf50; }
 .badge-mid { background: #ff9800; }
 .badge-high { background: #e53935; }
 
+
+/* ---- risk 相关样式 ---- */
 .risk-bar {
   height: 14rpx;
   background: #f1f1f1;
@@ -432,10 +462,14 @@ page {
   border-radius: 10rpx;
 }
 
+
+/* ---- fill 相关样式 ---- */
 .fill-low { background: #66bb6a; }
 .fill-mid { background: #ffb74d; }
 .fill-high { background: #ef5350; }
 
+
+/* ---- risk 相关样式 ---- */
 .risk-scale {
   display: flex;
   justify-content: space-between;
@@ -469,10 +503,14 @@ page {
   margin-right: 12rpx;
 }
 
+
+/* ---- dot 相关样式 ---- */
 .dot-low { background: #66bb6a; }
 .dot-mid { background: #ffb74d; }
 .dot-high { background: #ef5350; }
 
+
+/* ---- problem 相关样式 ---- */
 .problem-tip {
   font-size: 26rpx;
   color: #666;
@@ -499,6 +537,8 @@ page {
   font-size: 30rpx;
 }
 
+
+/* ---- back 相关样式 ---- */
 .back-link {
   text-align: center;
   font-size: 24rpx;
@@ -534,6 +574,8 @@ page {
   margin-bottom: 24rpx;
 }
 
+
+/* ---- history 相关样式 ---- */
 .history-list {
   max-height: 560rpx;
 }
@@ -560,6 +602,8 @@ page {
   color: #666;
 }
 
+
+/* ---- modal 相关样式 ---- */
 .modal-close {
   margin-top: 28rpx;
   background: #ffbf4d;
@@ -633,6 +677,8 @@ page {
   pointer-events: none;
 }
 
+
+/* ---- head 相关样式 ---- */
 .head-title {
   position: relative;
   z-index: 1;
@@ -655,6 +701,8 @@ page {
   color: rgba(255, 250, 235, .7);
 }
 
+
+/* ---- assess 相关样式 ---- */
 .assess-card {
   position: relative;
   overflow: hidden;
@@ -710,6 +758,8 @@ page {
 }
 
 .score-num,
+
+/* ---- score 相关样式 ---- */
 .score-unit {
   color: #1f9475;
 }
@@ -785,6 +835,8 @@ page {
 }
 
 /* 答题 */
+
+/* ---- test 相关样式 ---- */
 .test-page {
   padding-top: 18rpx;
 }
@@ -793,6 +845,8 @@ page {
   margin: 4rpx 4rpx 26rpx;
 }
 
+
+/* ---- progress 相关样式 ---- */
 .progress-bar {
   height: 12rpx;
   background: rgba(47, 84, 58, .08);
@@ -804,6 +858,8 @@ page {
   box-shadow: 0 0 12rpx rgba(198, 163, 92, .25);
 }
 
+
+/* ---- q 相关样式 ---- */
 .q-title {
   position: relative;
   padding: 34rpx 32rpx;
@@ -842,6 +898,8 @@ page {
 }
 
 /* 结果 */
+
+/* ---- result 相关样式 ---- */
 .result-head {
   position: relative;
   overflow: hidden;
@@ -879,6 +937,8 @@ page {
 }
 
 .card,
+
+/* ---- summary 相关样式 ---- */
 .summary-box {
   border-radius: 28rpx;
   border: 1rpx solid rgba(53, 88, 62, .1);
@@ -911,6 +971,8 @@ page {
   box-shadow: 0 0 10rpx rgba(199, 165, 94, .18);
 }
 
+
+/* ---- dim 相关样式 ---- */
 .dim-chip {
   background: #f4f1e6;
   color: #6d7b6f;

@@ -13,12 +13,14 @@ router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 
 def _区间(days: int) -> tuple[str, str]:
+    """按“最近 N 天（含今天）”算出起止日期字符串，供 SQL 的 BETWEEN 使用。"""
     end = date.fromisoformat(today_str())
     start = end - timedelta(days=days - 1)
     return start.isoformat(), end.isoformat()
 
 
 def _汇总(user_id: int, days: int) -> dict:
+    """报告核心：按天聚合 三餐记录 的热量/蛋白/碳水/脂肪/纤维/钠，算出总量与日均，统计有多少天热量落在目标 ±15% 内，再按超热量、蛋白不足、纤维不足、钠偏高、记录天数不足五项扣分得出 45~100 的健康分，并生成对应的中文建议。"""
     start, end = _区间(days)
     data = rows("""
         SELECT meal_date,
@@ -86,21 +88,25 @@ def _汇总(user_id: int, days: int) -> dict:
 
 @router.get("/daily")
 def daily(user_id: int = Depends(current_user_id)):
+    """日报：统计区间为 1 天。"""
     return {"data": _汇总(user_id, 1)}
 
 
 @router.get("/weekly")
 def weekly(user_id: int = Depends(current_user_id)):
+    """周报：统计区间为 7 天。"""
     return {"data": _汇总(user_id, 7)}
 
 
 @router.get("/monthly")
 def monthly(user_id: int = Depends(current_user_id)):
+    """月报：统计区间为 30 天。"""
     return {"data": _汇总(user_id, 30)}
 
 
 @router.get("/share-text")
 def share_text(period: str = "weekly", user_id: int = Depends(current_user_id)):
+    """生成可分享的一句话文案：按 period（daily/weekly/monthly）取对应区间，把记录天数、日均热量、蛋白和健康分拼成一段中文，前端直接拿去发社区或复制。"""
     days = 30 if period == "monthly" else (1 if period == "daily" else 7)
     data = _汇总(user_id, days)
     label = "月" if days == 30 else ("日" if days == 1 else "周")

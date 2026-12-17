@@ -1,3 +1,6 @@
+// 【模块职责】职责：一对一聊天：文字/表情/图片/语音/文件/定位/菜品/社区帖子八类消息，外加聊天背景与好友备注。
+// 上游：消息中心会话列表、社区作者私信按钮、同学主页私信、消息中心粉丝列表。
+// 下游：getChatWith（会话与对方关系/配额）、sendMessage、uploadMessageImage / uploadMessageVoice / uploadMessageFile、transcribeVoice（语音转文字）、followUser、setFriendRemark、getDishThumbs（菜品气泡图）；图片与背景存本地缓存，消息落到私信表。
 const api = require('../../接口/接口请求.js');
 const haptic = require('../../功能实现/轻震动.js');
 const 菜品缩略图 = require('../../功能实现/菜品缩略图.js');
@@ -7,12 +10,14 @@ const 菜品缩略图 = require('../../功能实现/菜品缩略图.js');
 let 语音插件 = null;
 try { 语音插件 = requirePlugin('WechatSI'); } catch (e) { 语音插件 = null; }
 
+// 把后端返回的相对地址（图片/语音/文件/菜品图）拼成完整地址。
 function 图片全地址(url) {
   if (!url) return '';
   if (url.indexOf('http') === 0) return url;
   return getApp().globalData.baseUrl.replace(/\/api$/, '') + url;
 }
 
+// 统一从后端错误体里取中文提示，取不到就给“发送失败”。
 function 错误文案(res) {
   if (!res) return '发送失败';
   return res.detail || res.message || '发送失败';
@@ -138,6 +143,7 @@ Page({
     ]
   },
 
+  // 进页面：取对方 id 和昵称，初始化聊天背景和语音，需要发消息才加载；从会话列表带 editRemark=1 进来时记一下，加载完自动弹备注框。
   onLoad(options) {
     const peerId = Number(options.peerId) || 0;
     const peerName = options.name ? decodeURIComponent(options.name) : '私信';
@@ -150,6 +156,7 @@ Page({
     if (peerId) this.load();
   },
 
+  // 每次显示启动 5 秒轮询；如果是从选菜页返回，把全局变量里的待发送菜品真正发出去。
   onShow() {
     if (this.data.missingPeer) return;
     this.startPoll();
@@ -161,10 +168,12 @@ Page({
     }
   },
 
+  // 页面隐藏时停掉轮询。
   onHide() {
     this.stopPoll();
   },
 
+  // 页面卸载时停轮询、停播放、停录音，避免麦克风和音频一直占用。
   onUnload() {
     this.stopPoll();
     this.停止播放();
@@ -174,6 +183,7 @@ Page({
     }
   },
 
+  // 初始化两条录音链路：普通录音（只用 RecorderManager，录音上传后端转写）和同声传译（有插件时用）。重进页面要先解绑旧回调，否则同一条语音会被处理多次；回调必须用 onStart(fn) 形式注册，写成赋值在某些真机上不会触发。
   初始化语音() {
     try {
       this.普通录音 = wx.getRecorderManager();
@@ -235,6 +245,7 @@ Page({
     this.timer = setInterval(() => this.load(true), 5000);
   },
 
+  // 停掉轮询定时器。
   stopPoll() {
     if (this.timer) {
       clearInterval(this.timer);
@@ -242,6 +253,7 @@ Page({
     }
   },
 
+  // 加载会话：解析每条消息的附件与各种完整地址；消息没变化时不做整批 setData（地图气泡会跟着重绘来回跳）；顺便刷新对方备注/昵称、是否可发消息、已发条数与各类发送配额。
   load(silent) {
     if (!this.data.peerId) {
       this.setData({ loading: false, missingPeer: true });
@@ -313,10 +325,12 @@ Page({
     });
   },
 
+  // 输入框内容同步。
   输入(e) {
     this.setData({ input: e.detail.value });
   },
 
+  // 发文本：空内容不发，未关注先拦下，发出前先清空输入框（失败会回填）。
   发送() {
     const content = (this.data.input || '').trim();
     if (!content) return;
@@ -396,10 +410,12 @@ Page({
     this.设置语音模式('text');
   },
 
+  // 切到“发语音”模式：录完直接发语音消息，不转文字。
   切换发语音() {
     this.设置语音模式('send');
   },
 
+  // 设置语音模式（text 转文字 / send 发语音）：再点同一模式等于关掉；切过去时顺手确认一次录音权限。
   设置语音模式(action) {
     if (this.data.recording) this.结束录音();
     const 同一个 = this.data.voiceMode && this.data.voiceAction === action;
@@ -412,6 +428,7 @@ Page({
     if (!同一个 && this._录音权限 !== true) this.确认录音权限(() => {});
   },
 
+  // 语音按钮的默认行为：进入语音转文字模式。
   切换语音() {
     this.设置语音模式('text');
   },
@@ -450,6 +467,7 @@ Page({
     });
   },
 
+  // 麦克风权限三段处理：已允许直接放行；曾拒绝就弹窗引导去设置；从没问过就 wx.authorize 申请。
   确认录音权限(通过) {
     wx.getSetting({
       success: res => {
@@ -494,6 +512,7 @@ Page({
     });
   },
 
+  // 真正开始录音：手指已经松开就不启动（否则会一直录下去）；用 RecorderManager 录 mp3，再由后端语音接口转写，不依赖同声传译插件是否授权。
   启动录音() {
     // 授权弹窗/异步回调回来时手指可能已经松开，这时不要启动，否则会一直录下去
     if (!this._按压中) {
@@ -521,6 +540,7 @@ Page({
     }
   },
 
+  // 松手结束录音：切到“识别中”，并起一个 18 秒兜底定时器（部分机型不回调 onStop，不能让页面一直卡住）。
   结束录音() {
     this._按压中 = false;
     if (!this._录音中 && !this.data.recording) return;
@@ -582,6 +602,7 @@ Page({
     this._发送语音文件(tempFilePath);
   },
 
+  // 上传音频文件，拿到地址后按语音消息发送。
   _发送语音文件(tempFilePath) {
     api.uploadMessageVoice(tempFilePath).then(up => {
       if (!up || !up.url) {
@@ -618,6 +639,7 @@ Page({
     audio.play();
   },
 
+  // 停止并销毁当前正在播放的语音。
   停止播放() {
     if (this.当前语音) {
       try {
@@ -628,6 +650,7 @@ Page({
     }
   },
 
+  // 点表情直接作为一条表情消息发送，并收起表情面板。
   发表情(e) {
     const emoji = e.currentTarget.dataset.emoji || '';
     if (!emoji) return;
@@ -782,6 +805,7 @@ Page({
     });
   },
 
+  // 打开微信地图选点，选好把地点名、地址、经纬度打包成定位消息发出。
   打开地图选点(当前位置) {
     const 选项 = {
       success: loc => {
@@ -825,6 +849,7 @@ Page({
     wx.navigateTo({ url: '/页面/选择菜品/选择菜品' });
   },
 
+  // 把菜品打包成菜品消息（名称、大类、六项营养、图片、价格、窗口）发出。
   发送菜品(dish) {
     if (!dish) return;
     this.发送内容(JSON.stringify({
@@ -853,6 +878,7 @@ Page({
     this.下载并处理文件(e, false);
   },
 
+  // 下载并处理文件的统一逻辑：能预览就 openDocument，不能预览或预览失败就转发文件，下载失败给复制链接的兜底。
   下载并处理文件(e, 尝试预览) {
     const url = e.currentTarget.dataset.url;
     const name = e.currentTarget.dataset.name || '文件';
@@ -902,6 +928,7 @@ Page({
     });
   },
 
+  // 用 shareFileMessage 把文件转发到微信聊天；不支持时退回复制下载链接。
   转发文件到微信(filePath, name, url) {
     if (wx.shareFileMessage) {
       wx.showLoading({ title: '准备转发' });
@@ -919,6 +946,7 @@ Page({
     this.复制文件链接({ currentTarget: { dataset: { url } } });
   },
 
+  // 复制文件的下载地址，方便到浏览器里打开。
   复制文件链接(e) {
     const url = e && e.currentTarget && e.currentTarget.dataset ? e.currentTarget.dataset.url : '';
     if (!url) {
@@ -944,6 +972,7 @@ Page({
     wx.openLocation({ latitude: lat, longitude: lng, name, address, scale: 18 });
   },
 
+  // 点菜品卡片弹出这道菜的热量、蛋白、碳水、脂肪、纤维、钠、窗口和参考价。
   查看菜品(e) {
     const name = e.currentTarget.dataset.name || '菜品';
     const calories = e.currentTarget.dataset.calories || 0;
@@ -996,6 +1025,7 @@ Page({
     this.setData({ messages });
   },
 
+  // 从私信里的帖子卡片跳到社区，并把目标帖子 id 放进 globalData（switchTab 不能带参数）。
   打开帖子(e) {
     const postId = Number(e.currentTarget.dataset.postid);
     if (!postId) {
@@ -1014,6 +1044,7 @@ Page({
     this.应用聊天背景(当前 || 'preset:cream');
   },
 
+  // 解析背景值（preset:预设 / custom:本地图）并应用到当前会话；自定义图丢了就退回奶油白。
   应用聊天背景(value) {
     let key = 'cream';
     let image = '';
@@ -1032,25 +1063,30 @@ Page({
     });
   },
 
+  // 打开聊天背景面板（先结束录音、收起表情和语音面板）。
   打开聊天背景() {
     if (this.data.recording) this.结束录音();
     this.setData({ showPanel: false, voiceMode: false, showBgPanel: true });
   },
 
+  // 关闭聊天背景面板。
   关闭聊天背景() {
     this.setData({ showBgPanel: false });
   },
 
+  // 选一套系统预设背景。
   选系统背景(e) {
     const key = e.currentTarget.dataset.key;
     if (!key) return;
     this.设置聊天背景('preset:' + key);
   },
 
+  // 恢复成奶油白。
   恢复默认背景() {
     this.设置聊天背景('preset:cream');
   },
 
+  // 选一张自定义背景图：先复制到本地用户目录再记录（临时路径会被系统清掉），失败就用临时路径；相册隐私协议没配时给明确说明。
   选择自定义背景() {
     wx.chooseMedia({
       count: 1,
@@ -1094,6 +1130,7 @@ Page({
     });
   },
 
+  // 保存背景设置：按对方 id 写进本地缓存表，立刻应用并提示。
   设置聊天背景(value) {
     let 背景表 = {};
     try { 背景表 = wx.getStorageSync(聊天背景存储键) || {}; } catch (e) { 背景表 = {}; }
@@ -1117,6 +1154,7 @@ Page({
     });
   },
 
+  // 保存图片：如果是 http 地址先下载再保存；没有相册权限或隐私协议未配置时分别给出对应引导。
   保存图片到相册(url) {
     const 写入相册 = filePath => {
       wx.saveImageToPhotosAlbum({
@@ -1168,6 +1206,7 @@ Page({
     写入相册(url);
   },
 
+  // 全屏预览聊天图片。
   预览图片(e) {
     const url = e.currentTarget.dataset.url;
     if (!url) return;
@@ -1180,6 +1219,7 @@ Page({
     this.缓存聊天图片(url);
   },
 
+  // 把加载失败的远程图片用 request 拉成二进制写到本地临时文件，再换成本地路径显示；同一张图不重复下载。
   缓存聊天图片(url) {
     if (!url || url.indexOf('http') !== 0) return;
     this.图片本地缓存 = this.图片本地缓存 || {};
@@ -1245,14 +1285,17 @@ Page({
     });
   },
 
+  // 关闭备注框并清空输入。
   取消备注() {
     this.setData({ showRemark: false, remarkInput: '' });
   },
 
+  // 备注输入同步。
   输入备注(e) {
     this.setData({ remarkInput: e.detail.value });
   },
 
+  // 保存备注：最多 50 字，留空等于恢复对方真实昵称；保存后标题栏和头像首字一起更新。
   保存备注() {
     const remark = String(this.data.remarkInput || '').trim();
     if (remark.length > 50) {
@@ -1296,6 +1339,7 @@ Page({
     });
   },
 
+  // 进对方的同学主页。
   查看主页() {
     if (!this.data.peerId) return;
     wx.navigateTo({ url: `/页面/同学主页/同学主页?id=${this.data.peerId}` });

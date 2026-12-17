@@ -77,6 +77,7 @@ def 标准份克(name: str = "", kind: str = "") -> int:
 
 
 def 是整禽(name: str = "") -> bool:
+    """判断菜名是不是整只的鸡、鸭、鱼、肘子这类按只计量的菜，决定用整只克重还是标准份克重。"""
     name = (name or "").strip()
     if name in 整禽类:
         return True

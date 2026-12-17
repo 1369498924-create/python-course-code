@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「健康档案」页的样式表，class 与 健康档案.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 /* 身体数据模块样式（内联，避免中文 @import 编译失败） */
 /* 身体数据模块样式：跟着「我的」页面一起用 */
 .body-head {
@@ -18,6 +20,8 @@
   line-height: 1.6;
 }
 
+
+/* ---- form 相关样式 ---- */
 .form-row {
   display: flex;
   align-items: center;
@@ -39,6 +43,8 @@
   color: #333;
 }
 
+
+/* ---- option 相关样式 ---- */
 .option-row {
   flex: 1;
   display: flex;
@@ -61,6 +67,8 @@
   font-weight: 600;
 }
 
+
+/* ---- body 相关样式 ---- */
 .body-save {
   margin-top: 28rpx;
   width: 100%;
@@ -88,6 +96,8 @@
 }
 
 /* BMR / TDEE 四宫格 */
+
+/* ---- metab 相关样式 ---- */
 .metab-card {
   display: flex;
   margin-top: 20rpx;
@@ -128,6 +138,8 @@
 }
 
 /* 疾病选项说明 + 身材行 */
+
+/* ---- form 相关样式 ---- */
 .form-tip {
   font-size: 20rpx;
   color: #999;
@@ -156,6 +168,8 @@
 /* 独立功能模块样式：身体数据 */
 
 /* 个人信息卡 */
+
+/* ---- user 相关样式 ---- */
 .user-card {
   display: flex;
   align-items: center;
@@ -196,6 +210,8 @@
   padding: 4rpx 0 8rpx;
 }
 
+
+/* ---- user 相关样式 ---- */
 .user-info {
   flex: 1;
   min-width: 0;
@@ -230,6 +246,8 @@
   flex-shrink: 0;
 }
 
+
+/* ---- sub 相关样式 ---- */
 .sub {
   font-size: 24rpx;
   color: #999;
@@ -275,6 +293,8 @@
   margin-top: 10rpx;
 }
 
+
+/* ---- target 相关样式 ---- */
 .target-grid {
   display: flex;
   background: #f7faf7;
@@ -316,6 +336,8 @@
 }
 
 /* 营养测评 */
+
+/* ---- assess 相关样式 ---- */
 .assess-latest {
   display: flex;
   align-items: center;
@@ -415,6 +437,8 @@
 }
 
 /* 运动数据 */
+
+/* ---- ex 相关样式 ---- */
 .ex-grid {
   display: flex;
 }
@@ -439,6 +463,8 @@
 }
 
 /* 社交数据 */
+
+/* ---- social 相关样式 ---- */
 .social-grid {
   display: flex;
 }
@@ -463,6 +489,8 @@
 }
 
 /* 每日餐费预算入口 */
+
+/* ---- budget 相关样式 ---- */
 .budget-link {
   display: flex;
   justify-content: space-between;
@@ -480,6 +508,8 @@
 }
 
 /* 退出登录 */
+
+/* ---- logout 相关样式 ---- */
 .logout {
   text-align: center;
   color: #999;
@@ -507,6 +537,8 @@
   font-size: 24rpx;
 }
 
+
+/* ---- badge 相关样式 ---- */
 .badge-own-card {
   background: linear-gradient(145deg, #fbf8ec 0%, #ffffff 62%);
   border: 1rpx solid rgba(212, 179, 91, 0.22);
@@ -760,6 +792,8 @@
   50% { box-shadow: 0 16rpx 34rpx rgba(150, 111, 23, 0.36), 0 0 0 9rpx rgba(255, 237, 171, 0.35); }
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-card {
   padding-bottom: 10rpx;
 }
@@ -779,6 +813,8 @@
   color: #9a9a9a;
 }
 
+
+/* ---- privacy 相关样式 ---- */
 .privacy-toggle {
   display: flex;
   align-items: center;
@@ -800,6 +836,8 @@
   transform-origin: right center;
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-stats {
   display: flex;
   margin: 8rpx 0 18rpx;
@@ -832,6 +870,8 @@
   color: #8a8a8a;
 }
 
+
+/* ---- privacy 相关样式 ---- */
 .privacy-note {
   margin-bottom: 8rpx;
   padding: 16rpx 20rpx;
@@ -847,6 +887,8 @@
   color: #2f7d53;
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-list {
   margin-top: 6rpx;
 }
@@ -915,6 +957,8 @@
 }
 
 /* 修改昵称弹层（层级必须高于自定义 tabBar 的 1200，否则底部按钮会盖住输入框） */
+
+/* ---- nick 相关样式 ---- */
 .nick-mask {
   position: fixed;
   left: 0;
@@ -995,6 +1039,8 @@
 /* ============================================================
    我的页视觉层：个人主页深绿主视觉 + 徽章金 + 访客纸卡
    ============================================================ */
+
+/* ---- section 相关样式 ---- */
 .section-title {
   display: flex;
   align-items: center;
@@ -1014,6 +1060,8 @@
   background: linear-gradient(180deg, #76bd84, #c4a154);
 }
 
+
+/* ---- head 相关样式 ---- */
 .head-action {
   padding: 6rpx 16rpx;
   border-radius: 999rpx;
@@ -1051,6 +1099,8 @@
     0 0 0 48rpx rgba(255, 255, 255, 0.025);
 }
 
+
+/* ---- avatar 相关样式 ---- */
 .avatar-wrap {
   position: relative;
   z-index: 2;
@@ -1087,6 +1137,8 @@
   backdrop-filter: blur(4rpx);
 }
 
+
+/* ---- user 相关样式 ---- */
 .user-info {
   position: relative;
   z-index: 2;
@@ -1113,6 +1165,8 @@
   backdrop-filter: blur(4rpx);
 }
 
+
+/* ---- sub 相关样式 ---- */
 .sub {
   margin-top: 8rpx;
   color: rgba(228, 243, 226, 0.72);
@@ -1175,6 +1229,8 @@
   box-shadow: 0 8rpx 18rpx rgba(141, 107, 25, 0.1);
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-card {
   padding-bottom: 8rpx;
   border-radius: 30rpx;
@@ -1188,6 +1244,8 @@
   color: #9aa79d;
 }
 
+
+/* ---- privacy 相关样式 ---- */
 .privacy-label {
   color: #89978c;
 }
@@ -1196,6 +1254,8 @@
   color: #2b8d57;
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-stats {
   margin: 12rpx 0 18rpx;
   padding: 22rpx 0;
@@ -1217,6 +1277,8 @@
   font-size: 20rpx;
 }
 
+
+/* ---- privacy 相关样式 ---- */
 .privacy-note {
   border-radius: 16rpx;
   background: #f7f8f2;
@@ -1230,6 +1292,8 @@
   border-color: rgba(47, 125, 83, 0.1);
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-row {
   padding: 20rpx 4rpx;
   border-bottom: 1rpx dashed rgba(67, 112, 77, 0.12);
@@ -1253,6 +1317,8 @@
   font-weight: 600;
 }
 
+
+/* ---- nick 相关样式 ---- */
 .nick-sheet {
   border-radius: 32rpx 32rpx 0 0;
   background:
@@ -1287,6 +1353,8 @@
 /* ============================================================
    高级感精修：个人主页主视觉与香槟金细节
    ============================================================ */
+
+/* ---- user 相关样式 ---- */
 .user-card {
   padding: 34rpx 30rpx;
   border-radius: 26rpx;
@@ -1326,6 +1394,8 @@
   letter-spacing: 1rpx;
 }
 
+
+/* ---- nick 相关样式 ---- */
 .nick {
   font-family: 'Songti SC', 'STSong', Georgia, serif;
   font-size: 36rpx;
@@ -1339,6 +1409,8 @@
   letter-spacing: 0.3rpx;
 }
 
+
+/* ---- sub 相关样式 ---- */
 .sub {
   color: rgba(231, 244, 226, 0.62);
   font-size: 20rpx;
@@ -1363,6 +1435,8 @@
   background: linear-gradient(180deg, #2f7c4b, #c7a55e);
 }
 
+
+/* ---- head 相关样式 ---- */
 .head-action {
   border-radius: 8rpx;
   padding: 6rpx 13rpx;
@@ -1391,6 +1465,8 @@
   background: linear-gradient(145deg, #fffdf3, #f7efd5);
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-card {
   border-radius: 24rpx;
   border-color: rgba(45, 83, 55, 0.1);
@@ -1423,6 +1499,8 @@
     0 4rpx 10rpx rgba(29, 73, 43, 0.1);
 }
 
+
+/* ---- nick 相关样式 ---- */
 .nick-sheet {
   border-radius: 26rpx 26rpx 0 0;
   border: 1rpx solid rgba(233, 218, 177, 0.35);
@@ -1446,6 +1524,8 @@
 /* ============================================================
    紧凑排版：个人信息、徽章、访客一屏更聚焦
    ============================================================ */
+
+/* ---- user 相关样式 ---- */
 .user-card {
   padding: 22rpx 24rpx;
   border-radius: 22rpx;
@@ -1479,6 +1559,8 @@
   letter-spacing: 0.6rpx;
 }
 
+
+/* ---- nick 相关样式 ---- */
 .nick {
   font-size: 32rpx;
   letter-spacing: 0.8rpx;
@@ -1489,6 +1571,8 @@
   font-size: 20rpx;
 }
 
+
+/* ---- sub 相关样式 ---- */
 .sub {
   margin-top: 2rpx;
   font-size: 18rpx;
@@ -1516,6 +1600,8 @@
   margin-right: 10rpx;
 }
 
+
+/* ---- head 相关样式 ---- */
 .head-action {
   padding: 5rpx 11rpx;
   font-size: 20rpx;
@@ -1608,6 +1694,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-head {
   margin-bottom: 8rpx;
 }
@@ -1617,6 +1705,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- privacy 相关样式 ---- */
 .privacy-toggle {
   padding: 4rpx 10rpx;
 }
@@ -1625,6 +1715,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- visitor 相关样式 ---- */
 .visitor-stats {
   margin: 6rpx 0 10rpx;
   padding: 13rpx 0;
@@ -1640,6 +1732,8 @@
   font-size: 18rpx;
 }
 
+
+/* ---- privacy 相关样式 ---- */
 .privacy-note {
   padding: 10rpx 14rpx;
   border-radius: 10rpx;
@@ -1674,6 +1768,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- nick 相关样式 ---- */
 .nick-sheet {
   border-radius: 22rpx 22rpx 0 0;
 }
@@ -1691,6 +1787,8 @@
   width: 100%;
 }
 
+
+/* ---- settings 相关样式 ---- */
 .settings-entry {
   display: flex;
   align-items: center;
@@ -1773,6 +1871,8 @@
 }
 
 /* 头像也是可点入口：按下缩一圈，松手回弹 */
+
+/* ---- avatar 相关样式 ---- */
 .avatar-wrap {
   transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.3, 1.15);
 }
@@ -1782,6 +1882,8 @@
 }
 
 /* 自定义底部导航悬浮，主 Tab 页留出按压区，避免最后一张卡被遮住 */
+
+/* ---- container 相关样式 ---- */
 .container { padding-bottom: calc(290rpx + env(safe-area-inset-bottom)); }
 
 /* 访客隐私说明 */
@@ -1909,6 +2011,8 @@
 .visitor-masked-desc { margin-top: 5rpx; font-size: 21rpx; line-height: 1.55; color: #6c806e; }
 
 /* 我的主页头部：加大头像与名字区，支持自己的壁纸 */
+
+/* ---- user 相关样式 ---- */
 .user-card {
   position: relative;
   display: block !important;

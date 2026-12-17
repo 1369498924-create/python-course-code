@@ -1,3 +1,5 @@
+/* 样式说明：本文件是「食堂菜单」页的样式表，class 与 食堂菜单.wxml 一一对应；
+   配色、圆角、阴影和按压动效统一走主题变量与 btn-3d / tap-press 这些公共类，单页不重复定义。 */
 .budget-strip {
   display: flex;
   justify-content: space-between;
@@ -39,6 +41,8 @@
   color: #555;
 }
 
+
+/* ---- arrow 相关样式 ---- */
 .arrow {
   margin-left: 6rpx;
 }
@@ -70,6 +74,8 @@
   font-size: 26rpx;
 }
 
+
+/* ---- suggest 相关样式 ---- */
 .suggest-list {
   background: #fff;
   border-radius: 16rpx;
@@ -101,6 +107,8 @@
 }
 
 /* 按档案筛选 */
+
+/* ---- scope 相关样式 ---- */
 .scope-card {
   display: flex;
   align-items: center;
@@ -150,6 +158,8 @@
   color: #fff;
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-chips {
   display: flex;
   flex-wrap: wrap;
@@ -166,6 +176,8 @@
 }
 
 /* 价格区间 */
+
+/* ---- price 相关样式 ---- */
 .price-grid {
   display: flex;
   flex-wrap: wrap;
@@ -198,6 +210,8 @@
   opacity: 0.6;
 }
 
+
+/* ---- list 相关样式 ---- */
 .list-head {
   display: flex;
   align-items: center;
@@ -221,6 +235,8 @@
   font-size: 22rpx;
 }
 
+
+/* ---- pager 相关样式 ---- */
 .pager {
   display: flex;
   align-items: center;
@@ -248,6 +264,8 @@
   color: #888;
 }
 
+
+/* ---- collapse 相关样式 ---- */
 .collapse-line {
   text-align: center;
   font-size: 22rpx;
@@ -294,6 +312,8 @@
 }
 
 /* 分类区（照“精选辅食”那种圆图标分法） */
+
+/* ---- cat 相关样式 ---- */
 .cat-head {
   display: flex;
   align-items: center;
@@ -374,6 +394,8 @@
   margin-top: 2rpx;
 }
 
+
+/* ---- tag 相关样式 ---- */
 .tag-grid {
   display: flex;
   flex-wrap: wrap;
@@ -412,6 +434,8 @@
 
 /* 特殊人群 / 过敏原筛选 */
 .special-grid,
+
+/* ---- allergen 相关样式 ---- */
 .allergen-grid {
   display: flex;
   flex-wrap: wrap;
@@ -430,6 +454,8 @@
   color: #555;
 }
 
+
+/* ---- special 相关样式 ---- */
 .special-pill.active {
   background: #e8f5e9;
   color: #2e7d32;
@@ -464,6 +490,8 @@
   opacity: 0.6;
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-note {
   font-size: 21rpx;
   color: #aaa;
@@ -501,6 +529,8 @@
   margin-top: 10rpx;
 }
 
+
+/* ---- allergy 相关样式 ---- */
 .allergy-note {
   margin-top: 12rpx;
   padding: 12rpx 16rpx;
@@ -587,6 +617,8 @@
   font-weight: 600;
 }
 
+
+/* ---- expand 相关样式 ---- */
 .expand-arrow {
   font-size: 20rpx;
   color: #999;
@@ -629,6 +661,8 @@
   margin-top: 4rpx;
 }
 
+
+/* ---- dish 相关样式 ---- */
 .dish-tags {
   display: flex;
   flex-wrap: wrap;
@@ -663,6 +697,8 @@
 /* ============================================================
    菜单页视觉层：森林绿 + 暖米金 + 纸感卡片
    ============================================================ */
+
+/* ---- budget 相关样式 ---- */
 .budget-strip {
   position: relative;
   overflow: hidden;
@@ -720,6 +756,8 @@
   color: #96742f;
 }
 
+
+/* ---- search 相关样式 ---- */
 .search-bar {
   padding: 8rpx;
   border-radius: 999rpx;
@@ -752,6 +790,8 @@
     inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
 }
 
+
+/* ---- suggest 相关样式 ---- */
 .suggest-list {
   margin-top: 12rpx;
   border-radius: 22rpx;
@@ -773,6 +813,8 @@
   color: #9aab9e;
 }
 
+
+/* ---- cat 相关样式 ---- */
 .cat-head {
   margin: 12rpx 4rpx 16rpx;
 }
@@ -795,6 +837,8 @@
   background: linear-gradient(180deg, #76bd84, #c4a154);
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-state {
   padding: 5rpx 16rpx;
   border-radius: 999rpx;
@@ -854,6 +898,8 @@
 .price-pill,
 .tag-pill,
 .special-pill,
+
+/* ---- allergen 相关样式 ---- */
 .allergen-pill {
   min-height: 56rpx;
   padding: 8rpx 18rpx;
@@ -888,6 +934,8 @@
   opacity: 0.65;
 }
 
+
+/* ---- scope 相关样式 ---- */
 .scope-card {
   margin-bottom: 14rpx;
   padding: 22rpx 24rpx;
@@ -908,6 +956,8 @@
   box-shadow: 0 4rpx 10rpx rgba(44, 128, 68, 0.2);
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-chip {
   padding: 5rpx 16rpx;
   border-radius: 999rpx;
@@ -947,6 +997,8 @@
   letter-spacing: 0.3rpx;
 }
 
+
+/* ---- kind 相关样式 ---- */
 .kind-badge {
   background: #edf7ee;
   color: #2b7b40;
@@ -987,6 +1039,8 @@
 }
 
 .nutri-note,
+
+/* ---- filter 相关样式 ---- */
 .filter-note {
   color: #a2ada4;
 }
@@ -1006,6 +1060,8 @@
   color: #829086;
 }
 
+
+/* ---- expand 相关样式 ---- */
 .expand-line {
   margin: 8rpx 0 26rpx;
   padding: 24rpx 0;
@@ -1051,6 +1107,8 @@
 /* ============================================================
    高级感精修：餐厅菜单式排版与香槟金细线
    ============================================================ */
+
+/* ---- budget 相关样式 ---- */
 .budget-strip {
   padding: 26rpx 28rpx;
   border-radius: 24rpx;
@@ -1084,6 +1142,8 @@
   border-color: rgba(183, 146, 58, 0.2);
 }
 
+
+/* ---- search 相关样式 ---- */
 .search-bar {
   padding: 7rpx;
   border-radius: 14rpx;
@@ -1113,6 +1173,8 @@
     inset 0 1rpx 0 rgba(255, 248, 218, 0.2);
 }
 
+
+/* ---- suggest 相关样式 ---- */
 .suggest-list {
   border-radius: 16rpx;
   border-color: rgba(53, 91, 63, 0.09);
@@ -1123,6 +1185,8 @@
   padding: 17rpx 24rpx;
 }
 
+
+/* ---- cat 相关样式 ---- */
 .cat-head {
   margin: 14rpx 2rpx 16rpx;
 }
@@ -1139,6 +1203,8 @@
   background: linear-gradient(180deg, #2f7c4b, #c7a55e);
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-state {
   border-radius: 8rpx;
   padding: 5rpx 13rpx;
@@ -1201,6 +1267,8 @@
 .price-pill,
 .tag-pill,
 .special-pill,
+
+/* ---- allergen 相关样式 ---- */
 .allergen-pill {
   min-height: 54rpx;
   padding: 8rpx 17rpx;
@@ -1231,6 +1299,8 @@
   background: linear-gradient(135deg, #2f7c4b, #205f3c);
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-chip {
   border-radius: 8rpx;
   background: #fbf4df;
@@ -1259,6 +1329,8 @@
   letter-spacing: 0.4rpx;
 }
 
+
+/* ---- kind 相关样式 ---- */
 .kind-badge {
   border-radius: 6rpx;
   padding: 3rpx 10rpx;
@@ -1273,6 +1345,8 @@
   border-top-color: rgba(183, 146, 58, 0.16);
 }
 
+
+/* ---- nutri 相关样式 ---- */
 .nutri-val {
   font-family: Georgia, 'Times New Roman', 'Songti SC', serif;
 }
@@ -1300,6 +1374,8 @@
 /* ============================================================
    紧凑筛选：让菜品列表更早出现在一屏内
    ============================================================ */
+
+/* ---- budget 相关样式 ---- */
 .budget-strip {
   padding: 18rpx 22rpx;
   margin-bottom: 14rpx;
@@ -1320,6 +1396,8 @@
   font-size: 20rpx;
 }
 
+
+/* ---- search 相关样式 ---- */
 .search-wrap {
   margin-bottom: 14rpx;
 }
@@ -1343,6 +1421,8 @@
   font-size: 22rpx;
 }
 
+
+/* ---- suggest 相关样式 ---- */
 .suggest-list {
   border-radius: 12rpx;
 }
@@ -1351,6 +1431,8 @@
   padding: 13rpx 20rpx;
 }
 
+
+/* ---- cat 相关样式 ---- */
 .cat-head {
   margin: 6rpx 2rpx 10rpx;
 }
@@ -1366,6 +1448,8 @@
   margin-right: 9rpx;
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-state {
   padding: 3rpx 10rpx;
   font-size: 18rpx;
@@ -1410,6 +1494,8 @@
 .price-grid,
 .tag-grid,
 .special-grid,
+
+/* ---- allergen 相关样式 ---- */
 .allergen-grid {
   gap: 9rpx;
   margin-bottom: 14rpx;
@@ -1441,6 +1527,8 @@
   font-size: 17rpx;
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-note {
   margin: 0 2rpx 12rpx;
   font-size: 18rpx;
@@ -1467,6 +1555,8 @@
   font-size: 20rpx;
 }
 
+
+/* ---- filter 相关样式 ---- */
 .filter-chips {
   margin-bottom: 8rpx;
 }
@@ -1489,6 +1579,8 @@
   box-shadow: 0 8rpx 20rpx rgba(28, 70, 48, 0.06);
 }
 
+
+/* ---- frb 相关样式 ---- */
 .frb-main { display: flex; align-items: baseline; gap: 7rpx; }
 .frb-label { font-size: 20rpx; color: #6d8579; letter-spacing: 0.06em; }
 .frb-count { font-family: "DIN Alternate", "Arial", sans-serif; font-size: 36rpx; line-height: 1; color: #1f6646; font-weight: 700; }
@@ -1502,6 +1594,8 @@
   box-shadow: 0 6rpx 14rpx rgba(28, 85, 55, 0.18);
 }
 
+
+/* ---- list 相关样式 ---- */
 .list-head {
   margin: 2rpx 2rpx 10rpx;
 }
@@ -1540,6 +1634,8 @@
   font-size: 19rpx;
 }
 
+
+/* ---- kind 相关样式 ---- */
 .kind-badge {
   padding: 2rpx 8rpx;
   font-size: 18rpx;
@@ -1559,6 +1655,8 @@
   font-size: 27rpx;
 }
 
+
+/* ---- expand 相关样式 ---- */
 .expand-arrow {
   margin-top: 4rpx;
   font-size: 20rpx;
@@ -1592,6 +1690,8 @@
 }
 
 /* 自定义底部导航悬浮，主 Tab 页留出按压区，避免最后一张卡被遮住 */
+
+/* ---- container 相关样式 ---- */
 .container { padding-bottom: calc(290rpx + env(safe-area-inset-bottom)); }
 
 /* 今日三餐汇总 + 菜单加菜 */
@@ -1615,6 +1715,8 @@
 .meal-summary-unit { margin-left: 4rpx; font-size: 19rpx; font-weight: 400; color: #7d8d76; }
 .meal-summary-sub { font-size: 19rpx; color: #8b9b83; line-height: 1.35; word-break: break-all; }
 .meal-summary-price { font-size: 20rpx; color: #a46a1f; }
+
+/* ---- add 相关样式 ---- */
 .add-meal-block { margin-top: 20rpx; padding-top: 18rpx; border-top: 1rpx dashed rgba(120, 150, 110, 0.3); }
 .add-meal-title { font-size: 23rpx; font-weight: 700; color: #335a3b; }
 .add-meal-row { display: flex; gap: 12rpx; margin-top: 12rpx; }
@@ -1625,6 +1727,8 @@
 .add-meal-hint { margin-top: 10rpx; font-size: 19rpx; color: #83917d; }
 
 /* 三餐汇总可点：展开这一餐的菜品明细 */
+
+/* ---- meal 相关样式 ---- */
 .meal-summary-hint {
   margin: 0 2rpx 12rpx;
   font-size: 19rpx;
@@ -1734,6 +1838,8 @@
 }
 
 /* 搜索框清除按钮：清空后立即恢复全部菜品，不留旧搜索结果 */
+
+/* ---- search 相关样式 ---- */
 .search-clear {
   flex: none;
   width: 46rpx;

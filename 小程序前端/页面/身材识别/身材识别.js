@@ -1,3 +1,6 @@
+// 【模块职责】职责：拍照或手选当前身材与目标身材，展示 BMI、BMR、TDEE 等代谢结果。
+// 上游：健康档案“身体数据”里的身材识别入口。
+// 下游：身材选项与识别接口、代谢计算接口、updateProfile（保存当前/目标身材回档案）。
 const api = require('../../接口/接口请求.js');
 
 // 拍照识别的三步动作（小程序里按这个提示拍）
@@ -26,6 +29,7 @@ Page({
     note: ''
   },
 
+  // 进页面同时做三件事：拉身材选项、拉代谢结果（BMR/TDEE/BMI）、从档案里带出已保存的当前身材和目标身材。
   onLoad() {
     this.loadOptions();
     this.loadMetabolism();
@@ -40,6 +44,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 取可选身材清单（当前身材一套、目标身材一套），取到后刷新中文名。
   loadOptions() {
     api.getShapeOptions().then(res => {
       const d = (res && (res.data || res)) || {};
@@ -51,6 +56,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 取代谢计算结果，页面顶部用来显示 BMI 和每日热量参考。
   loadMetabolism() {
     api.getMetabolism().then(res => {
       const d = (res && (res.data || res)) || {};
@@ -58,6 +64,7 @@ Page({
     }).catch(() => {});
   },
 
+  // 按选中的 key 从选项表里查中文名，选中态和文字永远一致。
   刷新文字() {
     const 身 = (this.data.shapeOptions || []).find(x => x.key === this.data.currentShape);
     const 目 = (this.data.targetShapeOptions || []).find(x => x.key === this.data.targetShape);
@@ -74,6 +81,7 @@ Page({
     this.刷新文字();
   },
 
+  // 选想练成的目标身材。
   选目标身材(e) {
     this.setData({ targetShape: e.currentTarget.dataset.key });
     this.刷新文字();
@@ -84,6 +92,7 @@ Page({
     this.setData({ step: 0, photosTaken: 0, recognitionResult: null, recognizing: false });
   },
 
+  // 按当前步骤调相机或相册取一张照片，压缩后上传识别。
   拍这一步() {
     const step = this.data.step;
     if (step >= actionSteps.length) return;
@@ -100,6 +109,7 @@ Page({
     });
   },
 
+  // 上传一张照片识别身材：只保留置信度更高的一次结果（三张里挑最清楚的那张），置信度为中或高才自动替用户选上，全部拍完后提示识别完成。
   上传识别(filePath, step) {
     this.setData({ recognizing: true });
     wx.showLoading({ title: '识别中' });
@@ -140,6 +150,7 @@ Page({
     });
   },
 
+  // 保存当前身材与目标身材，至少选一个才允许提交，成功后延时返回上一页。
   保存() {
     if (!this.data.currentShape && !this.data.targetShape) {
       wx.showToast({ title: '先选一个身材', icon: 'none' });
